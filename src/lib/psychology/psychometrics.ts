@@ -1,11 +1,17 @@
 /**
- * Psychometric Reliability & Standard Error of Measurement (SEM)
+ * Reference-Based Uncertainty Estimation
  * 
  * SEM = SD × √(1 − α)
  * 
  * Where:
  *   SD  = assumed population standard deviation (default: 15 for 0–100 scaled scores)
  *   α   = Cronbach's alpha (published reliability coefficient)
+ * 
+ * IMPORTANT: SEM values are derived from published instrument reliability coefficients
+ * and normative variability data from external reference samples. They estimate
+ * measurement uncertainty under reference conditions, NOT validated Psypher internal
+ * clinical norms. These are Reference-Based Uncertainty Bands, not confidence intervals
+ * from internally validated datasets.
  * 
  * Sources:
  *   BFI-2-S: Soto & John (2017) — α ≈ 0.77 per domain

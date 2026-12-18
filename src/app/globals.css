@@ -264,3 +264,96 @@ html.js-ready .hero-clip-notched {
     border: 1px solid rgba(255, 255, 255, 0.1) !important;
   }
 }
+
+/* Border Glow component styles from aliimam_creative_toolbox */
+@property --glow-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes glow-angle-rotate {
+  to {
+    --glow-angle: 360deg;
+  }
+}
+
+.glow-border-container {
+  position: relative;
+  border-radius: 2rem;
+}
+
+.glow-border-element {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px; /* Border thickness */
+  background: conic-gradient(
+    from var(--glow-angle),
+    #a855f7 0%,     /* purple-500 */
+    #6366f1 25%,    /* indigo-500 */
+    #3b82f6 50%,    /* blue-500 */
+    #6366f1 75%,    /* indigo-500 */
+    #a855f7 100%    /* purple-500 */
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: glow-angle-rotate 6s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.4;
+  transition: opacity 0.5s ease;
+}
+
+.glow-border-container:hover .glow-border-element {
+  opacity: 0.85;
+}
+
+.glow-border-blur {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--glow-angle),
+    #a855f7 0%,
+    #6366f1 25%,
+    #3b82f6 50%,
+    #6366f1 75%,
+    #a855f7 100%
+  );
+  filter: blur(20px);
+  opacity: 0.08;
+  pointer-events: none;
+  z-index: 0;
+  animation: glow-angle-rotate 6s linear infinite;
+  transition: opacity 0.5s ease;
+}
+
+.glow-border-container:hover .glow-border-blur {
+  opacity: 0.18;
+}
+
+/* Light mode specific overrides for glow */
+.light-glow {
+  background: conic-gradient(
+    from var(--glow-angle),
+    #7c3aed 0%,
+    #4f46e5 25%,
+    #2563eb 50%,
+    #4f46e5 75%,
+    #7c3aed 100%
+  );
+}
+
+.light-glow-blur {
+  background: conic-gradient(
+    from var(--glow-angle),
+    #7c3aed 0%,
+    #4f46e5 25%,
+    #2563eb 50%,
+    #4f46e5 75%,
+    #7c3aed 100%
+  );
+}
+

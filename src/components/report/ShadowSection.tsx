@@ -171,10 +171,10 @@ export default function ShadowSection({ scores, partnerScores, narrative, theme 
         })}
       </div>
 
-      <div className={`border rounded-2xl p-6 md:p-8 shadow-reveal transition-colors ${
+      <div className={`p-6 md:p-8 shadow-reveal transition-colors ${
         theme === "light" 
-          ? "bg-white border-zinc-200/80 shadow-[0_4px_25px_rgba(9,9,11,0.02)]" 
-          : "bg-white/[0.02] border-white/5"
+          ? "bg-[#FAF9F6]" 
+          : "bg-zinc-950/30"
       }`}>
         <div className="flex items-center gap-6 mb-8">
           <ShieldAlert className="text-red-600" size={32} />

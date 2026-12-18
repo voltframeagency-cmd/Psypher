@@ -15,7 +15,7 @@ import { SPANISH_LIWC_DICT } from "@/config/locales/es/liwc";
  * 3. Connection Blueprint (Attachment Theory - AAS)
  * 4. Cognitive Wiring (Jungian mapping from BFI)
  * 5. Core Drivers (Schwartz Values from linguistic markers)
- * 6. Language Fingerprint (LIWC-based text analysis)
+ * 6. Response Framing Profile (Scenario-Language Preference Matrix)
  * 7. Congruency Index (Self-Report vs Behavioral divergence)
  */
 
@@ -89,7 +89,7 @@ export const PSYPHER_DIMENSIONS = [
   "Connection Blueprint",
   "Cognitive Wiring",
   "Core Drivers",
-  "Language Fingerprint",
+  "Response Framing Profile",
   "Congruency Index"
 ] as const;
 
@@ -664,6 +664,14 @@ export class PsychologyEngine {
   // FULL HYBRID REPORT GENERATION
   // =============================================
 
+  /**
+   * Calculate proxy linguistic markers from scenario-based option selections.
+   * 
+   * IMPORTANT: This measures structured preference for pre-engineered communication
+   * frames, not spontaneous linguistic production. Output should be labeled as a
+   * "Response Framing Profile" (Scenario-Language Preference Matrix), not a
+   * "Linguistic Fingerprint."
+   */
   static calculateProxyLinguistic(selectedOptionIds: string[] | Record<string, number>): LinguisticMarkers {
     let totalComplexity = 0;
     let totalCertainty = 0;

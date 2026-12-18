@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, Check, Play, User, Shield, Brain, Zap, Plus } from 'lucide-react';
@@ -698,7 +699,7 @@ export default function LandingPage() {
 
           // Preload images into memory
           for (let i = 0; i < frameCount; i++) {
-            const img = new Image();
+            const img = new window.Image();
             img.src = currentFrame(i);
             images.push(img);
           }
@@ -878,10 +879,12 @@ export default function LandingPage() {
       {/* Navigation */}
       <nav ref={navRef} className="fixed top-4 left-4 right-4 md:top-6 md:left-6 md:right-6 lg:top-8 lg:left-8 lg:right-8 z-50 px-6 md:px-[8%] py-4 md:py-6 flex items-center justify-between transition-all duration-500">
         <div className="flex items-center gap-3 md:absolute md:left-[9.5%] md:top-[calc(8vh-0.16*var(--padding))] md:-translate-x-1/2 md:-translate-y-1/2 transition-all duration-500">
-          <img 
+          <Image 
             ref={logoRef}
             src="/logo.svg" 
             alt="Psypher Logo" 
+            width={180}
+            height={48}
             className="h-10 md:h-12 w-auto transition-all duration-500" 
             style={{ filter: "invert(0)" }}
           />
@@ -1016,11 +1019,13 @@ export default function LandingPage() {
               {/* Glow effect */}
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
-              <img 
+              <Image 
                 src="/assets/card-01-transparent.png" 
                 className="absolute top-1/2 left-1/2 h-[160%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 25px), -50%)' }}
                 alt="Trait Map Graphic" 
+                width={300}
+                height={300}
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -1063,11 +1068,13 @@ export default function LandingPage() {
               {/* Glow effect */}
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
-              <img 
+              <Image 
                 src="/assets/card-02-transparent.png" 
                 className="absolute top-1/2 left-1/2 h-[160%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 22px), -48%)' }}
                 alt="Shadow Signals Graphic" 
+                width={300}
+                height={300}
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -1114,11 +1121,13 @@ export default function LandingPage() {
               {/* Glow effect */}
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
-              <img 
+              <Image 
                 src="/assets/card-03-transparent.png" 
                 className="absolute top-1/2 left-1/2 h-[165%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 22px), -50%)' }}
                 alt="Trust Pattern Graphic" 
+                width={300}
+                height={300}
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -1167,11 +1176,13 @@ export default function LandingPage() {
               {/* Glow effect */}
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
-              <img 
+              <Image 
                 src="/assets/card-04-transparent.png" 
                 className="absolute top-1/2 left-1/2 h-[170%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 15px), -46%)' }}
                 alt="Decision Style Graphic" 
+                width={300}
+                height={300}
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -1220,11 +1231,13 @@ export default function LandingPage() {
               {/* Glow effect */}
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
-              <img 
+              <Image 
                 src="/assets/core-drivers-transparent.png" 
                 className="absolute top-1/2 left-1/2 h-[165%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 30px), -50%)' }}
                 alt="Value Drivers Graphic" 
+                width={300}
+                height={300}
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -1233,7 +1246,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Card 6: Language Fingerprint */}
+          {/* Card 6: Response Framing Profile */}
           <div className="hiw-card p-3.5 lg:p-[14px] border border-[#E8E4F3] rounded-[24px] bg-white/95 backdrop-blur-md shadow-[0_8px_30px_rgb(0,0,0,0.01)] transition-all duration-500 hover:scale-[1.01] hover:shadow-[0_15px_45px_rgb(124,58,237,0.04)] relative overflow-hidden md:col-span-24 lg:col-span-5 h-auto lg:min-h-[148px] group">
             {/* Animated Lumen-style Mesh Gradient Container */}
             <div className="absolute right-0 top-0 bottom-0 w-[55%] overflow-hidden z-0 pointer-events-none rounded-r-[24px] opacity-70 group-hover:opacity-100 transition-opacity duration-500">
@@ -1250,9 +1263,9 @@ export default function LandingPage() {
                   LINGUISTIC ANALYSIS
                 </div>
               </div>
-              <h3 className="text-xs lg:text-[12px] xl:text-[13px] font-bold text-black mb-0.5 tracking-tight leading-tight">Language Fingerprint</h3>
+              <h3 className="text-xs lg:text-[12px] xl:text-[13px] font-bold text-black mb-0.5 tracking-tight leading-tight">Response Framing Profile</h3>
               <p className="text-[9.5px] lg:text-[10px] xl:text-[10.5px] text-black/50 leading-snug font-normal">
-                Linguistic analysis of your communication style. Uncover emotional subtext — status signaling. Read the cognitive transparency.
+                Structured preference analysis of your communication style. Uncover emotional subtext — status signaling. Read the cognitive transparency.
               </p>
             </div>
 
@@ -1272,11 +1285,13 @@ export default function LandingPage() {
               {/* Glow effect */}
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
-              <img 
+              <Image 
                 src="/assets/card-05-transparent.png" 
                 className="absolute top-1/2 left-1/2 h-[165%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 30px), -50%)' }}
                 alt="Language Signals Graphic" 
+                width={300}
+                height={300}
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -1321,11 +1336,13 @@ export default function LandingPage() {
               {/* Glow effect */}
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
-              <img 
+              <Image 
                 src="/assets/card-06-transparent.png" 
                 className="absolute top-1/2 left-1/2 h-[165%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 28px), -50%)' }}
                 alt="Stress Response Graphic" 
+                width={300}
+                height={300}
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -1371,11 +1388,13 @@ export default function LandingPage() {
               </div>
               {/* Glow effect */}
               <div className="absolute w-28 h-28 rounded-full bg-[#7C3AED]/5 blur-[25px] pointer-events-none z-0" />
-              <img 
+              <Image 
                 src="/assets/card-07-transparent.png" 
                 className="absolute top-1/2 left-1/2 h-[170%] w-auto max-w-none object-contain z-10 group-hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 20px), -48%)' }}
                 alt="Report Dossier Graphic" 
+                width={300}
+                height={300}
               />
             </div>
           </Link>
@@ -1508,9 +1527,11 @@ export default function LandingPage() {
             </div>
             
             {/* 3D Floating Lock (Canva Export) */}
-            <img 
+            <Image 
               src="/assets/3D Lock.svg" 
               alt="Confidential Lock"
+              width={350}
+              height={350}
               className="absolute -left-16 -bottom-8 w-[350px] h-[350px] max-w-none object-contain drop-shadow-2xl pointer-events-none z-20 floating-lock"
               style={{ filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))' }}
             />
@@ -1587,7 +1608,7 @@ export default function LandingPage() {
                 <li className="flex items-center gap-3 text-sm"><Check className="w-4 h-4 text-[#7C3AED]" /> Dark Triad Decoding</li>
                 <li className="flex items-center gap-3 text-sm"><Check className="w-4 h-4 text-[#7C3AED]" /> Attachment Style Map</li>
                 <li className="flex items-center gap-3 text-sm"><Check className="w-4 h-4 text-[#7C3AED]" /> Cognitive Mechanics</li>
-                <li className="flex items-center gap-3 text-sm"><Check className="w-4 h-4 text-[#7C3AED]" /> DSM-5 Risk Flags</li>
+                <li className="flex items-center gap-3 text-sm"><Check className="w-4 h-4 text-[#7C3AED]" /> Operational Vulnerability Analysis</li>
                 <li className="flex items-center gap-3 text-sm"><Check className="w-4 h-4 text-[#7C3AED]" /> Schwartz Value Profile</li>
                 <li className="flex items-center gap-3 text-sm"><Check className="w-4 h-4 text-[#7C3AED]" /> Conflict Strategy</li>
               </ul>
@@ -1630,10 +1651,12 @@ export default function LandingPage() {
         
         <footer className="mt-32 pt-8 border-t border-gray-800 flex flex-col md:flex-row items-center justify-between text-sm text-gray-500">
           <div className="flex items-center gap-2 mb-4 md:mb-0">
-            <img 
+            <Image 
               ref={footerLogoRef}
               src="/logo.svg" 
               alt="Psypher Logo" 
+              width={120}
+              height={32}
               className="h-8 md:h-10 w-auto" 
             />
           </div>

@@ -11,8 +11,9 @@ interface ArchitectureRadarProps {
   showLabels?: boolean;
   standalone?: boolean;
   semData?: Record<string, number>;
-  stressData?: Record<string, number>;
-  showStress?: boolean;
+  pressureData?: Record<string, number>;
+  showPressureContrast?: boolean;
+  theme?: "light" | "dark";
 }
 
 export default function ArchitectureRadar({ 
@@ -23,8 +24,9 @@ export default function ArchitectureRadar({
   showLabels = true,
   standalone = true,
   semData,
-  stressData,
-  showStress = false,
+  pressureData,
+  showPressureContrast = false,
+  theme = "dark",
 }: ArchitectureRadarProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const polygonRef = useRef<SVGPolygonElement>(null);
@@ -102,15 +104,17 @@ export default function ArchitectureRadar({
     });
   }, []);
 
+  const gridStroke = theme === "light" ? "#18181b" : "#ffffff";
+
   return (
     <div className={standalone 
-      ? "relative w-full max-w-[340px] mx-auto aspect-[6/5] bg-zinc-950/20 rounded-3xl border border-zinc-900 p-6 flex flex-col items-center justify-center overflow-hidden"
+      ? `relative w-full max-w-[340px] mx-auto aspect-[6/5] ${theme === "light" ? "bg-zinc-100" : "bg-zinc-950/20"} rounded-3xl border ${theme === "light" ? "border-zinc-200" : "border-zinc-900"} p-6 flex flex-col items-center justify-center overflow-hidden`
       : "relative w-full aspect-square flex flex-col items-center justify-center overflow-hidden"
     }>
       {/* Background Grid */}
       {standalone && (
-        <div className="absolute inset-0 opacity-[0.03]" 
-             style={{ backgroundImage: "radial-gradient(circle at 2px 2px, white 1px, transparent 0)", backgroundSize: "20px 20px" }} />
+        <div className={`absolute inset-0 ${theme === "light" ? "opacity-[0.08]" : "opacity-[0.03]"}`} 
+             style={{ backgroundImage: `radial-gradient(circle at 2px 2px, ${gridStroke} 1px, transparent 0)`, backgroundSize: "20px 20px" }} />
       )}
       
       <svg ref={svgRef} viewBox="0 0 400 400" className="w-full h-full relative z-10 drop-shadow-2xl">
@@ -132,8 +136,8 @@ export default function ArchitectureRadar({
               return `${x},${y}`;
             }).join(" ")}
             fill="none"
-            stroke="white"
-            strokeOpacity="0.08"
+            stroke={gridStroke}
+            strokeOpacity={theme === "light" ? "0.22" : "0.15"}
             strokeWidth="0.8"
             strokeDasharray="2 3"
           />
@@ -142,8 +146,8 @@ export default function ArchitectureRadar({
         {/* Oscilloscope Center Crosshair */}
         <path 
           d="M 188,200 L 212,200 M 200,188 L 200,212 M 200,100 L 200,105 M 200,300 L 200,295 M 100,200 L 105,200 M 300,200 L 295,200" 
-          stroke="white" 
-          strokeOpacity="0.2" 
+          stroke={gridStroke} 
+          strokeOpacity={theme === "light" ? "0.35" : "0.25"} 
           strokeWidth="0.8" 
         />
 
@@ -161,8 +165,8 @@ export default function ArchitectureRadar({
               y1="200"
               x2={x2}
               y2={y2}
-              stroke={isHighlighted ? "#a855f7" : "white"}
-              strokeOpacity={isHighlighted ? "0.6" : "0.08"}
+              stroke={isHighlighted ? (theme === "light" ? "#7c3aed" : "#a855f7") : gridStroke}
+              strokeOpacity={isHighlighted ? "0.7" : (theme === "light" ? "0.22" : "0.15")}
               strokeWidth={isHighlighted ? "1.5" : "0.8"}
               strokeDasharray={isHighlighted ? "none" : "3 5"}
               className="transition-all duration-300"
@@ -196,10 +200,10 @@ export default function ArchitectureRadar({
           </>
         )}
 
-        {/* Stress state volatility curve */}
-        {showStress && stressData && (
+        {/* Pressure Response Contrast curve */}
+        {showPressureContrast && pressureData && (
           <polygon
-            points={calculatePoints(stressData, 160)}
+            points={calculatePoints(pressureData, 160)}
             fill="rgba(239, 68, 68, 0.03)"
             stroke="#ef4444"
             strokeWidth="1.8"
@@ -229,9 +233,9 @@ export default function ArchitectureRadar({
           const y = 200 + r * Math.sin(angle);
           const isHighlighted = hoveredTrait === scoreKey;
 
-          const stressScore = stressData?.[scoreKey];
-          const showStressIndicator = showStress && stressScore !== undefined;
-          const stressR = showStressIndicator ? (stressScore / 100) * 160 : 0;
+          const stressScore = pressureData?.[scoreKey];
+          const showPressureIndicator = showPressureContrast && stressScore !== undefined;
+          const stressR = showPressureIndicator ? (stressScore / 100) * 160 : 0;
           const stressX = 200 + stressR * Math.cos(angle);
           const stressY = 200 + stressR * Math.sin(angle);
           
@@ -256,14 +260,14 @@ export default function ArchitectureRadar({
                 cx={x}
                 cy={y}
                 r={isHighlighted ? "6.5" : "4"}
-                fill={isHighlighted ? "#a855f7" : "white"}
-                stroke={isHighlighted ? "white" : color}
+                fill={isHighlighted ? (theme === "light" ? "#7c3aed" : "#a855f7") : (theme === "light" ? "#ffffff" : "#09090b")}
+                stroke={isHighlighted ? (theme === "light" ? "#ffffff" : "#ffffff") : color}
                 strokeWidth={isHighlighted ? "1.5" : "2"}
                 className="transition-all duration-300 ease-out"
               />
 
-              {/* Stress State Node */}
-              {showStressIndicator && (
+              {/* Pressure Contrast Node */}
+              {showPressureIndicator && (
                 <circle
                   cx={stressX}
                   cy={stressY}
@@ -282,8 +286,8 @@ export default function ArchitectureRadar({
                     x={x}
                     y={y - 12}
                     textAnchor="middle"
-                    fill="#a855f7"
-                    className="font-mono text-[8px] font-black fill-purple-450 pointer-events-none"
+                    fill={theme === "light" ? "#7c3aed" : "#a855f7"}
+                    className="font-mono text-[8px] font-black pointer-events-none"
                   >
                     {score}%
                   </text>
@@ -292,7 +296,7 @@ export default function ArchitectureRadar({
                     cy={y}
                     r="7"
                     fill="none"
-                    stroke="#a855f7"
+                    stroke={theme === "light" ? "#7c3aed" : "#a855f7"}
                     strokeWidth="1.5"
                   >
                     <animate
@@ -320,7 +324,9 @@ export default function ArchitectureRadar({
                   y={labelY}
                   textAnchor="middle"
                   className={`text-[14px] font-sans font-black uppercase tracking-wider transition-all duration-300 ${
-                    isHighlighted ? "fill-purple-400" : "fill-zinc-300 group-hover/node:fill-zinc-100"
+                    isHighlighted 
+                      ? (theme === "light" ? "fill-purple-600" : "fill-purple-400") 
+                      : (theme === "light" ? "fill-zinc-650 group-hover/node:fill-zinc-900" : "fill-zinc-400 group-hover/node:fill-zinc-100")
                   }`}
                 >
                   {labels[trait]}
@@ -335,7 +341,7 @@ export default function ArchitectureRadar({
       {standalone && (
         <div className="absolute bottom-5 left-5 flex flex-col gap-1">
           <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-[0.2em]">Architecture_Density</span>
-          <span className="text-xl font-bold tracking-tighter text-white">
+          <span className={`text-xl font-bold tracking-tighter ${theme === "light" ? "text-zinc-900" : "text-white"}`}>
             {Math.round(traits.reduce((sum, trait) => sum + (data[traitKeyMapping[trait] || trait] || 50), 0) / traits.length)}%
           </span>
         </div>

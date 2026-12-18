@@ -32,6 +32,8 @@ import { getBfiSemData, PRECOMPUTED_SEM, BFI_RELIABILITY_MAP } from "@/lib/psych
 import ConfidenceBand from "@/components/report/ConfidenceBand";
 import StressOverlay from "@/components/report/StressOverlay";
 import { generateDynamics, generateCompatibilityDynamics } from "@/lib/psychology/dynamics";
+import DynamicGridCard from "@/components/report/DynamicGridCard";
+
 
 
 // Custom Coded Minimalist SVGs for 5 Schwartz Dimensions
@@ -933,9 +935,9 @@ function ReportContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [showDevTools, setShowDevTools] = useState(false);
-  const [showStressState, setShowStressState] = useState(false);
+  const [showPressureContrast, setShowPressureContrast] = useState(false);
 
-  const stressBfi = useMemo(() => {
+  const pressureBfi = useMemo(() => {
     if (!scores?.selfReport?.bfi) return null;
     const bfi = scores.selfReport.bfi;
     return {
@@ -1520,7 +1522,7 @@ function ReportContent() {
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-                      <div className="lg:col-span-8 bg-zinc-950/40 border border-zinc-900 rounded-[2rem] p-8 md:p-12 shadow-sm flex flex-col justify-center">
+                      <div className="lg:col-span-8 bg-[#FAF9F6] dark:bg-zinc-950/30 p-8 md:p-12 flex flex-col justify-center">
                         <NarrativeBlock theme={isLightMode ? "light" : "dark"} content={report} />
                       </div>
 
@@ -1571,17 +1573,15 @@ function ReportContent() {
                         <span className="text-[8px] font-mono text-purple-400 tracking-[0.4em] uppercase font-black">DIMENSION_02 // SYSTEMATIC_BEHAVIOR</span>
                         <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">Personality Architecture</h1>
                       </div>
-                      <StressOverlay active={showStressState} onChange={setShowStressState} theme={isLightMode ? "light" : "dark"} />
+                      <StressOverlay active={showPressureContrast} onChange={setShowPressureContrast} theme={isLightMode ? "light" : "dark"} />
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-                      <div className="lg:col-span-8 flex flex-col justify-between bg-zinc-950/20 border border-zinc-900 rounded-[2.5rem] p-8 md:p-12 shadow-sm relative overflow-hidden">
-                        <SpotlightCard glowColor="rgba(109, 40, 217, 0.05)" className="w-full h-full flex flex-col justify-center">
-                          <div className="space-y-6">
-                            <h3 className="text-[9px] font-mono tracking-[0.3em] uppercase text-purple-500 opacity-60">Intelligence_Analysis</h3>
-                            <NarrativeBlock theme={isLightMode ? "light" : "dark"} content={hybridDossier?.personality_architecture || "Analyzing neural architecture..."} />
-                          </div>
-                        </SpotlightCard>
+                      <div className="lg:col-span-8 flex flex-col justify-center bg-[#FAF9F6] dark:bg-zinc-950/30 p-8 md:p-12 relative overflow-hidden">
+                        <div className="space-y-6">
+                          <h3 className="text-[9px] font-mono tracking-[0.3em] uppercase text-purple-500 opacity-60">Intelligence_Analysis</h3>
+                          <NarrativeBlock theme={isLightMode ? "light" : "dark"} content={hybridDossier?.personality_architecture || "Analyzing neural architecture..."} />
+                        </div>
                       </div>
 
                       <div className="lg:col-span-4 bg-zinc-950/20 border border-zinc-900 rounded-[2.5rem] p-8 flex flex-col justify-between shadow-sm relative overflow-hidden">
@@ -1607,8 +1607,9 @@ function ReportContent() {
                                   showLabels={true}
                                   standalone={false}
                                   semData={getBfiSemData()}
-                                  stressData={stressBfi || undefined}
-                                  showStress={showStressState}
+                                  pressureData={pressureBfi || undefined}
+                                  showPressureContrast={showPressureContrast}
+                                  theme={isLightMode ? "light" : "dark"}
                                 />
                               )}
                             </div>
@@ -1619,7 +1620,7 @@ function ReportContent() {
                                 const isHighlighted = hoveredTrait === trait;
                                 const traitKey = trait as string;
                                 const displayLabel = traitKey === "Neuroticism" ? "Emotionality" : traitKey;
-                                const finalVal = showStressState ? ((stressBfi as any)?.[traitKey] ?? val) : val;
+                                const finalVal = showPressureContrast ? ((pressureBfi as any)?.[traitKey] ?? val) : val;
                                 
                                 return (
                                   <div
@@ -1656,7 +1657,7 @@ function ReportContent() {
                       <div className="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mt-6">
                         {scores?.selfReport?.bfi && Object.entries(scores.selfReport.bfi).map(([trait, val]: any) => {
                           const isHighlighted = hoveredTrait === trait;
-                          const displayedVal = showStressState ? ((stressBfi as any)?.[trait] ?? val) : val;
+                          const displayedVal = showPressureContrast ? ((pressureBfi as any)?.[trait] ?? val) : val;
                           
                           return (
                             <div
@@ -1720,89 +1721,43 @@ function ReportContent() {
                     </div>
 
                     {hybridDossier?.vocational_vectors && (
-                      <div className="col-span-full mt-8 bg-zinc-950/20 border border-zinc-900 rounded-[2.5rem] p-8 md:p-12 shadow-sm relative overflow-hidden">
-                        <SpotlightCard glowColor="rgba(109, 40, 217, 0.05)" className="w-full h-full flex flex-col justify-center animate-in fade-in duration-700">
-                          <div className="space-y-6">
-                            <div className="flex items-center gap-4">
-                              <div className="w-6 h-[1px] bg-[#6D28D9]" />
-                              <span className="text-[8px] font-mono tracking-[0.3em] uppercase text-purple-500 opacity-60">VOCATIONAL_ALIGNMENT // STRATEGIC_ROLE</span>
-                            </div>
-                            <NarrativeBlock theme={isLightMode ? "light" : "dark"} content={hybridDossier.vocational_vectors} />
+                      <div className="col-span-full mt-8 bg-[#FAF9F6] dark:bg-zinc-950/30 p-8 md:p-12 relative overflow-hidden animate-in fade-in duration-700">
+                        <div className="space-y-6">
+                          <div className="flex items-center gap-4">
+                            <div className="w-6 h-[1px] bg-[#6D28D9]" />
+                            <span className="text-[8px] font-mono tracking-[0.3em] uppercase text-purple-500 opacity-60">VOCATIONAL_ALIGNMENT // STRATEGIC_ROLE</span>
                           </div>
-                        </SpotlightCard>
+                          <NarrativeBlock theme={isLightMode ? "light" : "dark"} content={hybridDossier.vocational_vectors} />
+                        </div>
                       </div>
                     )}
 
                     {dynamics && (
-                      <div className="col-span-full grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-                        {/* Strengths Card */}
-                        <div className={`p-8 rounded-[2rem] border transition-all duration-500 ${
-                          isLightMode 
-                            ? "bg-white border-zinc-200" 
-                            : "bg-zinc-950/25 border-zinc-900"
-                        }`}>
-                          <div className="flex items-center gap-3 mb-6">
-                            <span className="text-[10px] font-mono font-black text-emerald-500 uppercase tracking-widest">[✓] CORE_STRENGTHS</span>
-                          </div>
-                          <div className="space-y-6">
-                            {dynamics.strengths.map((item, index) => (
-                              <div key={index} className="space-y-1.5">
-                                <span className={`text-[10px] font-mono font-black tracking-wider uppercase ${isLightMode ? "text-zinc-900" : "text-white"}`}>
-                                  0{index + 1} ➔ {item.title}
-                                </span>
-                                <p className={`text-[12px] leading-relaxed font-light ${isLightMode ? "text-zinc-500" : "text-zinc-400"}`}>
-                                  {item.desc}
-                                </p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Weaknesses Card */}
-                        <div className={`p-8 rounded-[2rem] border transition-all duration-500 ${
-                          isLightMode 
-                            ? "bg-white border-zinc-200" 
-                            : "bg-zinc-950/25 border-zinc-900"
-                        }`}>
-                          <div className="flex items-center gap-3 mb-6">
-                            <span className="text-[10px] font-mono font-black text-amber-500 uppercase tracking-widest">[!] OPERATIONAL_WEAKNESSES</span>
-                          </div>
-                          <div className="space-y-6">
-                            {dynamics.weaknesses.map((item, index) => (
-                              <div key={index} className="space-y-1.5">
-                                <span className={`text-[10px] font-mono font-black tracking-wider uppercase ${isLightMode ? "text-zinc-900" : "text-white"}`}>
-                                  0{index + 1} ➔ {item.title}
-                                </span>
-                                <p className={`text-[12px] leading-relaxed font-light ${isLightMode ? "text-zinc-500" : "text-zinc-400"}`}>
-                                  {item.desc}
-                                </p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Vocational Styles Card */}
-                        <div className={`p-8 rounded-[2rem] border transition-all duration-500 ${
-                          isLightMode 
-                            ? "bg-white border-zinc-200" 
-                            : "bg-zinc-950/25 border-zinc-900"
-                        }`}>
-                          <div className="flex items-center gap-3 mb-6">
-                            <span className="text-[10px] font-mono font-black text-blue-500 uppercase tracking-widest">[⚙] VOCATIONAL_STYLING</span>
-                          </div>
-                          <div className="space-y-6">
-                            {dynamics.vocationalStyles.map((item, index) => (
-                              <div key={index} className="space-y-1.5">
-                                <span className={`text-[10px] font-mono font-black tracking-wider uppercase ${isLightMode ? "text-zinc-900" : "text-white"}`}>
-                                  0{index + 1} ➔ {item.title}
-                                </span>
-                                <p className={`text-[12px] leading-relaxed font-light ${isLightMode ? "text-zinc-500" : "text-zinc-400"}`}>
-                                  {item.desc}
-                                </p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
+                      <div className="col-span-full grid grid-cols-1 md:grid-cols-3 gap-0 border border-zinc-200 dark:border-zinc-900 divide-y md:divide-y-0 md:divide-x divide-zinc-200 dark:divide-zinc-900 mt-8">
+                        <DynamicGridCard
+                          title={lang === "es" ? "FORTALEZAS_CLAVE" : "CORE_STRENGTHS"}
+                          items={dynamics.strengths}
+                          systemCode="SYS_VECTOR // 01"
+                          status="STABILIZED"
+                          theme={isLightMode ? "light" : "dark"}
+                          color="#10B981"
+                        />
+                        <DynamicGridCard
+                          title={lang === "es" ? "LIMITACIONES_OPERATIVAS" : "OPERATIONAL_LIMITS"}
+                          items={dynamics.weaknesses}
+                          systemCode="SYS_VECTOR // 02"
+                          status="VIGILANCE: HIGH"
+                          theme={isLightMode ? "light" : "dark"}
+                          color="#F59E0B"
+                        />
+                        <DynamicGridCard
+                          title={lang === "es" ? "PREFERENCIAS_OPERATIVAS" : "OPERATIONAL_PREFERENCES"}
+                          items={dynamics.vocationalStyles}
+                          systemCode="SYS_VECTOR // 03"
+                          status="ACTIVE"
+                          theme={isLightMode ? "light" : "dark"}
+                          color="#3B82F6"
+                        />
                       </div>
                     )}
 
@@ -1994,7 +1949,7 @@ function ReportContent() {
                             </div>
 
                             {hybridDossier?.core_drivers && (
-                              <div className="bg-zinc-950/20 border border-zinc-900 rounded-[2.5rem] p-8 md:p-12 shadow-sm">
+                              <div className="bg-[#FAF9F6] dark:bg-zinc-950/30 p-8 md:p-12">
                                 <NarrativeBlock theme={isLightMode ? "light" : "dark"} content={hybridDossier.core_drivers} />
                               </div>
                             )}
@@ -2066,7 +2021,7 @@ function ReportContent() {
                               style={scores.selfReport.attachment.Style} 
                               security={scores.selfReport.attachment.Security} 
                               narrative={hybridDossier?.connection_blueprint}
-                              showStress={showStressState}
+                              showStress={showPressureContrast}
                             />
                           )}
                         </section>
@@ -2088,7 +2043,7 @@ function ReportContent() {
                               security={scores.selfReport.attachment.Security} 
                               theme={isLightMode ? "light" : "dark"}
                               narrative={hybridDossier?.connection_blueprint}
-                              showStress={showStressState}
+                              showStress={showPressureContrast}
                             />
 
                             {tier === "compatibility" && compatibilityDynamics && (
@@ -2128,7 +2083,7 @@ function ReportContent() {
                                         <h4 className="text-lg font-medium text-white italic">&quot;{compatibilityDynamics.relationalCard.title}&quot;</h4>
                                       </div>
                                       <p className="text-xs text-zinc-400 leading-relaxed font-light font-outfit">{compatibilityDynamics.relationalCard.desc}</p>
-                                      <div className={`h-[1px] w-full bg-gradient-to-r ${compatibilityDynamics.relationalCard.isAlert ? "from-red-500/30" : "from-emerald-500/30"} to-transparent`} />
+                                                    <div className={`h-[1px] w-full bg-gradient-to-r ${compatibilityDynamics.relationalCard.isAlert ? "from-red-500/30" : "from-emerald-500/30"} to-transparent`} />
                                     </SpotlightCard>
                                   </div>
                                 </div>
@@ -2136,52 +2091,23 @@ function ReportContent() {
                             )}
 
                             {dynamics && (
-                              <div className="col-span-full grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
-                                {/* Superpowers Card */}
-                                <div className={`p-8 rounded-[2rem] border transition-all duration-500 ${
-                                  isLightMode 
-                                    ? "bg-white border-zinc-200" 
-                                    : "bg-zinc-950/25 border-zinc-900"
-                                }`}>
-                                  <div className="flex items-center gap-3 mb-6">
-                                    <span className="text-[10px] font-mono font-black text-purple-400 uppercase tracking-widest">[+] RELATIONAL_SUPERPOWERS</span>
-                                  </div>
-                                  <div className="space-y-6">
-                                    {dynamics.superpowers.map((item, index) => (
-                                      <div key={index} className="space-y-1.5">
-                                        <span className={`text-[10px] font-mono font-black tracking-wider uppercase ${isLightMode ? "text-zinc-900" : "text-white"}`}>
-                                          0{index + 1} ➔ {item.title}
-                                        </span>
-                                        <p className={`text-[12px] leading-relaxed font-light ${isLightMode ? "text-zinc-500" : "text-zinc-400"}`}>
-                                          {item.desc}
-                                        </p>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-
-                                {/* Pitfalls Card */}
-                                <div className={`p-8 rounded-[2rem] border transition-all duration-500 ${
-                                  isLightMode 
-                                    ? "bg-white border-zinc-200" 
-                                    : "bg-zinc-950/25 border-zinc-900"
-                                }`}>
-                                  <div className="flex items-center gap-3 mb-6">
-                                    <span className="text-[10px] font-mono font-black text-red-400 uppercase tracking-widest">[-] RELATIONSHIP_PITFALLS</span>
-                                  </div>
-                                  <div className="space-y-6">
-                                    {dynamics.pitfalls.map((item, index) => (
-                                      <div key={index} className="space-y-1.5">
-                                        <span className={`text-[10px] font-mono font-black tracking-wider uppercase ${isLightMode ? "text-zinc-900" : "text-white"}`}>
-                                          0{index + 1} ➔ {item.title}
-                                        </span>
-                                        <p className={`text-[12px] leading-relaxed font-light ${isLightMode ? "text-zinc-500" : "text-zinc-400"}`}>
-                                          {item.desc}
-                                        </p>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
+                              <div className="col-span-full grid grid-cols-1 md:grid-cols-2 gap-0 border border-zinc-200 dark:border-zinc-900 divide-y md:divide-y-0 md:divide-x divide-zinc-200 dark:divide-zinc-900 mt-2">
+                                <DynamicGridCard
+                                  title={lang === "es" ? "VENTAJAS_RELACIONALES" : "RELATIONAL_ADVANTAGES"}
+                                  items={dynamics.superpowers}
+                                  systemCode="SYNC_VECTOR // 01"
+                                  status="ACTIVE"
+                                  theme={isLightMode ? "light" : "dark"}
+                                  color="#A755F7"
+                                />
+                                <DynamicGridCard
+                                  title={lang === "es" ? "RIESGOS_RELACIONALES" : "RELATIONAL_RISKS"}
+                                  items={dynamics.pitfalls}
+                                  systemCode="SYNC_VECTOR // 02"
+                                  status="MITIGATION_REQUIRED"
+                                  theme={isLightMode ? "light" : "dark"}
+                                  color="#EF4444"
+                                />
                               </div>
                             )}
 
@@ -2220,7 +2146,7 @@ function ReportContent() {
                               </div>
 
                               {hybridDossier?.cognitive_wiring && (
-                                <div className="bg-zinc-950/20 border border-zinc-900 rounded-[2.5rem] p-8 md:p-12 shadow-sm">
+                                <div className="bg-[#FAF9F6] dark:bg-zinc-950/30 p-8 md:p-12">
                                   <NarrativeBlock theme={isLightMode ? "light" : "dark"} content={hybridDossier.cognitive_wiring} />
                                 </div>
                               )}
@@ -2271,7 +2197,7 @@ function ReportContent() {
                               </div>
 
                               {hybridDossier?.validity_audit && (
-                                <div className="bg-zinc-950/20 border border-zinc-900 rounded-[2.5rem] p-8 md:p-12 shadow-sm">
+                                <div className="bg-[#FAF9F6] dark:bg-zinc-950/30 p-8 md:p-12">
                                   <NarrativeBlock theme={isLightMode ? "light" : "dark"} content={hybridDossier.validity_audit} />
                                 </div>
                               )}

@@ -104,7 +104,7 @@ export default function CongruencySection({ results, overallScore }: CongruencyS
 
           <div className="max-w-md">
             <p className="text-lg text-zinc-400 font-light leading-relaxed italic">
-              "Empirical cross-reference of subjective self-assessment against autonomous linguistic data. Identifying discrepancies between self-perception and behavioral reality."
+              "Empirical cross-reference of subjective self-assessment against structured scenario-based preference data. Identifying discrepancies between self-perception and behavioral reality."
             </p>
           </div>
         </div>

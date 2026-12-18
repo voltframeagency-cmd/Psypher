@@ -47,7 +47,7 @@ export function generateDynamics(
               title: isEs ? "Mapeo Latente" : "Latent Mapping",
               desc: isEs
                 ? "Detecta tendencias ocultas, visualizando implicaciones macro antes que otros."
-                : "You identify hidden trends and macro implications before others.",
+                : "You identify hidden trends — visualising macro implications before others.",
             }
           : {
               title: isEs ? "Pragmatismo Táctico" : "Tactical Pragmatism",
@@ -67,7 +67,7 @@ export function generateDynamics(
               title: isEs ? "Agilidad Adaptativa" : "Adaptation Agility",
               desc: isEs
                 ? "Navega desvíos operativos repentinos con total facilidad."
-                : "You navigate sudden operational shifts with ease.",
+                : "You handle sudden operational shifts with ease.",
             };
       case "Extraversion":
         return isHigh
@@ -318,9 +318,9 @@ export function generateDynamics(
       case "T":
         vocationalStyles.push({
           title: isEs ? "Optimización Lógica" : "Logical Optimization",
-          desc: isEs
-            ? "Prioriza la utilidad, la eficiencia de recursos, las métricas."
-            : "You prioritize utility, resource efficiency, and metrics.",
+            desc: isEs
+              ? "Prioriza la utilidad, la eficiencia de recursos, las métricas."
+              : "You prioritize utility — optimizing resource efficiency — tracking metrics.",
         });
         break;
       case "F":
@@ -334,9 +334,9 @@ export function generateDynamics(
       case "J":
         vocationalStyles.push({
           title: isEs ? "Planes Estructurados" : "Structured Planning",
-          desc: isEs
-            ? "Valora los plazos definidos, planos, reglas de ejecución."
-            : "You value structured deadlines, blueprints, and execution rules.",
+            desc: isEs
+              ? "Valora los plazos definidos, planos, reglas de ejecución."
+              : "You value structured deadlines — standard blueprints — strict execution rules.",
         });
         break;
       case "P":
@@ -438,7 +438,7 @@ export function generateCompatibilityDynamics(
   const isPartnerAnxious = partnerAttachmentStyle.includes("Anxious");
 
   let relationalCard = {
-    title: isEs ? "Seguridad Sinérgica" : "Synergistic Security",
+    title: isEs ? "Seguridad Cohesiva" : "Cohesive Security",
     desc: isEs
       ? "Ambos operan con dinámicas de apego seguro. Esto minimiza la fricción relacional, estabilizando la comunicación."
       : "Both partners operate with secure attachment dynamics. This minimizes relational friction, stabilizing communication.",

@@ -1,11 +1,16 @@
 /**
- * PSYPHER NETWORK PSYCHOMETRICS: mlGVAR ENGINE
+ * PSYPHER NETWORK PSYCHOMETRICS: LONGITUDINAL NETWORK ENGINE
  * 
  * Implements a Multilevel Graphical Vector Autoregression (mlGVAR) framework
  * to analyze longitudinal in-app telemetry (latency, choice shifts, stress indices).
  * 
  * Separates stable between-person traits (means) from within-person temporal
  * dynamics (lag-1 predictive relations).
+ * 
+ * IMPORTANT: This module is reserved for longitudinal multi-session analysis.
+ * It requires dense, sequential time-series data collected over multiple intervals.
+ * It is NOT consumed by the onboarding radar chart, which uses a within-construct
+ * Pressure Response Contrast (static baseline vs. simulated-pressure offsets).
  */
 
 export interface TelemetryPoint {
@@ -17,7 +22,7 @@ export interface TelemetryPoint {
   psychopathy: number;
 }
 
-export interface mlGVARAnalysis {
+export interface LongitudinalNetworkAnalysis {
   stableBaselines: {
     averageLatency: number;
     averageStress: number;
@@ -38,12 +43,12 @@ export interface mlGVARAnalysis {
   }[];
 }
 
-export class mlGVAREngine {
+export class LongitudinalNetworkEngine {
   /**
-   * Run the mlGVAR network analysis on historical user telemetry points.
+   * Run the longitudinal network analysis on historical user telemetry points.
    * Requires at least 2 historical data points for temporal (lag-1) estimation.
    */
-  static analyze(history: TelemetryPoint[]): mlGVARAnalysis {
+  static analyze(history: TelemetryPoint[]): LongitudinalNetworkAnalysis {
     const n = history.length;
 
     // Default return if history is insufficient
@@ -89,7 +94,7 @@ export class mlGVAREngine {
 
     // 2. Compute Within-Person Lag-1 Temporal Effects (Vector Autoregression)
     // We calculate the correlation between Variable X at t-1 and Variable Y at t.
-    const temporalEffects: mlGVARAnalysis["temporalEffects"] = [];
+    const temporalEffects: LongitudinalNetworkAnalysis["temporalEffects"] = [];
     const variables = ["stressIndex", "machiavellianism", "narcissism", "psychopathy"];
 
     variables.forEach(predictorVar => {
@@ -140,7 +145,7 @@ export class mlGVAREngine {
     });
 
     // 3. Contemporaneous Network (correlations at same time t, after subtracting means)
-    const contemporaneousNetwork: mlGVARAnalysis["contemporaneousNetwork"] = [];
+    const contemporaneousNetwork: LongitudinalNetworkAnalysis["contemporaneousNetwork"] = [];
     for (let i = 0; i < variables.length; i++) {
       for (let j = i + 1; j < variables.length; j++) {
         const varA = variables[i];

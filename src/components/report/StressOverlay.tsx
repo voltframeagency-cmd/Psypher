@@ -37,7 +37,7 @@ export default function StressOverlay({
             : "text-zinc-500 hover:text-zinc-300"
         }`}
       >
-        Baseline
+        Reported Baseline
       </button>
 
       <button
@@ -51,7 +51,7 @@ export default function StressOverlay({
         }`}
       >
         <Activity size={10} className={active ? "text-red-400" : "text-zinc-500"} />
-        <span>Stress State</span>
+        <span>Pressure Contrast</span>
       </button>
     </div>
   );

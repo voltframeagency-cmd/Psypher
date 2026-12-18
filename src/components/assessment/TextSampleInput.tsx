@@ -56,7 +56,7 @@ export default function TextSampleInput({ onSubmit, onSkip }: TextSampleInputPro
     };
     setLatencies(updatedLatencies);
 
-    // Save to session storage for longitudinal mlGVAR access
+    // Save to session storage for response latency persistence
     sessionStorage.setItem("psypher_latencies", JSON.stringify(updatedLatencies));
 
     if (activeStep < LINGUISTIC_PROXY_SCENARIOS.length - 1) {

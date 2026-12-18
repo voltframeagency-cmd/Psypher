@@ -32,11 +32,11 @@ export default function ConfidenceBand({
           ? "bg-zinc-50 border-zinc-200 text-zinc-500 hover:bg-zinc-100"
           : "bg-zinc-950/40 border-zinc-900 text-zinc-400 hover:bg-zinc-900/40"
       } ${className}`}
-      title={`Standard Error of Measurement (SEM): ±${sem} based on Cronbach's α = ${alpha.toFixed(2)}. 95% Confidence Interval: ${lower}% to ${upper}%.`}
+      title={`Reference-Based Uncertainty Band: ±${sem} estimated from published reliability data (Cronbach's α = ${alpha.toFixed(2)}) and normative variability from the instrument's external reference sample. This is not an internally validated Psypher clinical norm. Estimated range: ${lower}% to ${upper}%.`}
     >
       <Info size={10} className="text-purple-400" />
       <span>
-        {label ? `${label}: ` : ""}95% CI: [{lower}% - {upper}%]
+        {label ? `${label}: ` : ""}Uncertainty: [{lower}% – {upper}%]
       </span>
     </div>
   );

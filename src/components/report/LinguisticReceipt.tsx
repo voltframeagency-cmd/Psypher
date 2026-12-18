@@ -34,8 +34,8 @@ export default function LinguisticReceipt({ dimension, snippets, markerType, col
       >
         <div className="w-4 h-px bg-zinc-800 group-hover:bg-[#6D28D9]/50 transition-all" />
         <span className="flex items-center gap-2">
-          {expanded ? "CLOSE_VERIFICATION_LOG" : "OPEN_VERIFICATION_LOG"} 
-          <span className="opacity-40">[{snippets.length}_DATA_POINTS]</span>
+          {expanded ? "CLOSE_PREFERENCE_LOG" : "OPEN_PREFERENCE_LOG"} 
+          <span className="opacity-40">[{snippets.length}_RESPONSE_FRAMES]</span>
         </span>
         <div className={cn("transition-transform duration-300", expanded ? "rotate-180" : "")}>
           <ChevronDown size={12} />
