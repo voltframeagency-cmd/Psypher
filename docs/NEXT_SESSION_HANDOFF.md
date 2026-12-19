@@ -19,12 +19,20 @@
 - **`SlopMonster` Installed & Verified (`.agents/skills/slopmonster/`):** `checkout` `3/5`→`5/5 CLEAN`, `report-narratives` `3/5`→`5/5 CLEAN`, `landing` `3/5`→`4/5` (scientific taxonomy `Machiavellianism, Narcissism, and Psychopathy` exception), `assessment` `3/5`→`4/5` (extractor-joined UI labels).
 - **`design-loop` Installed & Executed (`.agents/skills/design-loop/`, `docs/design-loop/`):** 2-round 3-critic loop (`Brief`, `System`, `Craft`). Fixed mobile hero dark logo + missing CTA, `/report?demo=true` `49px`→`0px` mobile overflow, fake military labels, and Barnum `ReportMockData.ts` demo summary. Piece 1 Brief R2=`PASS`; remaining craft/system polish items queued below for Wave 3.
 
-## Immediate Wave 3 Execution Order (Zero External Credentials Needed)
-1. **Finish remaining Playwright QA & Design Loop R2 critic findings:**
-   - Landing hero (`src/app/page.tsx`): remove/rebalance empty bottom-right desktop cutout notch, add `hue-rotate(180deg)` to mobile logo filter so dot stays violet (not chartreuse), and strengthen mobile video scrim behind right edge of lead copy.
-   - Report overview (`src/app/report/page.tsx`): replace `Calibration Integrity` card claim (*"metadata indicates high self-awareness"*) with honest psychometric framing, soften alarm-red `Expires` countdown pill & `Ref VRTX-88` badge styling, eliminate dead horizontal space in desktop tab bar, and add explicit spacing/styling to `NarrativeBlock` subheadings.
-   - `/assessment` mobile overflow (`22px @ 360px`) & diagnose Firefox headless hang.
-2. **Compress `public/assets/report/` (`143.11 MB` → `<10 MB`), convert 2–4 MB base64-PNG-wrapped `Big 5 SVG/*.svg` icons to lightweight WebP/real vector SVGs, & optimize `neural_sequence` (`9.49 MB`).**
+## Wave 3 Completed (Verified Local on `feat/wave2-prestige-hardening`)
+- **Report Dimension Icons Optimized:** Extracted and alpha-merged all 16 Canva base64-PNG-wrapped `.svg` icons into `public/assets/report/icons/*.webp` (`512px`): **`48.36 MB` → `0.67 MB` (98.6% smaller)**. `/report?demo=true` transfer dropped from **`13.2 MB` → `0.39 MB` (97.0% smaller)**.
+- **All Round 2 Design Loop Findings Resolved:**
+  - Hero (`/`): violet dot restored on mobile (`hue-rotate-180`), stronger mobile scrim, bottom-right notch populated with `54 items · ~10 min · 7 frameworks` + `Explore frameworks ↓`.
+  - Report (`/report?demo=true`): `Response Consistency` card copy, neutral `Access` pill/countdown, all `DIMENSION_0x // ...` labels cleaned, balanced 3-col desktop / compact 3-col mobile tab bar, distinct serif `NarrativeBlock` headings (`h1`/`h2`/`h3`).
+  - Assessment (`/assessment`): `QuestionItem.tsx` fixed **`22px` → `0px`** overflow at `360×800`.
+- **Landing WebGL2 Showpieces:** `CrystalizedBall` (`fa86493`), `LaserFlow` (`5e83b5b`), instanced-quad studio-crystal `GlassCoins` (`6c1a32b`, SwiftShader runtime `48s` → `12.3s`).
+- **All Gates Passing:** `eslint src` `0/0`, `tsc` exit `0`, `next build` `26/26`, **`345/345` assertions**, Playwright `/` + `/report?demo=true` + `/assessment` (`360px`–`1440px`) `0` console errors / `0` failed requests / `0px` overflow.
+
+## Remaining Backlog (Wave 3b / Wave 4)
+1. **Compress remaining raw PNGs** under `public/assets/report/` (originals kept intact alongside `icons/*.webp`) and optimize `public/assets/neural_sequence/` (`9.49 MB`, driving `/` transfer).
+2. **Decompose `src/app/report/page.tsx` (~2,170 lines)** tabs into focused components & code-split heavy GSAP chunks (`501 KB`).
+3. **Once founder approves instrument strategy (`INSTRUMENT_MIGRATION_FEASIBILITY.md`):** build parallel `IPIP-50`/`IPIP-NEO-120` scoring track behind feature flag.
+4. **Diagnose Firefox headless hang** in Playwright and audit secondary report tabs (`Shadow & Values`, `Compatibility`).
 3. **Once founder reviews `visual_direction_review.md`:** Retry `preview-shadow-attach-sculptural`, decide alpha-cutout pipeline, and integrate approved hero/cover/checkout visuals.
 4. **Once founder chooses instrument strategy (`INSTRUMENT_MIGRATION_FEASIBILITY.md`):** Build parallel `IPIP-50` + `IPIP-NEO-120` scoring track behind feature flag (preserving existing fixtures).
 5. **Decompose `src/app/report/page.tsx` (2,172 lines) tabs + code-split heavy GSAP chunks (`501 KB`).**

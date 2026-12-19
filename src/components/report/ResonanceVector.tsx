@@ -120,7 +120,7 @@ export default function ResonanceVector({ style, security, theme = "dark", narra
                 isLight ? "bg-blue-50/20 border-zinc-200/80" : "bg-white/[0.01] border-zinc-900"
               }`}>
                 <Image
-                  src={`/assets/report/Attachment style SVG/${style}.svg`}
+                  src={`/assets/report/icons/${style.toLowerCase()}.webp`}
                   alt={meta.label}
                   width={192}
                   height={192}

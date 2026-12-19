@@ -39,9 +39,9 @@
 
 *(Local loopback lab telemetry only — NOT real-network LCP/INP/CLS or CrUX field data.)*
 
-## 4. Prioritized Wave 3 Optimization Plan
-1. Compress/convert `public/assets/report/` (`143.11 MB` → target `< 10 MB`).
-2. Fix `/report?demo=true` broken SVG paths (`/assets/report/Big 5 SVG/*.svg`) and remove unused heavy assets.
-3. Code-split heavy report tabs (`CoreTab`, `ShadowTab`, `SyncTab`) & GSAP plugins (`501 KB` top chunk).
+## 4. Prioritized Wave 3 Optimization Plan & Measured Results
+1. **DONE — Report Dimension Icons (`48.36 MB` → `0.67 MB`, 98.6% smaller):** Extracted all 16 Canva base64-PNG-wrapped `.svg` icons with alpha masks into `public/assets/report/icons/*.webp` (`512px`, `12–69 KB` each). Measured `/report?demo=true` transfer dropped from **`13.2 MB` → `0.39 MB` (97.0% reduction)** on `1440×900` (`0.17 MB` initial mobile viewport). Original folders left intact.
+2. **DONE — `GlassCoins` Performance Optimization:** Converted full-screen raymarch + `backdrop-blur` cards to 10 CPU-precomputed instanced screen-space quads (`gl.drawArraysInstanced`) and `bg-white/[0.94]`. Playwright SwiftShader runtime dropped from **`48s` → `12.3s`**.
+3. **Remaining:** Compress remaining raw PNGs under `public/assets/report/` & `public/assets/neural_sequence/` (`9.49 MB`), and code-split heavy report tabs (`CoreTab`, `ShadowTab`, `SyncTab`) & GSAP plugins (`501 KB` top chunk).
 4. Add `prefers-reduced-motion` bypass for scroll-scrubbed `neural_sequence` on landing page + mobile static hero fallback.
 5. Re-run Lighthouse (Performance ≥ 90, Accessibility ≥ 95, SEO ≥ 95) on staging URL.

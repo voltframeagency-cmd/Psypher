@@ -68,10 +68,13 @@ export default function LandingPage() {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ctx = gsap.context(() => {
-      // Initialize states with safety checks (preserve white logo on dark mobile hero)
+      // Initialize states with safety checks (preserve white logo & violet dot on dark mobile hero)
       if (logoRef.current) {
         const isDesktop = window.matchMedia('(min-width: 768px)').matches;
-        gsap.set(logoRef.current, { filter: isDesktop ? "invert(0)" : "invert(1)", maxWidth: "180px" });
+        gsap.set(logoRef.current, {
+          filter: isDesktop ? "invert(0) hue-rotate(0deg)" : "invert(1) hue-rotate(180deg)",
+          maxWidth: "180px",
+        });
       }
       if (footerLogoRef.current) gsap.set(footerLogoRef.current, { filter: "invert(1) hue-rotate(180deg)", maxWidth: "120px" });
       gsap.set('.nav-item', { color: "#F5F0EB" });
@@ -381,7 +384,7 @@ export default function LandingPage() {
             alt="Psypher Logo" 
             width={180}
             height={48}
-            className="h-8 md:h-12 w-auto invert md:invert-0 transition-all duration-500"
+            className="h-8 md:h-12 w-auto invert hue-rotate-180 md:invert-0 md:hue-rotate-0 transition-all duration-500"
           />
         </div>
         <div className="hidden md:block flex-1" />
@@ -430,10 +433,10 @@ export default function LandingPage() {
               className="hero-video absolute inset-0 w-full h-full object-cover object-right saturate-[0.72] contrast-[1.06] pointer-events-none z-0 opacity-75"
               src="/assets/hero-bg.mp4"
             />
-            {/* Directional editorial scrim: crisp contrast on left, unobstructed sculptural face on right */}
+            {/* Directional editorial scrim: crisp contrast on left & mobile right edge, clear sculptural face on desktop right */}
             <div
               aria-hidden="true"
-              className="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-r from-[#08080B]/92 via-[#08080B]/62 to-[#08080B]/18"
+              className="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-r from-[#08080B]/92 via-[#08080B]/74 to-[#08080B]/48 md:via-[#08080B]/62 md:to-[#08080B]/18"
             />
             <div
               aria-hidden="true"
@@ -467,6 +470,20 @@ export default function LandingPage() {
               </div>
             </div>
           </section>
+        </div>
+
+        {/* Purposeful editorial metadata tucked cleanly inside the bottom-right desktop notch */}
+        <div className="hidden md:flex flex-col items-start justify-end gap-2.5 absolute bottom-10 right-12 lg:right-16 w-[28%] z-20 text-[#0F1020]">
+          <div className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#0F1020]/55">
+            54 items · ~10 min · 7 frameworks
+          </div>
+          <a
+            href="#how-it-works"
+            className="inline-flex items-center gap-2 text-sm font-medium text-[#0F1020] hover:text-[#6D28D9] transition-colors group"
+          >
+            <span>Explore frameworks</span>
+            <ArrowRight className="w-4 h-4 rotate-90 group-hover:translate-y-0.5 transition-transform" />
+          </a>
         </div>
       </div>
 

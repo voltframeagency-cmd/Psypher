@@ -303,14 +303,14 @@ function CognitiveInteractiveSection({ scores }: { scores: HybridReport }) {
   ];
 
   const traitDescriptions: Record<string, { desc: string, icon: string }> = {
-    "Adaptive Observation": { desc: "Focuses on gathering concrete, real-world data and adjusting to emerging patterns fluidly.", icon: "/assets/report/Cognitive Functions SVG/Adaptive Observation.svg" },
-    "Systemic Structure": { desc: "Prioritizes organizing information into predictable frameworks and structured methodologies.", icon: "/assets/report/Cognitive Functions SVG/Adaptive Observation.svg" },
-    "Objective Analysis": { desc: "Deconstructs problems using logical frameworks, seeking efficiency and consistent truths.", icon: "/assets/report/Cognitive Functions SVG/Empathic Integration.svg" },
-    "Empathic Integration": { desc: "Synthesizes emotional feedback and collective values to form harmonious decisions.", icon: "/assets/report/Cognitive Functions SVG/Empathic Integration.svg" },
-    "External Engagement": { desc: "Draws energy from outward interaction, acting upon the environment and people.", icon: "/assets/report/Cognitive Functions SVG/External Engagement.svg" },
-    "Internal Reflection": { desc: "Processes deeply before acting, relying on an internal landscape of ideas and impressions.", icon: "/assets/report/Cognitive Functions SVG/Internal Reflector.svg" },
-    "Internal Reflector": { desc: "Processes deeply before acting, relying on an internal landscape of ideas and impressions.", icon: "/assets/report/Cognitive Functions SVG/Internal Reflector.svg" },
-    "External Action": { desc: "Draws energy from outward interaction, acting upon the environment and people.", icon: "/assets/report/Cognitive Functions SVG/External Engagement.svg" }
+    "Adaptive Observation": { desc: "Focuses on gathering concrete, real-world data and adjusting to emerging patterns fluidly.", icon: "/assets/report/icons/adaptive-observation.webp" },
+    "Systemic Structure": { desc: "Prioritizes organizing information into predictable frameworks and structured methodologies.", icon: "/assets/report/icons/adaptive-observation.webp" },
+    "Objective Analysis": { desc: "Deconstructs problems using logical frameworks, seeking efficiency and consistent truths.", icon: "/assets/report/icons/empathic-integration.webp" },
+    "Empathic Integration": { desc: "Synthesizes emotional feedback and collective values to form harmonious decisions.", icon: "/assets/report/icons/empathic-integration.webp" },
+    "External Engagement": { desc: "Draws energy from outward interaction, acting upon the environment and people.", icon: "/assets/report/icons/external-engagement.webp" },
+    "Internal Reflection": { desc: "Processes deeply before acting, relying on an internal landscape of ideas and impressions.", icon: "/assets/report/icons/internal-reflector.webp" },
+    "Internal Reflector": { desc: "Processes deeply before acting, relying on an internal landscape of ideas and impressions.", icon: "/assets/report/icons/internal-reflector.webp" },
+    "External Action": { desc: "Draws energy from outward interaction, acting upon the environment and people.", icon: "/assets/report/icons/external-engagement.webp" }
   };
 
   const getTraitPairs: Record<string, string> = {
@@ -387,7 +387,7 @@ function CognitiveInteractiveSection({ scores }: { scores: HybridReport }) {
            {/* Fixed Height Image */}
            <div className={`w-40 h-40 mb-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center p-4 transition-all duration-500 ${activeTraitName ? 'scale-110 opacity-100' : 'scale-100 opacity-90'}`}>
              <Image 
-               src={!activeTraitName ? "/assets/report/Cognitive Functions SVG/Adaptive Observation.svg" : (traitDescriptions[activeTraitsKey(activeTraitName, activeValue > 50)]?.icon || "/assets/report/Cognitive Functions SVG/Adaptive Observation.svg")} 
+               src={!activeTraitName ? "/assets/report/icons/adaptive-observation.webp" : (traitDescriptions[activeTraitsKey(activeTraitName, activeValue > 50)]?.icon || "/assets/report/icons/adaptive-observation.webp")} 
                width={160}
                height={160}
                unoptimized
@@ -1030,8 +1030,8 @@ function ReportContent() {
 
             {expiresAt && (
               <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-zinc-950 border border-zinc-800 rounded-full whitespace-nowrap shrink-0">
-                <div className="w-1.5 h-1.5 bg-red-500 rounded-full" />
-                <span className="text-[11px] text-zinc-400">Expires</span>
+                <div className="w-1.5 h-1.5 bg-zinc-500 rounded-full" />
+                <span className="text-[11px] text-zinc-400">Access</span>
                 <Countdown targetDate={new Date(expiresAt)} />
               </div>
             )}
@@ -1147,8 +1147,8 @@ function ReportContent() {
           </aside>
           <div className="flex-1 w-full min-w-0 space-y-10 sm:space-y-12 relative bg-transparent z-0">
             {/* Report Section Tabs */}
-            <div className="relative z-20 w-full bg-zinc-950/40 border border-zinc-900 rounded-2xl p-1.5 sm:p-2 backdrop-blur-xl flex flex-col md:flex-row justify-between items-stretch md:items-center gap-2 max-w-6xl mx-auto stagger-reveal">
-              <div className="grid grid-cols-1 sm:grid-cols-3 w-full md:w-auto items-stretch gap-1.5">
+            <div className="relative z-20 w-full bg-zinc-950/40 border border-zinc-900 rounded-2xl p-1.5 sm:p-2 backdrop-blur-xl max-w-6xl mx-auto stagger-reveal">
+              <div className="grid grid-cols-3 w-full items-stretch gap-1.5">
                 {[
                   { id: "core", label: "Core Profile", desc: "Personality overview" },
                   { id: "shadow", label: "Shadow & Values", desc: "Drivers & blind spots" },
@@ -1167,19 +1167,19 @@ function ReportContent() {
                           window.scrollTo({ top: 0, behavior: "smooth" });
                         }
                       }}
-                      className={`relative px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl flex flex-col items-center justify-center transition-all duration-300 overflow-hidden text-center ${
+                      className={`relative px-2 sm:px-6 py-2 sm:py-3 rounded-xl flex flex-col items-center justify-center transition-all duration-300 overflow-hidden text-center ${
                         active 
                           ? "bg-purple-950/40 border border-purple-700/40 text-purple-200" 
                           : "text-zinc-400 hover:text-zinc-200 border border-transparent hover:bg-zinc-900/40"
                       }`}
                     >
-                      <span className="text-xs font-medium">{tab.label}</span>
-                      <span className="text-[11px] text-zinc-400 mt-0.5">{tab.desc}</span>
+                      <span className="text-[11px] sm:text-xs font-medium leading-tight">{tab.label}</span>
+                      <span className="hidden sm:inline text-[11px] text-zinc-400 mt-0.5">{tab.desc}</span>
                       {active && (
                         <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#6D28D9]" />
                       )}
                       {isLocked && (
-                        <span className="absolute top-1.5 right-2 text-[10px] text-zinc-400">Locked</span>
+                        <span className="hidden sm:inline absolute top-1.5 right-2 text-[10px] text-zinc-400">Locked</span>
                       )}
                     </button>
                   );
@@ -1229,8 +1229,8 @@ function ReportContent() {
                           />
                         </div>
                         <div className="mt-8 space-y-3 flex flex-col items-center">
-                          <h4 className="text-sm font-bold text-white uppercase tracking-wider">Calibration Integrity</h4>
-                          <p className="text-xs text-zinc-400 leading-relaxed max-w-[200px]">Profile metadata indicates high self-awareness and data stability.</p>
+                          <h4 className="text-sm font-medium text-white">Response Consistency</h4>
+                          <p className="text-xs text-zinc-400 leading-relaxed max-w-[220px]">Reflects alignment between self-report items and scenario responses (synthetic preview).</p>
                           <ConfidenceBand 
                             score={scores?.overallCongruencyScore || 78} 
                             reliabilityKey="congruency_overall" 
@@ -1244,9 +1244,9 @@ function ReportContent() {
                     {tier === "basic" && (
                       <div className="p-10 rounded-[2.5rem] bg-zinc-950 border border-zinc-900 text-center space-y-6 relative overflow-hidden">
                         <span className="text-[9px] font-mono text-purple-500 tracking-[0.4em] uppercase font-bold">Tier upgrade gate</span>
-                        <h3 className="text-4xl font-light tracking-tighter text-white">Unlock Full Dossier</h3>
-                        <p className="text-sm text-zinc-400 max-w-md mx-auto">Access the remaining 6 analytical segments (Shadow Profile, Relational Matrix, Cognitive Wiring, Response Framing, and Playbook).</p>
-                        <button onClick={() => router.push(assessmentId ? `/checkout?assessmentId=${encodeURIComponent(assessmentId)}&tier=dossier` : "/checkout?tier=dossier")} className="bg-purple-600 text-white px-12 py-4 rounded-full font-mono text-xs uppercase tracking-widest hover:bg-purple-700 transition-colors shadow-lg shadow-purple-900/30">Unlock Personal Dossier — {PRICING_TIERS.dossier.priceLabel}</button>
+                        <h3 className="text-4xl font-light tracking-tighter text-white">Open Full Dossier</h3>
+                        <p className="text-sm text-zinc-400 max-w-md mx-auto">Access the remaining 6 analytical segments (Shadow Profile, Relational Matrix, Cognitive Preferences, Response Framing, and Practical Plays).</p>
+                        <button onClick={() => router.push(assessmentId ? `/checkout?assessmentId=${encodeURIComponent(assessmentId)}&tier=dossier` : "/checkout?tier=dossier")} className="bg-purple-600 text-white px-12 py-4 rounded-full text-xs font-medium tracking-wide hover:bg-purple-700 transition-colors shadow-lg shadow-purple-900/30">Open Personal Dossier — {PRICING_TIERS.dossier.priceLabel}</button>
                       </div>
                     )}
                   </section>
@@ -1254,7 +1254,7 @@ function ReportContent() {
                   <section id="personality" className="scroll-mt-28 space-y-12 stagger-reveal">
                     <div className="border-b border-zinc-900 pb-8 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
                       <div className="space-y-4">
-                        <span className="text-[8px] font-mono text-purple-400 tracking-[0.4em] uppercase font-black">DIMENSION_02 // SYSTEMATIC_BEHAVIOR</span>
+                        <span className="text-xs font-medium text-purple-300 tracking-wide">02 · Personality Traits</span>
                         <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">Personality Architecture</h1>
                       </div>
                       <StressOverlay active={showPressureContrast} onChange={setShowPressureContrast} theme={isLightMode ? "light" : "dark"} />
@@ -1263,8 +1263,8 @@ function ReportContent() {
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
                       <div className={`lg:col-span-8 flex flex-col justify-center p-8 md:p-12 relative overflow-hidden rounded-2xl border ${isLightMode ? "bg-[#FAF9F6] border-zinc-200/80" : "bg-zinc-950/30 border-zinc-900"}`}>
                         <div className="space-y-6">
-                          <h3 className="text-[9px] font-mono tracking-[0.3em] uppercase text-purple-500 opacity-60">Intelligence_Analysis</h3>
-                          <NarrativeBlock theme={isLightMode ? "light" : "dark"} content={hybridDossier?.personality_architecture || "Analyzing neural architecture..."} />
+                          <h3 className="text-xs font-medium text-purple-300/80 tracking-wide">Trait Analysis</h3>
+                          <NarrativeBlock theme={isLightMode ? "light" : "dark"} content={hybridDossier?.personality_architecture || "Synthesizing trait summary..."} />
                         </div>
                       </div>
 
@@ -1475,7 +1475,7 @@ function ReportContent() {
                       <div className="blur-[40px] opacity-10 pointer-events-none select-none max-h-[450px] overflow-hidden space-y-24 border border-zinc-900/30 p-8 rounded-[2.5rem] bg-zinc-950/10">
                         <section id="shadow" className="scroll-mt-28 space-y-12">
                           <div className="border-b border-zinc-900 pb-8">
-                            <span className="text-[8px] font-mono text-purple-400 tracking-[0.4em] uppercase font-black">DIMENSION_03 // SHADOW_PROFILE</span>
+                            <span className="text-xs font-medium text-purple-300 tracking-wide">03 · Shadow & Values</span>
                             <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">The Shadow Index</h1>
                           </div>
                           {scores?.selfReport?.darkTriad && (
@@ -1494,7 +1494,7 @@ function ReportContent() {
                       <section id="shadow" className="scroll-mt-28 space-y-12 stagger-reveal">
                         <div className="border-b border-zinc-900 pb-8 flex justify-between items-end">
                           <div className="space-y-4">
-                            <span className="text-[8px] font-mono text-purple-400 tracking-[0.4em] uppercase font-black">DIMENSION_03 // SHADOW_PROFILE</span>
+                            <span className="text-xs font-medium text-purple-300 tracking-wide">03 · Shadow & Values</span>
                             <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">The Shadow Index</h1>
                           </div>
                         </div>
@@ -1513,7 +1513,7 @@ function ReportContent() {
                           <div className="space-y-12">
                             <div className="border-b border-zinc-900 pb-8 flex justify-between items-end">
                               <div className="space-y-4">
-                                <span className="text-[8px] font-mono text-purple-400 tracking-[0.4em] uppercase font-black">DIMENSION_08 // PRESCRIPTIVE_DIRECTIVES</span>
+                                <span className="text-xs font-medium text-purple-300 tracking-wide">08 · Practical Plays</span>
                                 <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">Prescriptive Plays & Drivers</h1>
                               </div>
                             </div>
@@ -1712,7 +1712,7 @@ function ReportContent() {
                       <div className="blur-[40px] opacity-10 pointer-events-none select-none max-h-[450px] overflow-hidden space-y-24 border border-zinc-900/30 p-8 rounded-[2.5rem] bg-zinc-950/10">
                         <section id="relational" className="scroll-mt-28 space-y-12">
                           <div className="border-b border-zinc-900 pb-8">
-                            <span className="text-[8px] font-mono text-purple-400 tracking-[0.4em] uppercase font-black">DIMENSION_04 // RELATIONAL_RESONANCE</span>
+                            <span className="text-xs font-medium text-purple-300 tracking-wide">04 · Relational Patterns</span>
                             <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">Relational Resonance</h1>
                           </div>
                           {scores?.selfReport?.attachment && (
@@ -1733,7 +1733,7 @@ function ReportContent() {
                           <div className="space-y-12">
                             <div className="border-b border-zinc-900 pb-8 flex justify-between items-end">
                               <div className="space-y-4">
-                                <span className="text-[8px] font-mono text-purple-400 tracking-[0.4em] uppercase font-black">DIMENSION_04 // RELATIONAL_RESONANCE</span>
+                                <span className="text-xs font-medium text-purple-300 tracking-wide">04 · Relational Patterns</span>
                                 <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">Relational Resonance</h1>
                               </div>
                             </div>
@@ -1829,7 +1829,7 @@ function ReportContent() {
                           <div className="space-y-12">
                             <div className="border-b border-zinc-900 pb-8 flex justify-between items-end">
                               <div className="space-y-4">
-                                <span className="text-[8px] font-mono text-purple-400 tracking-[0.4em] uppercase font-black">DIMENSION_05 // COGNITIVE_WIRING</span>
+                                <span className="text-xs font-medium text-purple-300 tracking-wide">05 · Cognitive Preferences</span>
                                 <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">Cognitive Wiring</h1>
                               </div>
                             </div>
@@ -1859,7 +1859,7 @@ function ReportContent() {
                           <div className="space-y-12">
                             <div className="border-b border-zinc-900 pb-8 flex justify-between items-end">
                               <div className="space-y-4">
-                                <span className="text-[8px] font-mono text-purple-400 tracking-[0.4em] uppercase font-black">DIMENSION_06 // RESPONSE_FRAMING_INDICATORS</span>
+                                <span className="text-xs font-medium text-purple-300 tracking-wide">06 · Response Framing</span>
                                 <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">Response Framing Indicators</h1>
                               </div>
                             </div>
@@ -1883,7 +1883,7 @@ function ReportContent() {
 
                             <div className="pt-12 border-t border-zinc-900 space-y-8">
                               <div className="flex items-center gap-6">
-                                <span className="text-[8px] font-mono text-purple-500 tracking-[0.4em] uppercase font-bold">DIMENSION_07 // CONGRUENCY_MAPPING</span>
+                                <span className="text-xs font-medium text-purple-400 tracking-wide">07 · Consistency Mapping</span>
                                 <h3 className="text-3xl font-light tracking-tight text-white">Congruency Mapping Analysis</h3>
                               </div>
                               <div className="bg-zinc-950/20 border border-zinc-900 rounded-[2.5rem] p-12 text-center shadow-sm">
@@ -2161,7 +2161,7 @@ function Countdown({ targetDate }: { targetDate: Date }) {
     return () => clearInterval(timer);
   }, [targetDate]);
 
-  return <span className="text-[10px] font-mono font-black text-red-500">{timeLeft}</span>;
+  return <span className="text-[11px] font-mono font-medium text-zinc-200">{timeLeft}</span>;
 }
 
 export default function Page() {

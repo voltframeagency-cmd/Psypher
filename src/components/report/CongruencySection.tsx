@@ -132,7 +132,7 @@ export default function CongruencySection({ results, overallScore }: CongruencyS
             
             <p className="text-base text-zinc-400 leading-relaxed max-w-sm">
               {overallScore >= 80 
-                ? "High consistency between self-perception and behavior. Profile exhibits high self-awareness."
+                ? "Responses show strong consistency between self-report and scenario framing."
                 : overallScore >= 50 
                   ? "Moderate variance detected. Behavioral patterns suggest areas of limited self-observation."
                   : "Critical discrepancy between self-perception and behavior. Profile indicates significant divergence from reference response-framing norms."

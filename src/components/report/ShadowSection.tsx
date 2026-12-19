@@ -109,7 +109,7 @@ export default function ShadowSection({ scores, partnerScores, narrative, theme 
               <div className="w-full flex flex-col items-center">
                 <div className="w-full flex justify-between items-center mb-6">
                   <Image
-                    src={`/assets/report/THE Dark triad SVG/${trait}.svg`}
+                    src={`/assets/report/icons/${trait.toLowerCase()}.webp`}
                     alt=""
                     width={32}
                     height={32}

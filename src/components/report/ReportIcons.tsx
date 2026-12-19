@@ -227,39 +227,39 @@ export const COLORS = {
 // Asset Mapping for the 7 Dimensions
 export const DIMENSION_ASSETS: Record<string, { folder: string; icons: Record<string, string> }> = {
   bfi: {
-    folder: "Big 5 SVG",
+    folder: "icons",
     icons: {
-      Openness: "Openness.svg",
-      Conscientiousness: "Conscientiousness.svg",
-      Extraversion: "Extraversion.svg",
-      Agreeableness: "Agreeableness.svg",
-      Neuroticism: "Neuroticism.svg",
+      Openness: "openness.webp",
+      Conscientiousness: "conscientiousness.webp",
+      Extraversion: "extraversion.webp",
+      Agreeableness: "agreeableness.webp",
+      Neuroticism: "neuroticism.webp",
     }
   },
   attachment: {
-    folder: "Attachment style SVG",
+    folder: "icons",
     icons: {
-      "Anxious-Preoccupied": "Anxious-Preoccupied.svg",
-      "Dismissive-Avoidant": "Dismissive-Avoidant.svg",
-      "Fearful-Avoidant": "Fearful-Avoidant.svg",
-      "Secure": "Secure.svg",
+      "Anxious-Preoccupied": "anxious-preoccupied.webp",
+      "Dismissive-Avoidant": "dismissive-avoidant.webp",
+      "Fearful-Avoidant": "fearful-avoidant.webp",
+      "Secure": "secure.webp",
     }
   },
   darkTriad: {
-    folder: "THE Dark triad SVG",
+    folder: "icons",
     icons: {
-      Machiavellianism: "Machiavellianism.svg",
-      Narcissism: "Narcissism.svg",
-      Psychopathy: "Psychopathy.svg",
+      Machiavellianism: "machiavellianism.webp",
+      Narcissism: "narcissism.webp",
+      Psychopathy: "psychopathy.webp",
     }
   },
   cognitive: {
-    folder: "Cognitive Functions SVG",
+    folder: "icons",
     icons: {
-      "Adaptive Observation": "Adaptive Observation.svg",
-      "Empathic Integration": "Empathic Integration.svg",
-      "External Engagement": "External Engagement.svg",
-      "Internal Reflector": "Internal Reflector.svg",
+      "Adaptive Observation": "adaptive-observation.webp",
+      "Empathic Integration": "empathic-integration.webp",
+      "External Engagement": "external-engagement.webp",
+      "Internal Reflector": "internal-reflector.webp",
     }
   },
   schwartz: {

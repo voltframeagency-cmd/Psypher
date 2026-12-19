@@ -67,25 +67,48 @@ export default function NarrativeBlock({
       <ReactMarkdown
         components={{
           p: ({ children }) => (
-            <p className="mb-10 last:mb-0 font-normal leading-relaxed">{children}</p>
+            <p className="mb-7 last:mb-0 font-normal leading-[1.72]">{children}</p>
           ),
-          h2: ({ children }) => (
-            <div className="mb-10 mt-16 first:mt-0">
+          h1: ({ children }) => (
+            <div className="mb-6 mt-10 first:mt-0">
               <h2
                 className={cn(
-                  "text-3xl md:text-4xl font-serif tracking-tight mb-4 uppercase font-black",
-                  theme === "light" ? "text-black" : "text-white"
+                  "text-2xl md:text-3xl font-serif font-medium tracking-tight mb-3",
+                  theme === "light" ? "text-zinc-950" : "text-white"
                 )}
               >
                 {children}
               </h2>
-              <div className="w-12 h-[2px] bg-purple-600" />
+              <div className="w-10 h-[1.5px] bg-[#6D28D9]" />
             </div>
+          ),
+          h2: ({ children }) => (
+            <div className="mb-5 mt-10 first:mt-0">
+              <h2
+                className={cn(
+                  "text-xl md:text-2xl font-serif font-medium tracking-tight mb-2.5",
+                  theme === "light" ? "text-zinc-900" : "text-zinc-100"
+                )}
+              >
+                {children}
+              </h2>
+              <div className="w-8 h-[1px] bg-purple-500/60" />
+            </div>
+          ),
+          h3: ({ children }) => (
+            <h3
+              className={cn(
+                "text-lg md:text-xl font-serif font-semibold tracking-tight mt-8 mb-3 first:mt-0",
+                theme === "light" ? "text-zinc-900" : "text-zinc-100"
+              )}
+            >
+              {children}
+            </h3>
           ),
           strong: ({ children }) => (
             <strong
               className={cn(
-                "font-bold underline decoration-purple-500/40 decoration-2 underline-offset-4",
+                "font-semibold",
                 theme === "light" ? "text-black" : "text-white"
               )}
             >
@@ -106,12 +129,6 @@ export default function NarrativeBlock({
       >
         {content}
       </ReactMarkdown>
-
-      <div className="mt-16 text-center opacity-20">
-        <span className="text-[10px] font-mono tracking-[0.8em] uppercase">
-          Dossier_End
-        </span>
-      </div>
     </div>
   );
 }
