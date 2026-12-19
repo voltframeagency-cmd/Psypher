@@ -8,7 +8,7 @@ import { QUICK_SCAN_QUESTIONS } from "@/config/questions";
 import { PsychologyEngine, HybridReport } from "@/lib/psychology/scoring";
 import { cn } from "@/lib/utils";
 import { PRICING_TIERS, resolvePricingTier } from "@/config/pricing";
-import { Loader2, Brain, Fingerprint, Shield, Check, Lock, Activity, Search, Database } from "lucide-react";
+import { Loader2, Brain, Fingerprint, Shield, Check, Activity, Search } from "lucide-react";
 import { useEffect } from "react";
 
 type AssessmentStatus = "questionnaire" | "text-sample" | "calculating" | "preview";
@@ -248,8 +248,8 @@ function AssessmentContent() {
                   <p className="text-[9px] uppercase font-bold text-zinc-300 tracking-widest">
                     SECURE ENCRYPTION · ONE-TIME PAYMENT
                   </p>
-                  <p className="text-[9px] uppercase font-bold text-zinc-300 tracking-widest">
-                    30-DAY SATISFACTION GUARANTEE
+                  <p className="text-[9px] uppercase font-bold text-zinc-400 tracking-widest">
+                    CLEAR REFUND POLICY · SECURE VIA STRIPE
                   </p>
                 </div>
               </div>
@@ -289,7 +289,7 @@ function AnalysisStep({ icon: Icon, label, delay }: { icon: React.ComponentType<
   
   useEffect(() => {
     const startTimer = setTimeout(() => setStepStatus("processing"), delay);
-    const completeTimer = setTimeout(() => setStepStatus("complete"), delay + 1200);
+    const completeTimer = setTimeout(() => setStepStatus("complete"), delay + 200);
     return () => {
       clearTimeout(startTimer);
       clearTimeout(completeTimer);

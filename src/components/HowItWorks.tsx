@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Layers, Zap, Heart, ShieldAlert, TrendingUp, UserMinus } from "lucide-react";
+import { Layers, Heart, ShieldAlert } from "lucide-react";
 import SpotlightCard from "./ui/SpotlightCard";
 
 if (typeof window !== "undefined") {

@@ -199,7 +199,7 @@ export default function QuickScanPage() {
                   Unlock Personal Dossier — {PRICING_TIERS.dossier.priceLabel}
                 </button>
                 <p className="text-[10px] uppercase font-bold text-foreground-light/30">
-                  One-time payment · 30-day money-back guarantee · Secure via Stripe
+                  One-time payment · Clear refund policy · Secure via Stripe
                 </p>
               </div>
             </div>
@@ -237,7 +237,7 @@ function AnalysisStep({ icon: Icon, label, delay }: { icon: React.ComponentType<
   const [visible, setVisible] = useState(false);
   
   useState(() => {
-    const timer = setTimeout(() => setVisible(true), delay);
+    const timer = setTimeout(() => setVisible(true), Math.min(delay, 200));
     return () => clearTimeout(timer);
   });
 

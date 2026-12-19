@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import gsap from "gsap";
 import { LINGUISTIC_PROXY_SCENARIOS } from "@/config/scenarios";
 import { cn } from "@/lib/utils";
-import { ArrowRight, Activity, Percent, Check, AlertTriangle } from "lucide-react";
+import { ArrowRight, Activity, Check, AlertTriangle } from "lucide-react";
 
 interface TextSampleInputProps {
   onSubmit: (selectedIds: Record<string, number>) => void;
@@ -16,7 +16,11 @@ export default function TextSampleInput({ onSubmit, onSkip }: TextSampleInputPro
   const [allocations, setAllocations] = useState<Record<string, number>>({});
   const [latencies, setLatencies] = useState<Record<number, number>>({});
   const containerRef = useRef<HTMLDivElement>(null);
-  const loadTimeRef = useRef<number>(Date.now());
+  const loadTimeRef = useRef<number>(0);
+
+  useEffect(() => {
+    loadTimeRef.current = Date.now();
+  }, []);
 
   const currentScenario = LINGUISTIC_PROXY_SCENARIOS[activeStep];
   const progressPercent = ((activeStep) / LINGUISTIC_PROXY_SCENARIOS.length) * 100;

@@ -21,6 +21,14 @@ interface ArchitectureRadarProps {
   theme?: "light" | "dark";
 }
 
+const RADAR_TRAITS = [
+  "OPEN_MINDEDNESS",
+  "CONSCIENTIOUSNESS",
+  "EXTRAVERSION",
+  "AGREEABLENESS",
+  "NEGATIVE_EMOTIONALITY",
+];
+
 export default function ArchitectureRadar({ 
   data, 
   baseline,
@@ -40,13 +48,7 @@ export default function ArchitectureRadar({
   const svgRef = useRef<SVGSVGElement>(null);
   const polygonRef = useRef<SVGPolygonElement>(null);
 
-  const traits = [
-    "OPEN_MINDEDNESS", 
-    "CONSCIENTIOUSNESS", 
-    "EXTRAVERSION", 
-    "AGREEABLENESS", 
-    "NEGATIVE_EMOTIONALITY"
-  ];
+  const traits = RADAR_TRAITS;
 
   const labels: Record<string, string> = {
     "OPEN_MINDEDNESS": "O",
@@ -105,13 +107,13 @@ export default function ArchitectureRadar({
     );
 
     // Animate individual data points with a springy ease
-    traits.forEach((trait, i) => {
+    traits.forEach((_, i) => {
       gsap.fromTo(`#node-${i}`, 
         { scale: 0, opacity: 0 },
         { scale: 1, opacity: 1, duration: 1.2, delay: 0.8 + (i * 0.1), ease: "back.out(3)" }
       );
     });
-  }, []);
+  }, [traits]);
 
   const gridStroke = theme === "light" ? "#18181b" : "#ffffff";
 

@@ -1,27 +1,27 @@
 # Psypher — Production Readiness (20-Point Definition of Done)
 
 - **Updated:** 2026-12-19
-- **Verdict:** **NOT LAUNCH-READY** (Wave 1 local hardening complete; staging integration, legal/licensing, trust fixes, and browser QA remain open).
+- **Verdict:** **NOT LAUNCH-READY** — Local engineering, trust cleanup, 345/345 assertions, 0 ESLint errors/warnings, and dual-theme visual concepts are in great shape. Remaining P0 gates: instrument licensing/migration, staging Supabase/Stripe/Resend, legal counsel approval, and final pricing decision.
 
 | # | Criterion | Status | Evidence / Gap |
 |---|---|---|---|
-| 1 | Customer journeys work end-to-end | `IN_PROGRESS` | Integrated in code + service-double tests; staging E2E not yet run |
-| 2 | Assessment measures what it claims | `VERIFIED_LOCAL` | Provenance tags added; PVQ/MBTI disclosed as derived heuristics |
-| 3 | Reports personalized, coherent, reproducible | `VERIFIED_LOCAL` | Zero `Math.random()`; 21/21 personalization matrix passes |
-| 4 | Unsupported clinical claims removed | `VERIFIED_LOCAL` | Core engine/UI/prompts cleaned; 2 residual neural-metaphor copy lines flagged |
-| 5 | Instrument usage rights reviewed | `BLOCKED` | `INSTRUMENT_LICENSING.md` flags BFI-2-S / DTDD / AAS / SD3 for counsel review |
-| 6 | Premium access enforced server-side | `VERIFIED_LOCAL` | HttpOnly cookies, SHA-256 digests, `403` on `VRTX-88` & revoked/expired |
-| 7 | Payment fulfillment reliable & verified | `IN_PROGRESS` | Webhook idempotency + refund/dispute revocation tested locally; Stripe CLI staging run pending |
-| 8 | Report recovery works across devices | `IN_PROGRESS` | One-time recovery tokens & multi-dossier emails tested locally; Resend live test pending |
-| 9 | Data protection & retention controls | `IN_PROGRESS` | `retention_until`, `deleted_at`, RLS SQL written; GDPR self-service delete UI/API pending |
-| 10 | Core browser & mobile verified | `NOT_STARTED` | Needs Playwright (Chromium/Firefox/WebKit) + physical device QA |
-| 11 | Visual system premium & cohesive | `IN_PROGRESS` | 2 Nano Banana 3 concepts created; Concept C pending retry; landing/report polish pending |
+| 1 | Customer journeys work end-to-end | `IN_PROGRESS` | Checkout/recovery tested locally; staging E2E pending |
+| 2 | Assessment measures what it claims | `VERIFIED_LOCAL` | Provenance tags + full IPIP feasibility study complete |
+| 3 | Reports personalized, coherent, reproducible | `VERIFIED_LOCAL` | **52-profile EN/ES matrix (`114/114`)** — 0 `Math.random()` |
+| 4 | Unsupported clinical/neural claims removed | `VERIFIED_LOCAL` | Cleaned across EN/ES engine, UI, landing, and report |
+| 5 | Instrument usage rights resolved | `BLOCKED` | `INSTRUMENT_MIGRATION_FEASIBILITY.md` ready for founder choice |
+| 6 | Premium access enforced server-side | `VERIFIED_LOCAL` | HttpOnly cookies, SHA-256 digests, `403` on `VRTX-88`/revoked |
+| 7 | Payment fulfillment reliable & verified | `IN_PROGRESS` | Service-double verified; Stripe CLI staging run pending |
+| 8 | Report recovery works across devices | `IN_PROGRESS` | One-time recovery tokens verified locally; Resend live test pending |
+| 9 | Data protection & retention controls | `VERIFIED_LOCAL` | `retention_until`, RLS SQL, `POST /api/privacy/delete` implemented |
+| 10 | Core browser & mobile verified | `IN_PROGRESS` | Chromium/WebKit `56` checks (`0` fail, `21` warn); Firefox hang & mobile overflows open |
+| 11 | Visual system premium & cohesive | `IN_PROGRESS` | 7 Nano Banana 3 renders + `/visual-gallery` awaiting founder sign-off |
 | 12 | Accessibility requirements met | `NOT_STARTED` | Full Lighthouse/keyboard/contrast sweep pending |
-| 13 | Pricing configurable & justified | `VERIFIED_LOCAL` | 5 profiles + 12-competitor research ready; awaiting founder selection |
-| 14 | Private data excluded from indexing | `VERIFIED_LOCAL` | `robots.ts`, `sitemap.ts`, and `X-Robots-Tag: noindex` configured |
-| 15 | Support & operational procedures ready | `NOT_STARTED` | Legal policies, privacy/terms/refund pages, support email, monitoring pending |
-| 16 | Critical & high defects resolved | `BLOCKED` | Fabricated testimonials & `12,847` counter still present on `/` |
-| 17 | Production builds & required tests pass | `VERIFIED_LOCAL` | `tsc` 0, ESLint 0 errors, `next build` 21/21, 249/249 test assertions pass |
-| 18 | Release evidence documented | `VERIFIED_LOCAL` | All 20 `docs/` files created with truthful statuses |
-| 19 | Outstanding founder decisions identified | `VERIFIED_LOCAL` | Listed in `LAUNCH_BLOCKERS.md` & `NEXT_SESSION_HANDOFF.md` |
+| 13 | Pricing configurable & justified | `VERIFIED_LOCAL` | Default `candidate_d_29_39` test mode + Model D vs C analysis |
+| 14 | Private data excluded from indexing | `VERIFIED_LOCAL` | `robots.ts`, `sitemap.ts`, `X-Robots-Tag: noindex` incl. `/visual-gallery` |
+| 15 | Support & operational procedures ready | `IN_PROGRESS` | Draft `/privacy`, `/terms`, `/refunds` added; counsel/entity pending |
+| 16 | Critical & high defects resolved | `IN_PROGRESS` | Fake testimonials/counter (`BLK-01`), report crash & dark-mode contrast fixed; mobile overflow + 5 SVGs + `/` 403 remain |
+| 17 | Production builds & required tests pass | `VERIFIED_LOCAL` | **0 ESLint errors/warnings**, `tsc` 0, `next build` 26/26, **345/345 assertions** |
+| 18 | Release evidence documented | `VERIFIED_LOCAL` | 22 `docs/*.md` files + `visual_direction_review.md` artifact |
+| 19 | Outstanding founder decisions identified | `VERIFIED_LOCAL` | Listed in `NEXT_SESSION_HANDOFF.md` & Wave 2 report |
 | 20 | No unresolved launch blocker concealed | `VERIFIED_LOCAL` | All blockers tracked openly in `LAUNCH_BLOCKERS.md` |

@@ -5,8 +5,7 @@ import gsap from "gsap";
 import { cn } from "@/lib/utils";
 import { CongruencyResult } from "@/lib/psychology/scoring";
 import LinguisticReceipt from "./LinguisticReceipt";
-import { Shield, AlertTriangle, CheckCircle, Eye } from "lucide-react";
-import SpotlightCard from "@/components/ui/SpotlightCard";
+import { Shield } from "lucide-react";
 import BklitGauge from "@/components/report/BklitGauge";
 
 interface CongruencySectionProps {

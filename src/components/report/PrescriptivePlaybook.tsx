@@ -1,15 +1,14 @@
 "use client";
 
 import { useRef, useEffect } from "react";
-import { MessageCircle, Swords, Target, Zap, ShieldCheck } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Target, Zap, ShieldCheck } from "lucide-react";
 import gsap from "gsap";
 
 interface PlaybookAction {
   label: string;
   script: string;
   context: string;
-  icon: any;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
 }
 
 interface PrescriptivePlaybookProps {
@@ -18,7 +17,7 @@ interface PrescriptivePlaybookProps {
   plays: PlaybookAction[];
 }
 
-export default function PrescriptivePlaybook({ dimension, score, plays }: PrescriptivePlaybookProps) {
+export default function PrescriptivePlaybook({ dimension, plays }: PrescriptivePlaybookProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

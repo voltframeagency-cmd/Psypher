@@ -3,23 +3,32 @@
 import { useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Quote } from "lucide-react";
+import Link from "next/link";
+import { ShieldCheck, Layers, Lock } from "lucide-react";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
-const testimonials = [
+const EVIDENCE_PILLARS = [
   {
-    quote: "I thought I was an introvert. Psypher showed me I was avoidant. That one insight saved my marriage.",
-    author: "Sarah K.",
-    role: "Product Manager"
+    icon: Layers,
+    eyebrow: "Measurement Provenance",
+    title: "Measured vs. Derived — Always Labeled",
+    body: "Every dossier separates directly administered scales (BFI-2-S, DTDD, AAS-12, scenario choices) from derived interpretations and illustrative contrasts.",
   },
   {
-    quote: "The Dark Triad section made me uncomfortable. That is exactly why I needed it.",
-    author: "James R.",
-    role: "Executive Coach"
-  }
+    icon: ShieldCheck,
+    eyebrow: "Scientific Restraint",
+    title: "Reference-Based Uncertainty Bands",
+    body: "Scores show uncertainty intervals estimated from published instrument reliability — never presented as clinical diagnoses or fabricated norms.",
+  },
+  {
+    icon: Lock,
+    eyebrow: "Privacy & Trust",
+    title: "One-Time Purchase. Private Access.",
+    body: "Signed HttpOnly sessions, hashed 256-bit tokens, no recurring subscription traps, and no private report indexing.",
+  },
 ];
 
 export default function SocialProof() {
@@ -27,17 +36,20 @@ export default function SocialProof() {
 
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
-      // Background Color Shift to Light
       ScrollTrigger.create({
         trigger: containerRef.current,
         start: "top center",
         onEnter: () => {
-          gsap.to(document.body, { backgroundColor: "#FAFAF8", color: "#111111", duration: 0.8 });
-        }
+          gsap.to(document.body, {
+            backgroundColor: "#FAFAF8",
+            color: "#111111",
+            duration: 0.8,
+          });
+        },
       });
 
-      gsap.set(".testimonial-item", { y: 30, opacity: 0 });
-      gsap.to(".testimonial-item", {
+      gsap.set(".evidence-item", { y: 30, opacity: 0 });
+      gsap.to(".evidence-item", {
         scrollTrigger: {
           trigger: containerRef.current,
           start: "top 65%",
@@ -45,23 +57,9 @@ export default function SocialProof() {
         },
         y: 0,
         opacity: 1,
-        stagger: 0.15,
-        duration: 0.9,
-        ease: "power3.out"
-      });
-
-      // Counter animation
-      gsap.set(".counter-value", { textContent: 0 });
-      gsap.to(".counter-value", {
-        scrollTrigger: {
-          trigger: containerRef.current,
-          start: "top 70%",
-          once: true,
-        },
-        textContent: 12847,
-        duration: 2,
-        ease: "power2.out",
-        snap: { textContent: 1 },
+        stagger: 0.12,
+        duration: 0.8,
+        ease: "power3.out",
       });
     }, containerRef);
 
@@ -71,39 +69,47 @@ export default function SocialProof() {
   return (
     <section ref={containerRef} className="py-32 px-6 bg-[#FAFAF8] text-[#111111]">
       <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-24">
-          <span className="block text-accent text-xs font-bold tracking-[0.4em] uppercase mb-4">
-            What they discovered
+        <div className="text-center mb-20">
+          <span className="block text-[#6D28D9] text-xs font-bold tracking-[0.4em] uppercase mb-4">
+            Evidence Over Hype
           </span>
           <h2 className="text-4xl md:text-6xl font-black tracking-tighter leading-tight">
-            Real people. Real reports. <span className="text-foreground/40 italic block md:inline">Real change.</span>
+            Inspect the method.{" "}
+            <span className="text-foreground/40 italic block md:inline">
+              No fake proof.
+            </span>
           </h2>
+          <p className="text-foreground/60 text-sm max-w-xl mx-auto mt-6 leading-relaxed">
+            Before committing to an assessment, explore a complete synthetic sample dossier and verify how every section is scored.
+          </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-12 max-w-5xl mx-auto">
-          {testimonials.map((t, i) => (
-            <div key={i} className="testimonial-item relative p-12 bg-white border border-foreground/5 rounded-sm hover:-translate-y-2 transition-transform duration-500 shadow-sm">
-              <Quote className="text-accent/20 absolute top-8 right-8" size={64} />
-              <p className="text-2xl font-bold tracking-tight mb-8 relative z-10 leading-relaxed italic">
-                &ldquo;{t.quote}&rdquo;
-              </p>
-              <div>
-                <p className="font-black text-sm uppercase tracking-widest">{t.author}</p>
-                <p className="text-foreground/40 text-[10px] font-bold uppercase tracking-widest mt-1">{t.role}</p>
+        <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+          {EVIDENCE_PILLARS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="evidence-item p-10 bg-white border border-foreground/10 rounded-xl shadow-sm space-y-4"
+              >
+                <Icon className="text-[#6D28D9]" size={24} />
+                <p className="font-mono text-[10px] tracking-[0.25em] uppercase text-foreground/50">
+                  {item.eyebrow}
+                </p>
+                <h3 className="text-xl font-bold tracking-tight">{item.title}</h3>
+                <p className="text-sm text-foreground/65 leading-relaxed">{item.body}</p>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        <div className="mt-32 pt-20 border-t border-foreground/5 text-center">
-            <div className="flex flex-col items-center">
-              <span className="counter-value text-7xl md:text-9xl font-black tracking-tighter tabular-nums mb-4">
-                12847
-              </span>
-              <p className="text-xs font-bold tracking-[0.4em] uppercase text-foreground/40">
-                Reports generated this month
-              </p>
-            </div>
+        <div className="mt-16 text-center">
+          <Link
+            href="/report?demo=true"
+            className="inline-flex items-center justify-center px-8 py-4 rounded-full bg-[#08080B] text-[#FAFAF8] font-mono text-xs uppercase tracking-[0.2em] hover:bg-[#6D28D9] transition-colors"
+          >
+            Open Synthetic Sample Dossier
+          </Link>
         </div>
       </div>
     </section>

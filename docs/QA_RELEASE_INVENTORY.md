@@ -1,32 +1,46 @@
-# Psypher — QA Release Inventory
+# Psypher — QA Release Inventory (Wave 2)
 
 - **Updated:** 2026-12-19
-- **Rule:** Never classify an untested route or flow as verified.
+- **Rule:** Never classify an untested route, browser, or device as verified.
 
-## Automated Local Verification Run (Wave 1)
+## 1. Automated Unit, Integration & Build Suites (All Green)
 
 | Check / Suite | Command | Result | Status |
 |---|---|---|---|
+| ESLint Check | `npx eslint src` | **0 errors, 0 warnings** (down from 67 errors / 62 warnings!) | `VERIFIED_LOCAL` |
 | TypeScript Type Check | `npx tsc --noEmit` | Exit 0 (0 errors) | `VERIFIED_LOCAL` |
-| ESLint Check | `npx eslint src` | 0 errors, 62 warnings | `VERIFIED_LOCAL` |
-| Production Build | `npm run build` | Exit 0; 21/21 static routes generated; 0 lockfile warnings | `VERIFIED_LOCAL` |
+| Production Build | `npm run build` | Exit 0; **26/26 static routes**; 0 lockfile warnings | `VERIFIED_LOCAL` |
 | Scoring Regression | `npx tsx src/tests/scoring-validation.ts` | **66 passed, 0 failed** | `VERIFIED_LOCAL` |
-| Security & Pricing Suite | `npx tsx src/tests/security-pricing-validation.ts` | **149 passed, 0 failed** | `VERIFIED_LOCAL` |
+| Security, Pricing & Persistent Rate Limit | `npx tsx src/tests/security-pricing-validation.ts` | **152 passed, 0 failed** | `VERIFIED_LOCAL` |
 | Checkout & Recovery Integration | `npx tsx src/tests/checkout-recovery-integration.ts` | **13 passed, 0 failed** | `VERIFIED_LOCAL` |
-| 15-Profile Personalization Matrix | `npx tsx src/tests/personalization-matrix.ts` | **21 passed, 0 failed** | `VERIFIED_LOCAL` |
+| 52-Profile EN/ES Personalization Matrix | `npx tsx src/tests/personalization-matrix.ts` | **114 passed, 0 failed** (104 runs, 42 unique EN & ES summaries) | `VERIFIED_LOCAL` |
+| **Total Automated Assertions** | — | **`345 passed, 0 failed`** | `VERIFIED_LOCAL` |
 
-## Untested / Pending Verification Matrix
+## 2. Playwright Cross-Browser QA (`scripts/qa-playwright.mjs`, Local `next start -p 3100`)
 
-| Area | Coverage Needed | Status |
-|---|---|---|
-| Live Staging Supabase Migration | Execute `20261218` + `20261219` SQL, verify RLS & RPC | `NOT_STARTED` |
-| Live Stripe Test-Mode E2E | Real `cs_test_` checkout, cancel, delayed payment, duplicate webhook, refund via Stripe CLI | `NOT_STARTED` |
-| Live Resend Test Delivery | Send magic-link & multi-dossier recovery emails to controlled test inbox | `NOT_STARTED` |
-| Cross-Browser Automation | Playwright across Chromium, Firefox, WebKit | `NOT_STARTED` |
-| Responsive Viewports | 360px, 390px, 430px, 768px, 1024px, 1280px, 1440px, 1920px | `NOT_STARTED` |
-| Real Physical Mobile Devices | iOS Safari & Android Chrome (distinct from desktop emulation) | `NOT_STARTED` |
-| Accessibility Audit | Keyboard navigation, contrast, screen reader labels, Lighthouse A11y ≥ 95 | `NOT_STARTED` |
-| Performance Audit | LCP < 2.5s, INP < 200ms, CLS < 0.1, `neural_sequence` mobile weight | `NOT_STARTED` |
-| Print & PDF Report Export | Visual check across multi-page report print stylesheet | `NOT_STARTED` |
-| Browser Back/Refresh & Offline Recovery | Assessment interruption & network drop scenarios | `NOT_STARTED` |
-| Localization E2E | Complete Spanish flow with zero English leakage | `NOT_STARTED` |
+- **Engines Executed:** Chromium (46 checks, 8 viewports: `360–1920`) + WebKit (10 checks, `390` & `1440`)
+- **Summary:** **`total: 56 | passed: 35 | warnings: 21 | failed: 0`**
+- **Firefox Headless:** **Timed out / hung after launch** (likely WebGL/OGL shader or 240-frame canvas under software rendering). Marked `BLOCKED` pending non-headless or staging check.
+- **Physical Mobile Devices:** `NOT_STARTED` (all mobile checks above are emulated viewports).
+
+### Real Defects Caught & FIXED in Wave 2
+1. **`/report?demo=true` runtime crash:** `ReferenceError: gsap is not defined` in `ReportIcons.tsx` → **Fixed & verified** (renders cleanly).
+2. **`/checkout` duplicate `$29` tier card:** Model D showed redundant `$29 Core` next to `$29 Personal Dossier` → **Fixed & verified** (renders clean 2-option `$29 / $39` grid).
+3. **`/report?demo=true` dark-mode contrast defect:** 7 cards used Tailwind `dark:` instead of `isLightMode` state → **Fixed & visually verified** (`qa_report_demo_1440.png`).
+4. **Minor copy typo:** `"Your navigate"` → `"You navigate"` in `ReportMockData.ts` → **Fixed**.
+
+### Real Warnings Discovered (Queued for Wave 3 Fix)
+| Warning | Affected Views | Detail | Status |
+|---|---|---|---|
+| **Mobile overflow on `/report?demo=true`** | `360px` (`79px`), `390px` (`49px`), `430px` (`9px`) | Chromium & WebKit (`0px` at `768px–1920px`) | `NOT_STARTED` |
+| **Mobile overflow on `/assessment`** | `360px` (`22px`) | Chromium (`0px` at `390px–1920px`) | `NOT_STARTED` |
+| **Broken Big 5 SVG paths on `/report?demo=true`** | All viewports (5 SVGs) | `/assets/report/Big 5 SVG/{Openness,Conscientiousness,Extraversion,Agreeableness,Neuroticism}.svg` | `NOT_STARTED` |
+| **Landing `/` console 403 + lazy image loads** | `/` (`360–1920px`) | 1 HTTP 403 console error (`/` resource) + `3D Lock.svg`, `moment-authority-monolith.jpg`, `logo.svg` incomplete at snapshot time (also WebKit below-fold lazy PNGs) | `NOT_STARTED` |
+| **Visual Gallery lazy image** | `/visual-gallery` (`360–430px`) | `moment-signature-emblem.jpg` still loading at `400ms` snapshot | `NOT_STARTED` |
+
+## 3. Still Untested (Wave 4 Staging Acceptance)
+- Live Supabase migrations (`20261218` + `20261219`), RLS policies, and persistent rate-limit RPC
+- Live Stripe CLI test-mode webhooks, async payments, expirations, and refund/dispute revocations
+- Live Resend email delivery to controlled test inbox
+- Real physical iOS Safari & Android Chrome verification
+- Print/PDF multi-page visual export & full Spanish E2E flow

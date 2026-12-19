@@ -144,7 +144,7 @@ export default function DynamicGridCard({
                 isLight ? "text-zinc-400" : "text-zinc-600"
               )}
             >
-              0{index + 1} //
+              {`0${index + 1} //`}
             </span>
             <div className="space-y-1.5 flex-1">
               <h4

@@ -22,12 +22,14 @@ import { validateAssessmentAnswers } from "../lib/security/validation";
 import { isLiveStripeKey } from "../lib/stripe/client";
 import {
   checkRateLimit,
+  checkRateLimitPersistent,
   __resetRateLimitBuckets,
 } from "../lib/security/rateLimit";
 import {
   ORDERED_PRICING_TIERS,
   PRICING_PROFILES,
   PRICING_TIERS,
+  getActivePricingProfileId,
   getPricingTiersForProfile,
   resolvePricingTier,
   toReportViewMode,
@@ -74,11 +76,12 @@ function run() {
   assert(!isValidAccessToken("short"), "Short string rejected as access token");
   assert(hashForBucket("VRTX-88").length === 16, "hashForBucket returns 16-hex digest");
 
-  // 2. Pricing Reconciliation
+  // 2. Pricing Reconciliation (default is Candidate D $29/$39 test mode)
   assert(ORDERED_PRICING_TIERS.length === 3, "Exactly 3 canonical pricing tiers");
-  assert(PRICING_TIERS.core.unitAmountCents === 2000, "Core tier = $20 (2000 cents)");
-  assert(PRICING_TIERS.dossier.unitAmountCents === 5000, "Dossier tier = $50 (5000 cents)");
-  assert(PRICING_TIERS.executive.unitAmountCents === 10000, "Executive tier = $100 (10000 cents)");
+  assert(getActivePricingProfileId() === "candidate_d_29_39", "Default pricing profile is candidate_d_29_39 (not legacy $20/$50/$100)");
+  assert(PRICING_TIERS.core.unitAmountCents === 2900, "Active default core tier = $29 (2900 cents)");
+  assert(PRICING_TIERS.dossier.unitAmountCents === 2900, "Active default dossier tier = $29 (2900 cents)");
+  assert(PRICING_TIERS.executive.unitAmountCents === 3900, "Active default executive tier = $39 (3900 cents)");
   assert(PRICING_TIERS.dossier.highlighted === true, "Personal Intelligence Dossier is highlighted tier");
 
   assert(resolvePricingTier("basic")?.id === "core", "Alias 'basic' -> core");
@@ -170,8 +173,26 @@ function run() {
   assert(isLiveStripeKey("sk_live_abc123") === true, "isLiveStripeKey blocks sk_live_ key");
   assert(isLiveStripeKey("sk_test_abc123") === false, "isLiveStripeKey allows sk_test_ key");
 
-  console.log(`\nRESULTS: ${passed} passed, ${failed} failed\n`);
-  if (failed > 0) process.exit(1);
+  // 8. Persistent Rate Limiter RPC Integration (service double)
+  const runPersistent = async () => {
+    const rpcDouble = {
+      rpc: async () => ({
+        data: [{ allowed: false, remaining: 0, retry_after_sec: 42 }],
+        error: null,
+      }),
+    };
+    const blockedRes = await checkRateLimitPersistent("test:persist", 5, 60_000, rpcDouble);
+    assert(blockedRes.allowed === false && blockedRes.source === "persistent" && blockedRes.retryAfterSec === 42, "checkRateLimitPersistent honors RPC deny response");
+
+    const fallbackRes = await checkRateLimitPersistent("test:fallback", 5, 60_000, {
+      rpc: async () => { throw new Error("DB unavailable"); },
+    });
+    assert(fallbackRes.allowed === true && fallbackRes.source === "memory", "checkRateLimitPersistent gracefully falls back to memory");
+
+    console.log(`\nRESULTS: ${passed} passed, ${failed} failed\n`);
+    if (failed > 0) process.exit(1);
+  };
+  runPersistent();
 }
 
 run();

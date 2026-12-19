@@ -45,6 +45,10 @@ const nextConfig: NextConfig = {
         headers: noIndexHeaders,
       },
       {
+        source: "/visual-gallery",
+        headers: noIndexHeaders,
+      },
+      {
         source: "/api/:path*",
         headers: noIndexHeaders,
       },

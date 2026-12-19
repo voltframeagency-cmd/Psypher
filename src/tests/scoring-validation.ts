@@ -9,7 +9,7 @@
  * Run: npx tsx src/tests/scoring-validation.ts
  */
 
-import { PsychologyEngine, HybridReport } from "../lib/psychology/scoring";
+import { PsychologyEngine } from "../lib/psychology/scoring";
 import { ReportEngine } from "../lib/psychology/engine";
 
 // ============================================================

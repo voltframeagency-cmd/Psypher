@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { Quote, ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 interface LinguisticReceiptProps {
   dimension: string;
@@ -20,7 +20,7 @@ const MARKER_LABELS: Record<string, { label: string; description: string }> = {
   cloak: { label: "Linguistic Abstraction", description: "Formal distancing patterns indicating abstracted cognitive processing" },
 };
 
-export default function LinguisticReceipt({ dimension, snippets, markerType, color = "accent" }: LinguisticReceiptProps) {
+export default function LinguisticReceipt({ snippets, markerType }: LinguisticReceiptProps) {
   const [expanded, setExpanded] = useState(false);
   const marker = MARKER_LABELS[markerType] || MARKER_LABELS.certainty;
 

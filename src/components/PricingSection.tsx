@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Check, ArrowRight, Zap, Target, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import SpotlightCard from "./ui/SpotlightCard";
-import { ORDERED_PRICING_TIERS } from "@/config/pricing";
+import { ORDERED_PRICING_TIERS, PRICING_TEST_MODE_BANNER } from "@/config/pricing";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -61,6 +61,9 @@ export default function PricingSection() {
           </h2>
           <p className="text-foreground/40 text-sm mt-6 max-w-md mx-auto">
             No subscriptions. No recurring charges. Pay once for your Personal Intelligence Dossier with private magic-link access.
+          </p>
+          <p className="inline-block mt-4 px-3 py-1 rounded-full border border-violet-300/60 bg-violet-50 font-mono text-[10px] tracking-[0.2em] uppercase text-[#6D28D9]">
+            {PRICING_TEST_MODE_BANNER}
           </p>
         </div>
 

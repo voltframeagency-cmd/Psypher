@@ -2,36 +2,25 @@
 
 - **Updated:** 2026-12-19
 - **Repository:** `https://github.com/voltframeagency-cmd/Psypher`
-- **Local Path:** `C:\Users\mahdi\Downloads\psypher`
-- **Active Branch:** `feat/production-hardening-wave1` (NOT pushed to remote)
-- **Baseline Reference:** `31ec6e3` (`master`) → `c177671` (preserved pre-Wave 1 snapshot)
+- **Active Wave 2 Branch:** `feat/wave2-prestige-hardening` (branched from `feat/production-hardening-wave1` `95cc6e0`)
+- **`master` Branch:** Untouched at `31ec6e3`
 - **Allowed Statuses:** `NOT_STARTED` | `IN_PROGRESS` | `IMPLEMENTED` | `VERIFIED_LOCAL` | `VERIFIED_STAGING` | `VERIFIED_PRODUCTION` | `BLOCKED` | `DEFERRED` | `FAILED`
 
-> Progress is tracked strictly by completed acceptance criteria, never arbitrary percentages.
+> Progress tracked strictly by completed acceptance criteria, never arbitrary percentages.
 
-## Workstream Status Ledger
-
-| Task ID | Workstream / Description | Priority | Owner | Dependencies | Status | Evidence | Remaining Work |
-|---|---|---|---|---|---|---|---|
-| W0-01 | Repository & git preservation branch | P0 | Orchestrator | None | `VERIFIED_LOCAL` | Branch `feat/production-hardening-wave1`, baseline commit `c177671` | Keep `master` untouched until founder merge |
-| W0-02 | External patch (`Psypher-Staging-Review.zip`) review | P0 | Orchestrator | None | `BLOCKED` | Archive absent locally across `C:\Users\mahdi`; equivalent hardening implemented independently | Supply archive later only if diffing is desired |
-| W1-SEC-01 | High-entropy tokens + SHA-256 credential digests | P0 | Agent 02 | W0-01 | `VERIFIED_LOCAL` | `src/lib/security/keys.ts`; 149/149 security tests pass | Apply `20261219_production_hardening.sql` to staging Supabase |
-| W1-SEC-02 | Signed HttpOnly session & owner cookies + URL stripping | P0 | Agent 02 | W1-SEC-01 | `VERIFIED_LOCAL` | `src/lib/security/session.ts`, `/api/report`, `/api/unlock`, `report/page.tsx` | Verify end-to-end cookies on staging HTTPS |
-| W1-SEC-03 | Payload limits & input schema validation | P1 | Agent 02 | W0-01 | `VERIFIED_LOCAL` | `src/lib/security/validation.ts`; tests pass | Add integration fuzzing against staging API |
-| W1-SEC-04 | Security headers + private-route `X-Robots-Tag: noindex` | P0 | Agent 02 | W0-01 | `VERIFIED_LOCAL` | `next.config.ts` compiles cleanly | Verify headers via HTTP inspection in staging |
-| W1-SEC-05 | Database RLS hardening & persistent rate-limit SQL | P0 | Agent 02 | None | `IMPLEMENTED` | `supabase/migrations/20261219_production_hardening.sql` | Execute in staging Supabase and verify RLS |
-| W1-SEC-06 | Accountless one-time recovery tokens & multi-dossier email | P1 | Agent 02 | W1-SEC-05 | `VERIFIED_LOCAL` | `/api/recover`, `/api/report`, `checkout-recovery-integration.ts` (13/13) | Verify Resend live test delivery |
-| W1-BIL-01 | Configurable test-mode pricing profiles (A–D + legacy) | P0 | Agent 03 | W0-01 | `VERIFIED_LOCAL` | `src/config/pricing.ts`; all 5 profiles tested | Founder selects final pricing hypothesis |
-| W1-BIL-02 | Live Stripe key safety guard (`sk_live_` blocked) | P0 | Agent 03 | W0-01 | `VERIFIED_LOCAL` | `src/lib/stripe/client.ts`; unit tests pass | None until launch authorization |
-| W1-BIL-03 | Webhook idempotency, async, expiry, refund/dispute revocation | P0 | Agent 03 | W1-SEC-05 | `VERIFIED_LOCAL` | `src/app/api/webhook/stripe/route.ts`; 13/13 integration tests | Replay with Stripe CLI test events on staging |
-| W1-PSY-01 | Fix `"LATEX"` typos & 3 duplicate items (Q139/140/142) | P1 | Agent 04 | W0-01 | `VERIFIED_LOCAL` | `src/config/scenarios.ts`, `src/config/questions.ts` | Review item provenance & translations |
-| W1-PSY-02 | Provenance & completion metrics + attachment Dependency | P0 | Agent 04 | W0-01 | `VERIFIED_LOCAL` | `src/lib/psychology/scoring.ts`; 66/66 scoring tests | Empirical validation study (post-MVP) |
-| W1-PSY-03 | Deterministic report synthesis (zero `Math.random()`) | P0 | Agent 05 | W1-PSY-02 | `VERIFIED_LOCAL` | `src/lib/psychology/engine.ts`; 21/21 matrix tests | Expand brick depth & Spanish phrasing |
-| W1-ARCH-01 | Zero ESLint errors, zero TS errors, `turbopack.root` fixed | P1 | Agent 01 | W0-01 | `VERIFIED_LOCAL` | `tsc` exit 0, ESLint 0 errors (62 warnings), `next build` clean | Modularize `report/page.tsx` (2,604 lines) & `page.tsx` (1,704 lines) in Wave 2 |
-| W1-ARCH-02 | Branded error boundary & 404 page | P2 | Agent 01 | W0-01 | `VERIFIED_LOCAL` | `src/app/error.tsx`, `src/app/not-found.tsx` | Visual browser check in Wave 3 |
-| W1-ART-01 | Nano Banana 3 art-direction concepts (A, B, C) | P2 | Agent 07 | None | `IMPLEMENTED` | Concept A & B saved under `public/assets/prestige/concepts/`; Concept C failed HTTP 503 | Retry Concept C when server capacity returns |
-| W1-MKT-01 | 12-competitor pricing & positioning research | P1 | Agent 09 | None | `VERIFIED_LOCAL` | `docs/COMPETITOR_ANALYSIS.md`, `docs/PRICING_RESEARCH.md` | Founder pricing decision |
-| W1-SEO-01 | `robots.ts` & `sitemap.ts` excluding private routes | P1 | Agent 10 | W0-01 | `VERIFIED_LOCAL` | `src/app/robots.ts`, `src/app/sitemap.ts` | Build topic clusters & methodology pages (Wave 2) |
-| W2-CONV-01 | Remove fabricated testimonials & `12,847` user counter | P0 | Agent 08 | Founder review | `NOT_STARTED` | Flagged in `src/app/page.tsx` L1582-1600 & `src/components/SocialProof.tsx` | Replace with transparent preview / real beta quotes |
-| W2-LEG-01 | Instrument commercial licensing review (BFI-2-S, DTDD, AAS) | P0 | Agent 04 / Legal | None | `BLOCKED` | Documented in `docs/INSTRUMENT_LICENSING.md` | Author/counsel sign-off or swap to IPIP-NEO public domain |
-| W2-QA-01 | Cross-browser Playwright & physical mobile verification | P0 | Agent 12 | Staging env | `NOT_STARTED` | Only unit/integration/build tests run in Wave 1 | Chromium/Firefox/WebKit + 360px–1920px sweeps |
+| Task ID | Workstream / Description | Priority | Owner | Status | Evidence | Remaining Work |
+|---|---|---|---|---|---|---|
+| W0-01 | Repository preservation (`feat/production-hardening-wave1`) | P0 | Orchestrator | `VERIFIED_LOCAL` | Pushed `95cc6e0`; `master` untouched at `31ec6e3` | — |
+| W1-SEC-01..06 | High-entropy tokens, SHA-256 digests, HttpOnly cookies, validation, headers, one-time recovery | P0 | Agent 02 | `VERIFIED_LOCAL` | 152/152 security/pricing tests, 13/13 integration tests | Apply SQL migrations to staging |
+| W1-BIL-01..03 | Configurable pricing (`candidate_d_29_39` default), `sk_live_` guard, webhook idempotency & revocation | P0 | Agent 03 | `VERIFIED_LOCAL` | `src/config/pricing.ts`, `/checkout` 2-option Model D grid | Founder final pricing + Stripe CLI staging test |
+| W2-TRUST-01 | Remove fabricated testimonials (`Sarah K.`, `James R.`), `12,847` counter, and `"neural firmware"`/`"Neural potential"` copy | P0 | Agent 08 | `VERIFIED_LOCAL` | `page.tsx`, `SocialProof.tsx`, `report/page.tsx`, `assessment/page.tsx` | Spanish copy native review |
+| W2-ART-01 | Nano Banana 3 Concepts A, B, C + 4-item Preview Kit + `/visual-gallery` | P1 | Agent 07 | `IMPLEMENTED` | 7 renders in `public/assets/prestige/concepts/` + `visual_direction_review.md` | Founder visual sign-off; retry `preview-shadow-attach`; alpha cutout pipeline |
+| W2-ARCH-01 | Modularize `report/page.tsx` (2,604→2,172) & `page.tsx` (1,721→1,207) | P1 | Agent 01 | `VERIFIED_LOCAL` | Extracted `ReportIcons.tsx`, `ReportMockData.ts`, `FrameworkVisualMockups.tsx` | Split report tabs further in Wave 3 |
+| W2-ARCH-02 | Zero ESLint errors AND zero ESLint warnings | P1 | Agent 01 | `VERIFIED_LOCAL` | `npx eslint src` → **0 errors, 0 warnings**; `tsc` exit 0 | Maintain in CI |
+| W2-PSY-01 | Public-domain instrument migration feasibility study | P0 | Agent 04 | `VERIFIED_LOCAL` | `docs/INSTRUMENT_MIGRATION_FEASIBILITY.md` | Founder approval to build parallel IPIP-50/IPIP-NEO-120 track |
+| W2-PERS-01 | 52-profile EN/ES synthetic personalization matrix | P0 | Agent 05 | `VERIFIED_LOCAL` | `114 passed, 0 failed` (104 runs, 42 unique EN & ES summaries) | Expand narrative nuance in Wave 3 |
+| W2-GROW-01 | Shareable cards supporting `1:1`, `4:5`, `9:16` + Light/Dark | P2 | Agent 11 | `VERIFIED_LOCAL` | `src/components/report/ShareableSnippet.tsx` | Add optional OG share route in Wave 3 |
+| W2-OPS-01 | Draft `/privacy`, `/terms`, `/refunds` + `POST /api/privacy/delete` + `checkRateLimitPersistent` | P0 | Agent 14 | `VERIFIED_LOCAL` | Pages live in build (`26/26`), RPC unit test passes | Legal counsel review & company details |
+| W2-QA-01 | Playwright QA (Chromium 8 viewports + WebKit) | P0 | Agent 12 | `IN_PROGRESS` | **56 checks: 35 pass, 21 warn, 0 fail**; 3 real defects fixed; mobile overflow/SVG/403 warnings documented | Fix mobile overflow + 5 broken Big 5 SVGs + investigate Firefox headless hang |
+| W2-PERF-01 | Bundle & asset weight baseline | P1 | Agent 13 | `VERIFIED_LOCAL` | `docs/PERFORMANCE_REPORT.md` (1.54 MB JS, **143.11 MB** `assets/report/`) | Compress assets 10–20× in Wave 3 |
+| W4-STG-01 | Connected staging Supabase + Stripe test + Resend verification | P0 | Orchestrator | `BLOCKED` | Deferred until founder supplies staging credentials | Execute in Wave 4 |

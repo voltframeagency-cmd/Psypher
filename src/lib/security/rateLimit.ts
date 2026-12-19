@@ -1,15 +1,27 @@
 /**
- * Lightweight sliding-window in-memory rate limiter for Next.js API routes.
- * Protects credential unlock, magic-link recovery, checkout verification, and report retrieval
- * against brute-force or enumeration bursts within each server instance.
- *
- * For horizontally scaled multi-region deployments, back this interface with Upstash Redis / KV.
+ * Sliding-window rate limiter with optional Supabase persistent RPC backing.
+ * Uses `public.check_rate_limit_persistent(p_key, p_max, p_window_sec)` when a client
+ * is provided, cleanly falling back to in-memory buckets in local/offline environments.
  */
 
 export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
   retryAfterSec: number;
+  source?: "memory" | "persistent";
+}
+
+export interface PersistentRateLimitClient {
+  rpc: (
+    fn: string,
+    args: { p_key: string; p_max: number; p_window_sec: number }
+  ) => PromiseLike<{
+    data:
+      | Array<{ allowed: boolean; remaining: number; retry_after_sec: number }>
+      | { allowed: boolean; remaining: number; retry_after_sec: number }
+      | null;
+    error: unknown;
+  }>;
 }
 
 const buckets = new Map<string, number[]>();
@@ -46,6 +58,7 @@ export function checkRateLimit(
       allowed: false,
       remaining: 0,
       retryAfterSec: Math.ceil(retryAfterMs / 1000),
+      source: "memory",
     };
   }
 
@@ -55,7 +68,39 @@ export function checkRateLimit(
     allowed: true,
     remaining: Math.max(0, maxRequests - active.length),
     retryAfterSec: 0,
+    source: "memory",
   };
+}
+
+export async function checkRateLimitPersistent(
+  key: string,
+  maxRequests: number,
+  windowMs: number,
+  client?: PersistentRateLimitClient | null
+): Promise<RateLimitResult> {
+  if (client) {
+    try {
+      const res = await client.rpc("check_rate_limit_persistent", {
+        p_key: key,
+        p_max: maxRequests,
+        p_window_sec: Math.max(1, Math.ceil(windowMs / 1000)),
+      });
+      if (!res.error && res.data) {
+        const row = Array.isArray(res.data) ? res.data[0] : res.data;
+        if (row && typeof row.allowed === "boolean") {
+          return {
+            allowed: row.allowed,
+            remaining: Number(row.remaining ?? 0),
+            retryAfterSec: Number(row.retry_after_sec ?? 0),
+            source: "persistent",
+          };
+        }
+      }
+    } catch {
+      // Gracefully fall back to memory limiter if persistent store is unreachable
+    }
+  }
+  return checkRateLimit(key, maxRequests, windowMs);
 }
 
 export function getClientIp(req: Request): string {

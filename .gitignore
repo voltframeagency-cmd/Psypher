@@ -42,3 +42,7 @@ next-env.d.ts
 
 # temp
 lint_report.json
+
+# Temporary Playwright QA screenshots
+public/qa-screenshots/
+

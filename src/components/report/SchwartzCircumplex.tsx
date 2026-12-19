@@ -130,7 +130,6 @@ export default function SchwartzCircumplex({
       >
         <g>
           {VALUES_ORDER.map((item, i) => {
-            const score = data[item.key] || 50;
             const r = 95 + i * 9;
             const circumference = 2 * Math.PI * r;
             

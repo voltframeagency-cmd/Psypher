@@ -16,12 +16,19 @@ import {
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_PAID_TIER,
+  PRICING_TEST_MODE_BANNER,
   PRICING_TIERS,
   PricingTierId,
+  getActivePricingProfileId,
   resolvePricingTier,
 } from "@/config/pricing";
 
-const DISPLAY_TIER_ORDER: PricingTierId[] = ["core", "dossier", "executive"];
+const DISPLAY_TIER_ORDER: PricingTierId[] =
+  getActivePricingProfileId() === "candidate_d_29_39"
+    ? ["dossier", "executive"]
+    : getActivePricingProfileId() === "candidate_a_19"
+    ? ["dossier", "executive"]
+    : ["core", "dossier", "executive"];
 
 interface VerifiedFulfillment {
   verified: boolean;
@@ -85,9 +92,6 @@ function CheckoutContent() {
         setVerifiedData(data as VerifiedFulfillment);
         if (data.clearanceCode) {
           localStorage.setItem("psypher_clearance_code", data.clearanceCode);
-        }
-        if (data.accessToken) {
-          sessionStorage.setItem("psypher_access_token", data.accessToken);
         }
       } catch {
         if (active) setError("Network error while verifying payment.");
@@ -279,8 +283,15 @@ function CheckoutContent() {
           </div>
         )}
 
-        {/* 3-Tier Anchored Grid ($20 Core / $50 Flagship Dossier / $100 Executive Dyadic) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+        {/* Configurable Tier Grid (2 options for Model D/A, 3 options for Model B/C/Legacy) */}
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-6 items-stretch",
+            DISPLAY_TIER_ORDER.length === 2
+              ? "lg:grid-cols-2 max-w-4xl mx-auto w-full"
+              : "lg:grid-cols-3"
+          )}
+        >
           {DISPLAY_TIER_ORDER.map((id) => {
             const tier = PRICING_TIERS[id];
             const isSelected = selectedTier === id;
@@ -459,11 +470,21 @@ function CheckoutContent() {
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-[9px] font-mono uppercase tracking-widest text-zinc-500">
               <span>Server-Verified Fulfillment</span>
-              <span>30-Day Restoration Window</span>
+              <span>One-Time Payment</span>
               <span>Encrypted via Stripe</span>
             </div>
+            <p className="text-[9px] font-mono uppercase tracking-widest text-purple-300/80 text-center pt-1">
+              {PRICING_TEST_MODE_BANNER}
+            </p>
           </form>
         </div>
+
+        <footer className="max-w-4xl mx-auto w-full pt-8 pb-4 flex flex-wrap items-center justify-center gap-6 text-[10px] font-mono uppercase tracking-widest text-zinc-500">
+          <Link href="/privacy" className="hover:text-zinc-200 transition-colors">Privacy (Draft)</Link>
+          <Link href="/terms" className="hover:text-zinc-200 transition-colors">Terms (Draft)</Link>
+          <Link href="/refunds" className="hover:text-zinc-200 transition-colors">Refunds (Draft)</Link>
+          <Link href="/restore" className="hover:text-zinc-200 transition-colors">Restore Access</Link>
+        </footer>
       </div>
     </main>
   );

@@ -149,7 +149,7 @@ export function getActivePricingProfileId(): PricingProfileId {
   const raw = (
     process.env.PSYPHER_PRICING_PROFILE ||
     process.env.NEXT_PUBLIC_PRICING_PROFILE ||
-    "legacy_20_50_100"
+    "candidate_d_29_39"
   )
     .trim()
     .toLowerCase();
@@ -157,8 +157,11 @@ export function getActivePricingProfileId(): PricingProfileId {
   if (raw in PRICING_PROFILES) {
     return raw as PricingProfileId;
   }
-  return "legacy_20_50_100";
+  return "candidate_d_29_39";
 }
+
+export const PRICING_TEST_MODE_BANNER =
+  "TEST-MODE PREVIEW PRICING · FINAL COMMERCIAL OFFER PENDING APPROVAL";
 
 export function getActivePricingProfile(): PricingProfile {
   return PRICING_PROFILES[getActivePricingProfileId()];

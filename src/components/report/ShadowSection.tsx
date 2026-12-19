@@ -4,7 +4,7 @@ import { useRef, useEffect } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
-import { ShieldAlert, EyeOff, Activity, Fingerprint } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import NarrativeBlock from "@/components/ui/NarrativeBlock";
 import SpotlightCard from "@/components/ui/SpotlightCard";
 import BklitGauge from "@/components/report/BklitGauge";
@@ -50,7 +50,7 @@ const TRAIT_DESCRIPTIONS = {
 export default function ShadowSection({ scores, partnerScores, narrative, theme = "dark" }: ShadowSectionProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   
-  const getScoreVal = (obj: any, key: string): number => {
+  const getScoreVal = (obj: Record<string, number> | undefined, key: string): number => {
     if (!obj) return 0;
     return obj[key] !== undefined ? obj[key] : (obj[key.toUpperCase()] !== undefined ? obj[key.toUpperCase()] : (obj[key.toLowerCase()] !== undefined ? obj[key.toLowerCase()] : 0));
   };

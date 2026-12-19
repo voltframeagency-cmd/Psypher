@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
-import { ShieldAlert, Activity, Radio } from "lucide-react";
 import BklitGauge from "@/components/report/BklitGauge";
 import ConfidenceBand from "@/components/report/ConfidenceBand";
 
@@ -21,7 +20,7 @@ interface ResonanceVectorProps {
   showStress?: boolean;
 }
 
-export default function ResonanceVector({ style, security, color = "#60A5FA", theme = "dark", narrative, showStress = false }: ResonanceVectorProps) {
+export default function ResonanceVector({ style, security, theme = "dark", narrative, showStress = false }: ResonanceVectorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const displayedSecurity = showStress ? Math.max(10, Math.round(security * 0.75)) : security;

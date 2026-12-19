@@ -312,7 +312,8 @@ export class PsychologyEngine {
     return `${energy}${info}${decision}${lifestyle}`;
   }
 
-  static calculateCognitiveFunctions(bfi: Record<string, number>, type: string): Record<string, number> {
+  static calculateCognitiveFunctions(bfi: Record<string, number>, _type: string): Record<string, number> {
+    void _type;
     const O = bfi.OPEN_MINDEDNESS !== undefined ? this.normalizeBFI(bfi.OPEN_MINDEDNESS) : 50;
     const C = bfi.CONSCIENTIOUSNESS !== undefined ? this.normalizeBFI(bfi.CONSCIENTIOUSNESS) : 50;
     const E = bfi.EXTRAVERSION !== undefined ? this.normalizeBFI(bfi.EXTRAVERSION) : 50;
@@ -515,7 +516,6 @@ export class PsychologyEngine {
 
     // 4. Neuroticism vs Emotional Tone (inverted — high neuroticism = low emotional tone)
     const neuSelf = this.normalizeBFI(bfi.NEGATIVE_EMOTIONALITY);
-    const neuLing = 100 - linguistic.emotionalTone; // Invert: low tone = high neg emotionality
     results.push(this.buildCongruency(
       "Emotional Stability",
       100 - neuSelf, // Flip to "stability" framing
