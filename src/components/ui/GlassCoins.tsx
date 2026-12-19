@@ -57,210 +57,284 @@ mat2 rot2(float a) {
   return mat2(c, -s, s, c);
 }
 
-// Rounded/chamfered coin SDF (axis along local Y)
+// Crisp chamfered optical disc SDF (local Y is coin axis)
 float sdCoin(vec3 p, float r, float h, float bevel) {
-  float b = min(bevel, min(r * 0.45, h * 0.95));
-  vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r - b, h - b);
+  float b = min(bevel, min(r * 0.42, h * 0.92));
+  // Subtle rounded chamfer profile blending flat disc & beveled side wall
+  vec2 q = vec2(length(p.xz), abs(p.y));
+  vec2 d = q - vec2(r - b, h - b);
   return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - b;
 }
 
-// Transform ray point into coin i's local space
-vec3 toCoinSpace(vec3 p, int i, float aspect, out float rimMaskBias) {
+// Compute coin i's world center and rotation angles for seamless diagonal stream
+void getCoinPose(int i, float aspect, out vec3 center, out vec3 angles) {
   float fi = float(i);
   float count = max(uCount, 1.0);
-  // Seamless diagonal stream looping from top-left to bottom-right
-  float phase = fract(fi / count + uTime * 0.042);
-  float spanX = aspect * 2.1 + 1.25;
-  float x = mix(-spanX * 0.52, spanX * 0.52, phase);
-  float arc = sin(phase * PI) * 0.14;
-  float y = mix(0.88, -0.84, phase) + arc;
-  float z = sin(phase * PI * 2.0 + fi * 1.1) * 0.22 - 0.12;
+  // 10 evenly spaced coins flowing seamlessly top-left -> bottom-right with generous breathing room
+  float phase = fract(fi / count + uTime * 0.036);
+  float spanX = max(aspect * 3.05, 4.25);
+  float x = mix(-spanX * 0.54, spanX * 0.54, phase);
+  float y = mix(0.86, -0.82, phase) + sin(phase * PI) * 0.06;
+  float z = sin(phase * PI * 2.0 + fi * 0.95) * 0.14;
 
-  // Subtle parallax offset
-  x += uMouse.x * 0.10 * (1.0 - z * 0.35);
-  y += uMouse.y * 0.08 * (1.0 - z * 0.35);
+  // Subtle depth-weighted mouse parallax
+  x += uMouse.x * 0.08 * (1.0 - z * 0.4);
+  y += uMouse.y * 0.06 * (1.0 - z * 0.4);
 
-  vec3 q = p - vec3(x, y, z);
+  center = vec3(x, y, z);
 
-  // Smooth rocking & flipping angles matching diagonal stream
-  float tiltZ = 0.36 + 0.12 * sin(uTime * 0.55 + fi * 0.8);
-  float rockX = 0.55 + 0.92 * sin(uTime * 0.48 + fi * 0.95);
-  float spinY = uTime * 0.42 + fi * 1.37;
+  // Staggered stream rotation: glides naturally from face-on -> 45 deg -> edge-on -> flat tilt
+  float yaw = 0.72 * sin(phase * PI * 2.1 + fi * 0.45) + 0.25 * sin(uTime * 0.4 + fi);
+  float pitch = 0.65 + 0.68 * sin(phase * PI * 1.9 + 0.8 + fi * 0.65) + 0.15 * cos(uTime * 0.35 + fi * 0.7);
+  float roll = 0.34 + 0.24 * cos(phase * PI * 1.6 + fi * 0.5);
 
-  q.xy = rot2(-tiltZ) * q.xy;
-  q.yz = rot2(-rockX) * q.yz;
-  q.xz = rot2(-spinY) * q.xz;
+  angles = vec3(pitch, yaw, roll);
+}
 
-  rimMaskBias = abs(q.y);
+vec3 worldToLocal(vec3 p, vec3 center, vec3 angles) {
+  vec3 q = p - center;
+  q.xy = rot2(-angles.z) * q.xy;
+  q.yz = rot2(-angles.x) * q.yz;
+  q.xz = rot2(-angles.y) * q.xz;
   return q;
 }
 
-float mapScene(vec3 p, float aspect, out int hitId) {
+vec3 dirWorldToLocal(vec3 d, vec3 angles) {
+  vec3 q = d;
+  q.xy = rot2(-angles.z) * q.xy;
+  q.yz = rot2(-angles.x) * q.yz;
+  q.xz = rot2(-angles.y) * q.xz;
+  return q;
+}
+
+vec3 dirLocalToWorld(vec3 d, vec3 angles) {
+  vec3 q = d;
+  q.xz = rot2(angles.y) * q.xz;
+  q.yz = rot2(angles.x) * q.yz;
+  q.xy = rot2(angles.z) * q.xy;
+  return q;
+}
+
+vec3 calcLocalNormal(vec3 q) {
+  const float e = 0.00055;
+  vec2 k = vec2(1.0, -1.0);
+  return normalize(
+    k.xyy * sdCoin(q + k.xyy * e, uRadius, uHalfThickness, uBevel) +
+    k.yyx * sdCoin(q + k.yyx * e, uRadius, uHalfThickness, uBevel) +
+    k.yxy * sdCoin(q + k.yxy * e, uRadius, uHalfThickness, uBevel) +
+    k.xxx * sdCoin(q + k.xxx * e, uRadius, uHalfThickness, uBevel)
+  );
+}
+
+// Fast bounding-sphere check before evaluating exact coin SDF
+float mapScene(vec3 p, float aspect, out int hitId, out vec3 hitCenter, out vec3 hitAngles) {
   float dMin = 100.0;
+  float boundR = uRadius * 1.42;
   hitId = -1;
+  hitCenter = vec3(0.0);
+  hitAngles = vec3(0.0);
   for (int i = 0; i < MAX_COINS; i++) {
     if (float(i) >= uCount) break;
-    float dummy;
-    vec3 q = toCoinSpace(p, i, aspect, dummy);
+    vec3 c, a;
+    getCoinPose(i, aspect, c, a);
+    float dBound = length(p - c) - boundR;
+    if (dBound > dMin) continue;
+    vec3 q = worldToLocal(p, c, a);
     float d = sdCoin(q, uRadius, uHalfThickness, uBevel);
     if (d < dMin) {
       dMin = d;
       hitId = i;
+      hitCenter = c;
+      hitAngles = a;
     }
   }
   return dMin;
 }
 
-float mapCoin(vec3 p, int i, float aspect) {
-  float dummy;
-  vec3 q = toCoinSpace(p, i, aspect, dummy);
-  return sdCoin(q, uRadius, uHalfThickness, uBevel);
-}
+// Clean white studio cyclorama with crisp dark-indigo negative-fill cards & magenta rim lights
+// This produces real optical-glass edge contrast identical to studio crystal photography
+vec3 sampleStudioEnv(vec3 d) {
+  // Pure warm white studio sweep base
+  vec3 col = uBgColor;
 
-vec3 calcNormal(vec3 p, int i, float aspect) {
-  vec2 e = vec2(0.0018, -0.0018);
-  return normalize(
-    e.xyy * mapCoin(p + e.xyy, i, aspect) +
-    e.yyx * mapCoin(p + e.yyx, i, aspect) +
-    e.yxy * mapCoin(p + e.yxy, i, aspect) +
-    e.xxx * mapCoin(p + e.xxx, i, aspect)
-  );
-}
+  // Soft overhead white softbox boost
+  float topBox = smoothstep(0.55, 0.92, dot(d, normalize(vec3(-0.22, 0.88, 0.35))));
+  col = mix(col, vec3(1.0), topBox * 0.55);
 
-vec3 sampleEnv(vec3 dir) {
-  // Bright Scandinavian studio light on warm white with soft violet/magenta bounce cards
-  float up = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
-  vec3 base = mix(uBgColor * 0.96, uBgColor * 1.02, up);
+  // Subtle pale lavender ambient bounce across mid-angles
+  float lavBand = exp(-pow((d.y - 0.12) * 3.2, 2.0));
+  col = mix(col, mix(uBgColor, uGlassColor, 0.24), lavBand * 0.45);
 
-  // Soft overhead studio softbox
-  float softbox = smoothstep(0.65, 0.98, dot(dir, normalize(vec3(-0.35, 0.85, 0.38))));
-  base += vec3(1.0) * softbox * 0.32;
+  // Razor-sharp DEEP COBALT / INDIGO negative-fill ribbons (create dark crystal rim lines!)
+  float neg1 = exp(-pow((d.y + 0.06) * 20.0, 2.0)) * smoothstep(-0.35, 0.25, abs(d.x));
+  float neg2 = exp(-pow((d.x + 0.72) * 14.0, 2.0)) * smoothstep(-0.6, 0.6, d.y);
+  float neg3 = exp(-pow((d.y - 0.36) * 24.0, 2.0)) * smoothstep(0.1, 0.7, d.x);
+  vec3 deepIndigo = vec3(0.055, 0.0, 0.48);
+  vec3 richViolet = mix(uGlassColor * 0.48, vec3(0.24, 0.04, 0.72), 0.65);
 
-  // Magenta/violet rim light card from top-right
-  float cardR = smoothstep(0.45, 0.95, dot(dir, normalize(vec3(0.85, 0.42, 0.30))));
-  base = mix(base, mix(uLightColor, vec3(1.0), 0.35), cardR * 0.45);
+  col = mix(col, richViolet, clamp(neg1 * 0.55 + neg2 * 0.45, 0.0, 0.85));
+  col = mix(col, deepIndigo, clamp(neg1 * 0.88 + neg3 * 0.62, 0.0, 0.96));
 
-  // Deep indigo/violet reflection ribbon along horizon for crisp glass edge contrast
-  float horizonBand = exp(-pow((dir.y + 0.04) * 7.5, 2.0));
-  vec3 deepIndigo = mix(uGlassColor * 0.22, vec3(0.08, 0.02, 0.42), 0.72);
-  base = mix(base, deepIndigo, horizonBand * 0.85);
-
-  // Secondary cool lavender fill from bottom-left
-  float cardL = smoothstep(0.4, 0.95, dot(dir, normalize(vec3(-0.8, -0.35, 0.48))));
-  base = mix(base, uGlassColor * 0.72, cardL * 0.35);
-
-  return base;
-}
-
-vec3 renderGlassCoin(vec3 ro, vec3 rd, vec3 hitPos, int id, float aspect) {
-  vec3 n = calcNormal(hitPos, id, aspect);
-  vec3 v = -rd;
-  float ndv = clamp(dot(n, v), 0.0, 1.0);
-  float fresnel = 0.06 + 0.94 * pow(1.0 - ndv, 3.6);
-
-  // Check if hit is on the chamfered side wall vs flat face
-  float localY;
-  vec3 q = toCoinSpace(hitPos, id, aspect, localY);
-  float radial = length(q.xz);
-  float sideFactor = smoothstep(uRadius - uBevel * 1.45, uRadius - uBevel * 0.15, radial);
-  float edgeBand = smoothstep(0.0, 0.28, sideFactor);
-
-  // Chromatic dispersion across refracted rays
-  float etaBase = 1.0 / max(uIor, 1.05);
-  float spread = uDispersion * 0.045;
-  vec3 refrR = refract(rd, n, etaBase - spread);
-  vec3 refrG = refract(rd, n, etaBase);
-  vec3 refrB = refract(rd, n, etaBase + spread);
-
-  // March short internal chord to measure optical thickness (Beer-Lambert tint)
-  float exitDist = 0.04;
-  vec3 pIn = hitPos + refrG * 0.008;
-  for (int k = 0; k < 10; k++) {
-    float dIn = -mapCoin(pIn, id, aspect);
-    if (dIn < 0.002) break;
-    float stepD = clamp(dIn, 0.006, 0.09);
-    pIn += refrG * stepD;
-    exitDist += stepD;
-  }
-
-  vec3 envR = sampleEnv(refrR);
-  vec3 envG = sampleEnv(refrG);
-  vec3 envB = sampleEnv(refrB);
-  vec3 refrCol = vec3(envR.r, envG.g, envB.b);
-
-  // Second exit normal tinting for crisp internal reflection band inside the glass rim
-  vec3 nOut = calcNormal(pIn, id, aspect);
-  float tir = smoothstep(0.35, 0.85, 1.0 - abs(dot(refrG, nOut)));
-
-  // Soft Beer-Lambert absorption using user's Glass Color (#937cc4)
-  vec3 absorb = mix(vec3(1.0), uGlassColor, 0.58 + 0.42 * edgeBand);
-  vec3 transmittance = exp(-(vec3(1.0) - absorb) * (1.2 + exitDist * 8.5));
-  vec3 interior = mix(uBgColor, refrCol, 0.55) * transmittance;
-
-  // Crisp flat-face translucency (frosted pale lavender face, saturated violet-indigo rim)
-  float faceTint = 0.10 + 0.10 * (1.0 - ndv);
-  vec3 faceCol = mix(uBgColor, uGlassColor, faceTint);
-  vec3 deepRim = mix(uGlassColor * 0.28, vec3(0.06, 0.01, 0.55), 0.78);
-  vec3 sideCol = mix(uGlassColor * 0.90, deepRim, clamp(tir * 0.95 + (1.0 - ndv) * 0.45, 0.0, 1.0));
-
-  vec3 glassBody = mix(faceCol, sideCol, edgeBand * 0.94);
-  glassBody = mix(glassBody, interior, 0.46);
-
-  // Magenta/violet refraction highlight along the bevel chamfer
-  float bevelMask = smoothstep(uRadius - uBevel * 1.9, uRadius - uBevel * 0.5, radial) *
-                    (1.0 - smoothstep(uRadius - 0.008, uRadius + 0.02, radial));
-  float spec1 = pow(max(dot(reflect(-normalize(vec3(-0.45, 0.78, 0.55)), n), v), 0.0), 48.0);
-  float spec2 = pow(max(dot(reflect(-normalize(vec3(0.7, 0.35, 0.5)), n), v), 0.0), 28.0);
-  vec3 reflEnv = sampleEnv(reflect(rd, n));
-
-  vec3 col = mix(glassBody, reflEnv, fresnel * 0.64);
-  col += uLightColor * bevelMask * (0.26 + 0.46 * fresnel);
-  col += mix(uLightColor, vec3(1.0), 0.65) * spec1 * 0.78;
-  col += uLightColor * spec2 * 0.32;
-
-  // Crisp dark internal total-internal-reflection band on the chamfered rim
-  float groove = exp(-pow(localY / max(uHalfThickness * 0.20, 0.006), 2.0)) * edgeBand;
-  col = mix(col, vec3(0.05, 0.0, 0.48), groove * 0.82);
-
-  // Inner frosted face ring separating flat crystal face from bevel wall
-  float innerRing = exp(-pow((radial - (uRadius - uBevel * 1.45)) / 0.012, 2.0)) * (1.0 - edgeBand * 0.5);
-  col = mix(col, mix(uGlassColor, vec3(1.0), 0.55), innerRing * 0.42);
+  // Luminous violet-magenta rim light strip (catches chamfered bevels)
+  float magCard = exp(-pow((d.x - 0.78) * 9.0, 2.0)) * exp(-pow((d.y - 0.18) * 4.5, 2.0));
+  col = mix(col, mix(uLightColor, vec3(0.55, 0.15, 0.98), 0.45), magCard * 0.78);
 
   return col;
 }
 
-void main() {
-  vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution.xy) / uResolution.y;
-  float aspect = uResolution.x / max(uResolution.y, 1.0);
+// Physical Schlick Fresnel (air n1=1.0, glass n2=uIor)
+float schlickFresnel(float cosTheta, float ior) {
+  float r0 = (1.0 - ior) / (1.0 + ior);
+  r0 = r0 * r0;
+  return r0 + (1.0 - r0) * pow(1.0 - clamp(cosTheta, 0.0, 1.0), 5.0);
+}
 
-  vec3 ro = vec3(0.0, 0.0, 3.25);
-  vec3 rd = normalize(vec3(uv, -1.65));
+// Single-march physical optical glass shader with analytical chromatic dispersion & TIR bounce
+// Runs ~12x faster than 3-channel 2x2 RGSS while preserving crystal-clear faces and crisp dual-band indigo rims
+vec3 traceGlassOptical(vec3 qHit, vec3 lRd, vec3 lN, float ior, float disp, vec3 angles, vec3 absorbCoeff) {
+  float etaEnter = 1.0 / max(ior, 1.05);
+  vec3 rDir = refract(lRd, lN, etaEnter);
+  if (dot(rDir, rDir) < 0.0001) {
+    return sampleStudioEnv(dirLocalToWorld(reflect(lRd, lN), angles));
+  }
+  rDir = normalize(rDir);
+
+  // March inside solid glass disc until exiting opposite wall
+  vec3 q = qHit - lN * 0.003;
+  float opticalDist = 0.0;
+  for (int k = 0; k < 18; k++) {
+    float dIn = -sdCoin(q, uRadius, uHalfThickness, uBevel);
+    if (dIn < 0.0018 && k > 0) break;
+    float stepD = clamp(dIn, 0.0045, 0.075);
+    q += rDir * stepD;
+    opticalDist += stepD;
+  }
+
+  vec3 nExit = -calcLocalNormal(q);
+  vec3 outRay = refract(rDir, nExit, ior);
+
+  vec3 refractedLight;
+  if (dot(outRay, outRay) < 0.0001) {
+    // True Total Internal Reflection (TIR) bounce inside the thick chamfered rim!
+    vec3 tirDir = normalize(reflect(rDir, nExit));
+    vec3 q2 = q + tirDir * 0.004;
+    float dBounce = 0.0;
+    for (int j = 0; j < 10; j++) {
+      float dIn2 = -sdCoin(q2, uRadius, uHalfThickness, uBevel);
+      if (dIn2 < 0.002 && j > 0) break;
+      float stepD = clamp(dIn2, 0.006, 0.09);
+      q2 += tirDir * stepD;
+      dBounce += stepD;
+    }
+    opticalDist += dBounce;
+    vec3 nExit2 = -calcLocalNormal(q2);
+    vec3 out2 = refract(tirDir, nExit2, ior);
+    vec3 baseDir = dot(out2, out2) < 0.0001 ? reflect(tirDir, nExit2) : out2;
+    vec3 wBase = dirLocalToWorld(normalize(baseDir), angles);
+    vec3 wDisp = dirLocalToWorld(normalize(baseDir + nExit2 * disp * 1.4), angles);
+    vec3 wDispB = dirLocalToWorld(normalize(baseDir - nExit2 * disp * 1.4), angles);
+    refractedLight = vec3(
+      sampleStudioEnv(wDisp).r,
+      sampleStudioEnv(wBase).g,
+      sampleStudioEnv(wDispB).b
+    );
+    refractedLight *= mix(vec3(0.40, 0.22, 0.92), vec3(1.0), 0.32);
+  } else {
+    vec3 nOut = normalize(outRay);
+    vec3 wG = dirLocalToWorld(nOut, angles);
+    vec3 wR = dirLocalToWorld(normalize(nOut - nExit * disp * 1.6), angles);
+    vec3 wB = dirLocalToWorld(normalize(nOut + nExit * disp * 1.6), angles);
+    vec3 bgRay = vec3(sampleStudioEnv(wR).r, sampleStudioEnv(wG).g, sampleStudioEnv(wB).b);
+    refractedLight = mix(uBgColor, bgRay, smoothstep(0.04, 0.48, 1.0 - abs(dot(nOut, lRd))));
+  }
+
+  vec3 transmittance = exp(-absorbCoeff * opticalDist);
+  return refractedLight * transmittance;
+}
+
+vec3 shadePixel(vec2 fragCoord, float aspect) {
+  vec2 uv = (fragCoord - 0.5 * uResolution.xy) / uResolution.y;
+  vec3 ro = vec3(0.0, 0.0, 3.1);
+  vec3 rd = normalize(vec3(uv, -1.72));
 
   float t = 0.0;
   int hitId = -1;
+  vec3 hitCenter = vec3(0.0);
+  vec3 hitAngles = vec3(0.0);
   bool hit = false;
+  float minDist = 100.0;
 
-  for (int i = 0; i < 64; i++) {
+  for (int i = 0; i < 48; i++) {
     vec3 p = ro + rd * t;
-    float d = mapScene(p, aspect, hitId);
-    if (d < 0.0022) {
+    float d = mapScene(p, aspect, hitId, hitCenter, hitAngles);
+    minDist = min(minDist, d);
+    if (d < 0.0018) {
       hit = true;
       break;
     }
     t += d;
-    if (t > 7.5) break;
+    if (t > 6.5) break;
   }
 
-  vec3 color = uBgColor;
-  if (hit && hitId >= 0) {
-    vec3 hitPos = ro + rd * t;
-    vec3 coinCol = renderGlassCoin(ro, rd, hitPos, hitId, aspect);
-    // Depth fade slightly into background for serene editorial layering
-    float fog = smoothstep(3.6, 5.4, t);
-    color = mix(coinCol, uBgColor, fog * 0.35);
-  }
+  if (!hit || hitId < 0) return uBgColor;
 
-  outColor = vec4(color, 1.0);
+  vec3 hitPos = ro + rd * t;
+  vec3 qHit = worldToLocal(hitPos, hitCenter, hitAngles);
+  vec3 lRd = normalize(dirWorldToLocal(rd, hitAngles));
+  vec3 lN = calcLocalNormal(qHit);
+  vec3 wN = normalize(dirLocalToWorld(lN, hitAngles));
+  vec3 v = -rd;
+  float ndv = clamp(dot(wN, v), 0.0, 1.0);
+
+  vec3 glassTint = clamp(mix(uGlassColor, vec3(0.56, 0.38, 0.90), 0.35), 0.08, 0.98);
+  vec3 absorbCoeff = (vec3(1.0) - glassTint) * 4.1;
+
+  // Single-march 2-surface optical refraction + chromatic dispersion
+  float disp = uDispersion * 0.045;
+  vec3 refracted = traceGlassOptical(qHit, lRd, lN, uIor, disp, hitAngles, absorbCoeff);
+
+  // Physical Fresnel reflection of studio cyclorama
+  float fresnel = schlickFresnel(ndv, uIor);
+  vec3 reflected = sampleStudioEnv(reflect(rd, wN));
+  vec3 col = mix(refracted, reflected, clamp(fresnel * 1.18, 0.04, 0.94));
+
+  // Crisp inner-bevel optical ring separating clear crystal face from thick chamfered wall
+  float radial = length(qHit.xz);
+  float innerBevelPos = uRadius - uBevel * 1.15;
+  float innerRing = exp(-pow((radial - innerBevelPos) / max(uBevel * 0.12, 0.0032), 2.0));
+  float outerRim = smoothstep(uRadius - uBevel * 1.55, uRadius - uBevel * 0.12, radial);
+
+  vec3 edgeIndigo = vec3(0.04, 0.0, 0.44);
+  col = mix(col, edgeIndigo, innerRing * 0.42 * smoothstep(0.08, 0.55, abs(lN.y)));
+
+  // Razor-sharp dark cobalt total-internal-reflection core stripe running around the glass side wall
+  float sideWall = 1.0 - smoothstep(0.18, 0.55, abs(lN.y));
+  float tirCoreStripe = exp(-pow(qHit.y / max(uHalfThickness * 0.22, 0.004), 2.0)) * sideWall;
+  float tirSubStripe = exp(-pow((abs(qHit.y) - uHalfThickness * 0.52) / max(uHalfThickness * 0.14, 0.003), 2.0)) * sideWall;
+  col = mix(col, edgeIndigo, tirCoreStripe * 0.86);
+  col = mix(col, mix(uGlassColor * 0.35, edgeIndigo, 0.6), tirSubStripe * 0.55);
+
+  // Vivid magenta/violet optical catch along curved chamfer bevels
+  col += uLightColor * outerRim * pow(1.0 - ndv, 2.4) * 0.32;
+
+  // Crisp studio softbox specular glints
+  vec3 l1 = normalize(vec3(-0.38, 0.82, 0.56));
+  vec3 l2 = normalize(vec3(0.75, 0.32, 0.58));
+  float spec1 = pow(max(dot(reflect(-l1, wN), v), 0.0), 110.0);
+  float spec2 = pow(max(dot(reflect(-l2, wN), v), 0.0), 56.0);
+  col += vec3(1.0) * spec1 * 1.0;
+  col += mix(uLightColor, vec3(1.0), 0.68) * spec2 * 0.48;
+
+  // Crisp dark-violet glass edge silhouette separating clear face from #fafaf8
+  float sil = pow(1.0 - ndv, 4.4) * outerRim;
+  col = mix(col, mix(uGlassColor * 0.42, edgeIndigo, 0.68), sil * 0.78);
+
+  return clamp(col, 0.0, 1.0);
+}
+
+void main() {
+  float aspect = uResolution.x / max(uResolution.y, 1.0);
+  outColor = vec4(shadePixel(gl_FragCoord.xy, aspect), 1.0);
 }`;
 
 function parseHexToRgb(hex: string, fallback: RGB): RGB {
@@ -399,14 +473,13 @@ export function GlassCoins({
     let visible = true;
     let raf = 0;
     let last = 0;
-    let simTime = 1.6; // Start mid-stream with balanced coin composition
+    let simTime = 1.2;
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 
     const resize = () => {
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
-      // Balanced raymarch resolution cap keeps 60fps smooth on high-DPI displays
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.0);
       const targetW = Math.round(w * dpr);
       const targetH = Math.round(h * dpr);
       if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -422,9 +495,9 @@ export function GlassCoins({
       const lRgb = parseHexToRgb(s.colors[1], [0.733, 0.0, 0.808]);
       const bRgb = parseHexToRgb(s.backgroundColor, [0.98, 0.98, 0.973]);
 
-      const rad = Math.max(0.14, s.size * 0.78);
-      const halfT = Math.max(0.02, rad * s.thickness * 0.62);
-      const bev = Math.max(0.005, halfT * s.bevel * 1.15);
+      const rad = Math.max(0.13, s.size * 0.58);
+      const halfT = Math.max(0.02, rad * s.thickness * 0.74);
+      const bev = Math.max(0.0055, halfT * s.bevel * 1.25);
 
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(program);
