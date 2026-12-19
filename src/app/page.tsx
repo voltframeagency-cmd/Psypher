@@ -10,6 +10,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const CrystalizedBall = dynamic(() => import('@/components/ui/CrystalizedBall'), { ssr: false });
+const LaserFlow = dynamic(() => import('@/components/ui/LaserFlow'), { ssr: false });
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
@@ -25,6 +26,7 @@ export default function LandingPage() {
   const lightSectionRef = useRef<HTMLDivElement>(null);
   const neuralSectionRef = useRef<HTMLDivElement>(null);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
+  const reportCardRef = useRef<HTMLDivElement>(null);
 
   const [activeLayerIndex, setActiveLayerIndex] = useState(0);
 
@@ -973,7 +975,26 @@ export default function LandingPage() {
       </section>
 
       {/* Section 4: Report Preview */}
-      <section className="py-32 px-8 md:px-24 overflow-hidden relative">
+      <section className="pt-44 pb-32 px-8 md:px-24 overflow-hidden relative">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-20 pointer-events-none"
+        >
+          <LaserFlow
+            surfaceRef={reportCardRef}
+            beamPosition={0.6}
+            beamRelativeToSurface={0.82}
+            color="#410abe"
+            intensity={1.8}
+            flare={1.5}
+            spread={1.5}
+            spill={1}
+            fog={0.2}
+            dust={1.6}
+            revealRadius={220}
+            revealOpacity={0.6}
+          />
+        </div>
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16 relative z-10">
           <div className="flex-1 report-text">
             <span className="text-sm font-bold tracking-widest uppercase text-[#7C3AED] mb-4 block">Your Deep Report</span>
@@ -987,6 +1008,7 @@ export default function LandingPage() {
           </div>
           <div className="flex-1 w-full report-card">
             <div 
+              ref={reportCardRef}
               className="relative w-full aspect-[4/5] bg-[#1A1A1A] rounded-2xl border border-gray-800 p-8 shadow-2xl overflow-hidden flex flex-col"
             >
               <div className="flex justify-between items-center mb-8 relative z-20">
@@ -1052,7 +1074,7 @@ export default function LandingPage() {
               alt="Confidential Lock"
               width={350}
               height={350}
-              className="absolute -left-16 -bottom-8 w-[350px] h-[350px] max-w-none object-contain drop-shadow-2xl pointer-events-none z-20 floating-lock"
+              className="absolute -left-16 -bottom-8 w-[350px] h-[350px] max-w-none object-contain drop-shadow-2xl pointer-events-none z-30 floating-lock"
               style={{ filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))' }}
             />
           </div>
