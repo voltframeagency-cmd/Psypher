@@ -270,7 +270,7 @@ function CheckoutContent() {
             className="text-4xl md:text-6xl font-normal tracking-tight text-white"
             style={{ fontFamily: "var(--font-eb-garamond), Georgia, serif" }}
           >
-            Unlock Your Personal Intelligence Dossier
+            Open Your Personal Intelligence Dossier
           </h1>
           <p className="text-sm text-zinc-400 max-w-xl mx-auto">
             Select your dossier depth below. Payment is verified server-side via Stripe, and a private high-entropy access link is issued immediately.

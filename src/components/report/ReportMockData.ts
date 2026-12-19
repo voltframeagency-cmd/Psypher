@@ -1,12 +1,13 @@
 import { HybridReport } from "@/lib/psychology/scoring";
 
-export const MOCK_EXECUTIVE_SUMMARY = `# Executive Summary: The Architect Map
-Your profile reflects a rare alignment between objective logic and long-term vision. Most professionals struggle with the "noise" of social momentum or emotional reactive cycles, but you operate with analytical precision. You do not merely participate in the market; you design the systems that define its boundaries.
-# STRATEGIC_BRIEF
-You navigate high-stakes environments via a "Strategic Edge." You process social data not as emotional cues, but as variables in a logic-based equation. This allows for unmatched clarity in negotiation, but it can create an "Analytical Isolation" effect. You are building a framework in a vacuum.
+export const MOCK_EXECUTIVE_SUMMARY = `# Sample Synthesis: Analytical Planner
+This synthetic preview combines high Openness (88) and Conscientiousness (92) with lower Agreeableness (32). Responses in this pattern tend to favor structured reasoning, clear standards, and direct feedback over informal consensus.
 
-# CRITICAL_RISK
-If you fail to bridge this isolation, your proprietary systems will inevitably calcify. You will own the most efficient architecture in a ghost town of your own making, losing the very influence you've worked to secure..`;
+# Practical Tendencies
+In demanding work settings, this combination supports long-horizon planning and calm evaluation of trade-offs. At the same time, lower interpersonal accommodation can read as distant during collaborative decisions when expectations are left unstated.
+
+# What to Watch
+When execution pressure rises, reliance on individual judgment can crowd out early input from peers. Scheduling a brief review check-in before finalizing major choices helps surface risks without slowing progress.`;
 
 export const MOCK_Alpha_REPORT: HybridReport = {
   selfReport: {

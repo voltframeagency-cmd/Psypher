@@ -569,27 +569,27 @@ function ReportContent() {
   const dossierGroups = [
     {
       id: "core",
-      label: "01 // CORE SYSTEMS",
+      label: "01 · Core Profile",
       items: [
-        { id: "overview", label: "Overview Summary", code: "TAB_01" },
-        { id: "personality", label: "Personality", code: "TAB_02" }
+        { id: "overview", label: "Overview Summary", code: "01" },
+        { id: "personality", label: "Personality", code: "02" }
       ]
     },
     {
       id: "shadow",
-      label: "02 // SHADOW LATENCY",
+      label: "02 · Shadow & Values",
       items: [
-        { id: "shadow", label: "Shadow Index", code: "TAB_03" },
-        { id: "playbook", label: "Prescriptive Plays", code: "TAB_07" }
+        { id: "shadow", label: "Shadow Index", code: "03" },
+        { id: "playbook", label: "Practical Plays", code: "04" }
       ]
     },
     {
       id: "sync",
-      label: "03 // SYNC COHESION",
+      label: "03 · Relational & Cognitive",
       items: [
-        { id: "relational", label: "Relational Matrix", code: "TAB_04" },
-        { id: "cognitive", label: "Cognitive Wiring", code: "TAB_05" },
-        { id: "linguistics", label: "Linguistics Index", code: "TAB_06" }
+        { id: "relational", label: "Relational Matrix", code: "05" },
+        { id: "cognitive", label: "Cognitive Preferences", code: "06" },
+        { id: "linguistics", label: "Response Framing", code: "07" }
       ]
     }
   ];
@@ -1008,19 +1008,19 @@ function ReportContent() {
             : "bg-[#030303] text-zinc-100"
         }`}
       >
-        <header className="sticky top-0 z-30 flex-shrink-0 px-6 py-4 flex flex-row justify-between items-center border-b border-zinc-900 bg-black/60 backdrop-blur-xl font-outfit">
-          <div className="flex items-center gap-3 cursor-pointer group" onClick={() => router.push("/")}>
-            <Image src="/logo.svg" alt="Psypher Logo" width={120} height={32} unoptimized className="h-8 w-auto invert transition-opacity duration-300 group-hover:opacity-75" />
+        <header className="sticky top-0 z-30 flex-shrink-0 px-3 sm:px-6 py-3 sm:py-4 flex flex-row justify-between items-center gap-2 border-b border-zinc-900 bg-black/75 backdrop-blur-xl font-outfit overflow-x-hidden">
+          <div className="flex items-center gap-2 shrink-0 cursor-pointer group" onClick={() => router.push("/")}>
+            <Image src="/logo.svg" alt="Psypher Logo" width={120} height={32} unoptimized className="h-6 sm:h-8 w-auto invert transition-opacity duration-300 group-hover:opacity-75" />
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-1.5 sm:gap-3 md:gap-4 min-w-0 shrink-0">
             {showDevTools && (
-              <div className="flex items-center gap-1 bg-zinc-900/60 border border-zinc-800/80 p-0.5 rounded-lg text-[8px] font-mono font-bold">
+              <div className="hidden lg:flex items-center gap-1 bg-zinc-900/60 border border-zinc-800/80 p-0.5 rounded-lg text-[10px] font-medium">
                 {["basic", "deep", "compatibility"].map((lvl) => (
                   <button
                     key={lvl}
                     onClick={() => handleTierChange(lvl as "basic" | "deep" | "compatibility")}
-                    className={`px-2.5 py-1 rounded uppercase transition-colors ${tier === lvl ? "bg-purple-600 text-white" : "text-zinc-500 hover:text-zinc-300"}`}
+                    className={`px-2.5 py-1 rounded capitalize transition-colors ${tier === lvl ? "bg-purple-600 text-white" : "text-zinc-400 hover:text-zinc-200"}`}
                   >
                     {lvl}
                   </button>
@@ -1029,32 +1029,32 @@ function ReportContent() {
             )}
 
             {expiresAt && (
-              <div className="flex items-center gap-3 px-4 py-1.5 bg-zinc-950 border border-zinc-900 rounded-full">
-                <div className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse" />
-                <span className="text-[8px] font-mono text-zinc-400 tracking-wider">EXPIRY:</span>
+              <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-zinc-950 border border-zinc-800 rounded-full whitespace-nowrap shrink-0">
+                <div className="w-1.5 h-1.5 bg-red-500 rounded-full" />
+                <span className="text-[11px] text-zinc-400">Expires</span>
                 <Countdown targetDate={new Date(expiresAt)} />
               </div>
             )}
             
-            <div className="flex items-center gap-3 px-4 py-1.5 bg-zinc-950 border border-zinc-900 rounded-full">
-              <ShieldAlert size={10} className="text-purple-400" />
-              <span className="text-[8px] font-mono text-zinc-400 tracking-wider">REF:</span>
-              <span className="text-[9px] font-mono font-bold text-purple-400 uppercase tracking-widest">{clearanceCode || "PENDING"}</span>
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1 bg-zinc-950 border border-zinc-800 rounded-full whitespace-nowrap shrink-0">
+              <ShieldAlert size={11} className="text-purple-400 shrink-0" />
+              <span className="text-[11px] text-zinc-400">Ref</span>
+              <span className="text-[11px] font-mono text-zinc-200">{clearanceCode || "Pending"}</span>
             </div>
 
             <button 
               onClick={toggleLightMode}
-              className="flex items-center gap-1.5 text-[8px] font-mono font-bold uppercase tracking-wider text-zinc-500 hover:text-zinc-350 transition-colors px-3 py-1 bg-zinc-900/40 border border-zinc-800/40 rounded-lg"
+              className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-300 hover:text-white transition-colors px-2.5 sm:px-3 py-1.5 bg-zinc-900/60 border border-zinc-800 rounded-lg whitespace-nowrap shrink-0"
               title="Toggle Theme"
             >
               {isLightMode ? (
                 <>
-                  <Sun size={10} className="text-amber-500" />
+                  <Sun size={12} className="text-amber-500 shrink-0" />
                   <span>Light</span>
                 </>
               ) : (
                 <>
-                  <Moon size={10} className="text-purple-400" />
+                  <Moon size={12} className="text-purple-400 shrink-0" />
                   <span>Dark</span>
                 </>
               )}
@@ -1062,20 +1062,20 @@ function ReportContent() {
 
             <button 
               onClick={() => window.print()}
-              className="text-[8px] font-mono font-bold uppercase tracking-wider text-zinc-500 hover:text-zinc-300 transition-colors px-3 py-1 bg-zinc-900/40 border border-zinc-800/40 rounded-lg"
+              className="text-[11px] font-medium text-zinc-300 hover:text-white transition-colors px-2.5 sm:px-3 py-1.5 bg-zinc-900/60 border border-zinc-800 rounded-lg whitespace-nowrap shrink-0"
             >
               PDF
             </button>
           </div>
         </header>
 
-        <div className="flex-1 flex flex-col lg:flex-row relative max-w-[1500px] mx-auto w-full px-6 md:px-10 py-10 gap-10 items-start">
+        <div className="flex-1 flex flex-col lg:flex-row relative max-w-[1500px] mx-auto w-full px-4 sm:px-6 md:px-10 py-6 sm:py-10 gap-6 sm:gap-10 items-start overflow-x-hidden">
           
-          <aside className="w-full lg:w-72 hidden lg:flex flex-col justify-between p-6 bg-zinc-950/25 border border-zinc-900 rounded-[2rem] lg:sticky lg:top-24 select-none self-start h-[calc(100vh-8rem)] z-20 backdrop-blur-md">
+          <aside className="w-full lg:w-72 hidden lg:flex flex-col justify-between p-6 bg-zinc-950/30 border border-zinc-900 rounded-[2rem] lg:sticky lg:top-24 select-none self-start h-[calc(100vh-8rem)] z-20 backdrop-blur-md">
             <div className="space-y-8">
               <div className="space-y-1">
-                <span className="text-[8px] font-mono uppercase text-zinc-600 tracking-[0.2em]">INTELLIGENCE_PROFILE</span>
-                <h2 className="text-2xl font-light tracking-tighter text-white uppercase">Dossier Index</h2>
+                <span className="text-[11px] text-zinc-400 tracking-wide">Personal Profile</span>
+                <h2 className="text-2xl font-light tracking-tight text-white">Dossier Index</h2>
               </div>
 
               <nav className="flex flex-col gap-5">
@@ -1095,13 +1095,13 @@ function ReportContent() {
                             scrollToSection(group.items[0].id);
                           }
                         }}
-                        className={`w-full flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.2em] font-black pb-1.5 border-b border-zinc-900/80 text-left transition-colors duration-300 ${
-                          isGroupActive ? "text-purple-400 border-purple-950/40" : "text-zinc-600 hover:text-zinc-400"
+                        className={`w-full flex items-center justify-between text-xs font-medium pb-2 border-b border-zinc-800/80 text-left transition-colors duration-300 ${
+                          isGroupActive ? "text-purple-300 border-purple-800/40" : "text-zinc-400 hover:text-zinc-200"
                         }`}
                       >
                         <span>{group.label}</span>
                         {isGroupLocked && (
-                          <span className="text-[7px] text-red-500 font-mono tracking-normal">LOCK</span>
+                          <span className="text-[10px] text-zinc-500">Locked</span>
                         )}
                       </button>
 
@@ -1117,14 +1117,14 @@ function ReportContent() {
                               <button
                                 key={item.id}
                                 onClick={() => scrollToSection(item.id)}
-                                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg font-mono text-[8px] uppercase tracking-widest transition-all duration-300 font-bold text-left border ${
+                                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all duration-300 text-left border ${
                                   active 
-                                    ? "bg-purple-950/20 text-purple-400 border-purple-800/10" 
-                                    : "text-zinc-500 hover:text-zinc-300 border-transparent"
+                                    ? "bg-purple-950/30 text-purple-200 border-purple-700/30 font-medium" 
+                                    : "text-zinc-400 hover:text-zinc-200 border-transparent"
                                 }`}
                               >
-                                <div className="flex items-center gap-2">
-                                  <span className={`text-[6px] ${active ? "text-purple-400" : "text-zinc-700"}`}>
+                                <div className="flex items-center gap-2.5">
+                                  <span className={`text-[10px] font-mono ${active ? "text-purple-300" : "text-zinc-500"}`}>
                                     {item.code}
                                   </span>
                                   <span>{item.label}</span>
@@ -1140,19 +1140,19 @@ function ReportContent() {
               </nav>
             </div>
 
-            <div className="space-y-4 pt-6 border-t border-zinc-900 opacity-40 hover:opacity-100 transition-opacity duration-300">
-              <div className="text-[8px] font-mono uppercase text-zinc-500 tracking-wider">System Credentials</div>
-              <p className="text-[8px] font-mono text-zinc-600 leading-tight">V1.2 // SECURE_DATA_ENCRYPTION_ACTIVE // Ψ</p>
+            <div className="space-y-1.5 pt-6 border-t border-zinc-900 text-zinc-400">
+              <div className="text-[11px] font-medium text-zinc-300">Private Record</div>
+              <p className="text-[11px] text-zinc-500 leading-snug">Session-protected assessment report · Not indexed</p>
             </div>
           </aside>
-          <div className="flex-1 w-full space-y-12 relative bg-transparent z-0">
-            {/* Command-Center Tabs Navigator */}
-            <div className="relative z-20 w-full bg-zinc-950/40 border border-zinc-900 rounded-[2rem] p-2 backdrop-blur-xl flex flex-col md:flex-row justify-between items-center gap-4 max-w-6xl mx-auto stagger-reveal">
-              <div className="flex flex-wrap w-full md:w-auto items-center gap-1.5 font-mono text-[9px] uppercase tracking-widest font-black">
+          <div className="flex-1 w-full min-w-0 space-y-10 sm:space-y-12 relative bg-transparent z-0">
+            {/* Report Section Tabs */}
+            <div className="relative z-20 w-full bg-zinc-950/40 border border-zinc-900 rounded-2xl p-1.5 sm:p-2 backdrop-blur-xl flex flex-col md:flex-row justify-between items-stretch md:items-center gap-2 max-w-6xl mx-auto stagger-reveal">
+              <div className="grid grid-cols-1 sm:grid-cols-3 w-full md:w-auto items-stretch gap-1.5">
                 {[
-                  { id: "core", label: "01 // MY CORE", desc: "Core Personality" },
-                  { id: "shadow", label: "02 // MY SHADOW", desc: "Shadow & Values" },
-                  { id: "sync", label: "03 // OUR SYNC", desc: "Resonance & Cognitive" }
+                  { id: "core", label: "Core Profile", desc: "Personality overview" },
+                  { id: "shadow", label: "Shadow & Values", desc: "Drivers & blind spots" },
+                  { id: "sync", label: "Compatibility", desc: "Cognitive & relational" }
                 ].map((tab) => {
                   const active = activeTab === tab.id;
                   const isLocked = !isUnlocked && (tab.id === "shadow" || tab.id === "sync");
@@ -1167,42 +1167,41 @@ function ReportContent() {
                           window.scrollTo({ top: 0, behavior: "smooth" });
                         }
                       }}
-                      className={`relative px-6 py-3 rounded-2xl flex flex-col items-center justify-center transition-all duration-300 overflow-hidden min-w-[130px] md:min-w-[160px] text-center ${
+                      className={`relative px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl flex flex-col items-center justify-center transition-all duration-300 overflow-hidden text-center ${
                         active 
-                          ? "bg-purple-950/40 border border-purple-800/30 text-purple-400 shadow-[0_0_15px_rgba(109,40,217,0.05)]" 
-                          : "text-zinc-500 hover:text-zinc-300 border border-transparent hover:bg-zinc-900/30"
+                          ? "bg-purple-950/40 border border-purple-700/40 text-purple-200" 
+                          : "text-zinc-400 hover:text-zinc-200 border border-transparent hover:bg-zinc-900/40"
                       }`}
                     >
-                      <span className="text-[10px] tracking-[0.2em] font-black">{tab.label}</span>
-                      <span className="text-[7px] text-zinc-500 font-mono tracking-widest mt-0.5">{tab.desc}</span>
+                      <span className="text-xs font-medium">{tab.label}</span>
+                      <span className="text-[11px] text-zinc-400 mt-0.5">{tab.desc}</span>
                       {active && (
-                        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-purple-500 to-indigo-500 shadow-[0_0_10px_rgba(168,85,247,0.8)]" />
+                        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#6D28D9]" />
                       )}
                       {isLocked && (
-                        <span className="absolute top-1.5 right-1.5 text-[6px] text-red-500 font-mono bg-red-950/40 px-1 py-0.2 rounded border border-red-900/30 tracking-normal">LOCK</span>
+                        <span className="absolute top-1.5 right-2 text-[10px] text-zinc-400">Locked</span>
                       )}
                     </button>
                   );
                 })}
               </div>
-              {/* Viewport status pill removed */}
             </div>
 
             <div className="relative z-10 max-w-6xl mx-auto">
               
               {/* TAB 1: CORE */}
               {activeTab === "core" && (
-                <div className="space-y-32 animate-[fadeIn_0.5s_ease-out]">
-                  <section id="overview" className="scroll-mt-28 space-y-12 stagger-reveal">
-                    <div className="border-b border-zinc-900 pb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
-                      <div className="space-y-4">
-                        <span className="text-[8px] font-mono text-purple-400 tracking-[0.4em] uppercase font-black">CORE_ANALYTICAL_NARRATIVE</span>
-                        <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">
-                          {tier === "compatibility" ? (lang === "es" ? "Cohesión Relacional Dinámica" : "Dynamic Relational Cohesion") : "Subject Profile Summary"}
+                <div className="space-y-24 sm:space-y-32 animate-[fadeIn_0.5s_ease-out]">
+                  <section id="overview" className="scroll-mt-28 space-y-8 sm:space-y-12 stagger-reveal">
+                    <div className="border-b border-zinc-900 pb-6 sm:pb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
+                      <div className="space-y-3">
+                        <span className="text-xs font-medium text-purple-300 tracking-wide">Profile Overview</span>
+                        <h1 className="text-3xl sm:text-4xl md:text-6xl font-light tracking-tight text-white">
+                          {tier === "compatibility" ? (lang === "es" ? "Cohesión Relacional" : "Relational Compatibility") : "Executive Summary"}
                         </h1>
                       </div>
-                      <p className="text-xs text-zinc-500 font-mono uppercase tracking-widest">
-                        {tier === "compatibility" ? "COHESION_PROFILE_VERIFIED" : "CORE_DOSSIER_OPEN"}
+                      <p className="text-xs text-zinc-400">
+                        {tier === "compatibility" ? "Compatibility preview" : "Synthetic preview dossier"}
                       </p>
                     </div>
 

@@ -277,7 +277,7 @@ export class ReportEngine {
     const powertext = power
       ? locale === "es"
         ? "Influencia y Estatus: La influencia estratégica y el control de prioridades guían parte de su posicionamiento."
-        : "Influence & Status: Strategic leverage, agency, and clear decision authority tend to motivate your positioning."
+        : "Influence & Status: Clear decision authority and personal agency tend to motivate your positioning."
       : locale === "es"
       ? "Colaboración Descentralizada: Prefiere dinámicas de influencia distribuida y cooperación transparente."
       : "Decentralized Collaboration: You prefer distributed influence and transparent collaboration over hierarchical control.";
@@ -422,7 +422,7 @@ export class ReportEngine {
     if (shadowAvg > 66) {
       uncomfortableTruth = isEs
         ? `Sus respuestas reflejan un estilo estratégico marcadamente independiente (promedio de indicadores de sombra: ${shadowAvg}/100). Prioriza los resultados sobre el consenso, lo que puede aumentar la eficacia a corto plazo y reducir la confianza si no se equilibra.`
-        : `Your responses reflect a strongly independent strategic orientation (shadow indicator mean: ${shadowAvg}/100). You tend to prioritize outcomes over consensus, which sharpens leverage in competitive settings but can strain trust when overused.`;
+        : `Your responses reflect a strongly independent strategic orientation (shadow indicator mean: ${shadowAvg}/100). You tend to prioritize outcomes over consensus, which sharpens effectiveness in competitive settings but can strain trust when overused.`;
     } else if (shadowAvg < 33) {
       uncomfortableTruth = isEs
         ? `Sus respuestas indican una inclinación marcada hacia la cooperación y la transparencia (promedio de indicadores de sombra: ${shadowAvg}/100). En situaciones de conflicto, esta preferencia puede retrasar decisiones difíciles.`

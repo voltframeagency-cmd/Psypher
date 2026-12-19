@@ -21,6 +21,7 @@ export default function LandingPage() {
   const darkSectionRef = useRef<HTMLDivElement>(null);
   const lightSectionRef = useRef<HTMLDivElement>(null);
   const neuralSectionRef = useRef<HTMLDivElement>(null);
+  const heroVideoRef = useRef<HTMLVideoElement>(null);
 
   const [activeLayerIndex, setActiveLayerIndex] = useState(0);
 
@@ -39,9 +40,33 @@ export default function LandingPage() {
   }, []);
 
   useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video) return;
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) {
+      video.pause();
+      return;
+    }
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Autoplay may be deferred by browser policy; poster remains visible.
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ctx = gsap.context(() => {
-      // Initialize states with safety checks
-      if (logoRef.current) gsap.set(logoRef.current, { filter: "invert(0)", maxWidth: "180px" });
+      // Initialize states with safety checks (preserve white logo on dark mobile hero)
+      if (logoRef.current) {
+        const isDesktop = window.matchMedia('(min-width: 768px)').matches;
+        gsap.set(logoRef.current, { filter: isDesktop ? "invert(0)" : "invert(1)", maxWidth: "180px" });
+      }
       if (footerLogoRef.current) gsap.set(footerLogoRef.current, { filter: "invert(1) hue-rotate(180deg)", maxWidth: "120px" });
       gsap.set('.nav-item', { color: "#F5F0EB" });
       gsap.set('.nav-button', { backgroundColor: "rgba(255, 255, 255, 0.1)", color: "#FFFFFF", border: "1px solid rgba(255, 255, 255, 0.2)" });
@@ -66,7 +91,7 @@ export default function LandingPage() {
           { opacity: 1, duration: 1.0, ease: 'power2.out' },
           0
         )
-        .to('.hero-video', { opacity: 0.6, duration: 2, ease: 'power2.inOut' }, 0.2)
+        .to('.hero-video', { opacity: prefersReducedMotion ? 0.55 : 0.78, duration: 1.4, ease: 'power2.out' }, 0.1)
         .to('.hero-title span span', { 
           y: 0, 
           duration: 1.4, 
@@ -363,7 +388,7 @@ export default function LandingPage() {
         </defs>
       </svg>
       {/* Navigation */}
-      <nav ref={navRef} className="fixed top-4 left-4 right-4 md:top-6 md:left-6 md:right-6 lg:top-8 lg:left-8 lg:right-8 z-50 px-6 md:px-[8%] py-4 md:py-6 flex items-center justify-between transition-all duration-500">
+      <nav ref={navRef} className="fixed top-4 left-4 right-4 md:top-6 md:left-6 md:right-6 lg:top-8 lg:left-8 lg:right-8 z-50 px-5 md:px-[8%] py-3.5 md:py-6 flex items-center justify-between transition-all duration-500">
         <div className="flex items-center gap-3 md:absolute md:left-[9.5%] md:top-[calc(8vh-0.16*var(--padding))] md:-translate-x-1/2 md:-translate-y-1/2 transition-all duration-500">
           <Image 
             ref={logoRef}
@@ -371,11 +396,17 @@ export default function LandingPage() {
             alt="Psypher Logo" 
             width={180}
             height={48}
-            className="h-10 md:h-12 w-auto transition-all duration-500" 
-            style={{ filter: "invert(0)" }}
+            className="h-8 md:h-12 w-auto invert md:invert-0 transition-all duration-500"
           />
         </div>
         <div className="hidden md:block flex-1" />
+        {/* Mobile compact action */}
+        <Link
+          href="/assessment"
+          className="md:hidden px-4 py-1.5 bg-white/10 hover:bg-white/20 text-[#F5F0EB] border border-white/20 rounded-full text-xs font-medium backdrop-blur-sm whitespace-nowrap transition-colors"
+        >
+          Start Assessment
+        </Link>
         <div className="hidden md:flex items-center gap-8 text-sm font-medium">
           <a href="#how-it-works" className="nav-item text-white/80 hover:text-white transition-all duration-500">How It Works</a>
           <a href="#pricing" className="nav-item text-white/80 hover:text-white transition-all duration-500">Pricing</a>
@@ -402,18 +433,27 @@ export default function LandingPage() {
             className="relative flex-1 flex flex-col justify-center overflow-hidden bg-[#0F0F0F] text-[#F5F0EB] z-10 transition-all duration-500 hero-clip-notched"
           >
             <div className="noise-overlay" />
-            <video 
-              autoPlay 
-              loop 
-              muted 
-              playsInline 
-              className="hero-video absolute inset-0 w-full h-full object-cover pointer-events-none z-0 opacity-0"
-              src="https://cdn.midjourney.com/video/566125f4-4a32-4676-9bb6-34ae4b723d70/0.mp4"
+            <video
+              ref={heroVideoRef}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+              poster="/assets/hero-bg-poster.jpg"
+              aria-hidden="true"
+              className="hero-video absolute inset-0 w-full h-full object-cover object-right saturate-[0.72] contrast-[1.06] pointer-events-none z-0 opacity-75"
+              src="/assets/hero-bg.mp4"
             />
-            {/* Animated Vignette 1 */}
-            <svg className="vignette-float absolute top-1/4 right-1/4 w-80 h-80 text-[#7C3AED] opacity-20 pointer-events-none" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-              <path fill="currentColor" d="M44.7,-76.4C58.8,-69.2,71.8,-59.1,81.3,-46.3C90.8,-33.5,96.8,-18.1,97.4,-2.5C98,13.1,93.2,28.9,84.1,42.3C75,55.7,61.6,66.7,46.7,74.4C31.8,82.1,15.9,86.5,0.2,86.2C-15.5,85.9,-31,80.9,-44.6,72.6C-58.2,64.3,-69.9,52.7,-78.3,39.1C-86.7,25.5,-91.8,9.9,-91.3,-5.4C-90.8,-20.7,-84.7,-35.7,-75.2,-48.2C-65.7,-60.7,-52.8,-70.7,-38.8,-77.9C-24.8,-85.1,-9.7,-89.5,3.1,-94.1C15.9,-98.7,30.6,-83.6,44.7,-76.4Z" transform="translate(100 100)" />
-            </svg>
+            {/* Directional editorial scrim: crisp contrast on left, unobstructed sculptural face on right */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-r from-[#08080B]/92 via-[#08080B]/62 to-[#08080B]/18"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-t from-[#08080B]/70 via-transparent to-[#08080B]/35"
+            />
 
             <div className="w-full relative z-10 px-8 md:pl-[20%] md:pr-[8%] lg:pl-[24%] lg:pr-[12%] pt-32 pb-16">
               <div className="max-w-4xl hero-content">
@@ -425,18 +465,18 @@ export default function LandingPage() {
                   ))}
                 </h1>
                 <p className="hero-desc text-xl md:text-2xl text-[#F5F0EB]/85 font-light max-w-2xl mb-12 leading-relaxed opacity-0">
-                  Traditional personality tests put you in a box. We give you the keys to break out of it. Decode your psychological blueprint in 10 minutes.
+                  A structured psychometric assessment covering Big Five traits, Dark Triad indicators, attachment patterns, and personal values. Complete in about 10 minutes.
                 </p>
                 <div className="hero-cta flex flex-col items-start gap-4 opacity-0">
                   <Link 
                     href="/assessment" 
-                    className="shimmer-btn inline-flex items-center justify-center px-8 py-4 bg-[#7C3AED] text-white font-semibold rounded-full hover:bg-[#6D28D9] hover:scale-105 active:scale-[0.98] transition-all duration-300 group shadow-lg hover:shadow-[0_0_35px_rgba(124,58,237,0.35)] shadow-[#7C3AED]/20"
+                    className="inline-flex items-center justify-center px-8 py-4 bg-[#6D28D9] text-white text-base font-medium rounded-full hover:bg-[#5B21B6] active:scale-[0.98] transition-colors duration-300 group border border-white/10"
                   >
                     Get my free mini-report
                     <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
                   </Link>
-                  <p className="text-sm text-[#F5F0EB]/50 font-medium">
-                    No credit card required. Discover your dominant trait instantly.
+                  <p className="text-base text-[#F5F0EB]/60 font-normal">
+                    No credit card required. Instant summary preview.
                   </p>
                 </div>
               </div>
@@ -533,7 +573,7 @@ export default function LandingPage() {
               </div>
               <h3 className="text-xs lg:text-[12px] xl:text-[13px] font-bold text-black mb-0.5 tracking-tight leading-tight">Shadow Profile</h3>
               <p className="text-[9.5px] lg:text-[10px] xl:text-[10.5px] text-black/50 leading-snug font-normal">
-                The unfiltered reality of your darker traits. Machiavellianism — Narcissism — Psychopathy. Expose your blind spots.
+                Self-report indicators for Machiavellianism, Narcissism, and Psychopathy. Review where strategic habits create blind spots.
               </p>
             </div>
 
@@ -932,7 +972,7 @@ export default function LandingPage() {
               But you keep hitting a ceiling. You watch people with half your talent get the promotions, the funding, and the relationships you want. You do not understand your own psychological wiring, which means you cannot control how others perceive you.
             </p>
             <p className="agitation-text text-[#F5F0EB] font-medium">
-              This is the hidden tax of low self-awareness. It costs you money. It costs you influence. It costs you peace of mind.
+              Unexamined habits shape your spending, your influence, and your calm under pressure.
             </p>
           </div>
         </div>
@@ -943,12 +983,12 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16 relative z-10">
           <div className="flex-1 report-text">
             <span className="text-sm font-bold tracking-widest uppercase text-[#7C3AED] mb-4 block">Your Deep Report</span>
-            <h2 className="text-4xl md:text-6xl font-bold tracking-tighter mb-8">The uncomfortable truth about how you operate.</h2>
+            <h2 className="text-4xl md:text-6xl font-bold tracking-tighter mb-8">A direct look at how you operate.</h2>
             <Link 
               href="/assessment" 
               className="inline-flex items-center justify-center px-8 py-4 bg-[#7C3AED] text-white font-medium rounded-full hover:bg-[#6D28D9] transition-colors"
             >
-              Unlock your report
+              Read your full report
             </Link>
           </div>
           <div className="flex-1 w-full report-card">

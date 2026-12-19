@@ -206,7 +206,7 @@ function AssessmentContent() {
                 <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
                   <Shield size={32} className="text-purple-600" />
                 </div>
-                <h3 className="text-3xl font-black tracking-tight mb-4">Unlock Your Full Dossier</h3>
+                <h3 className="text-3xl font-black tracking-tight mb-4">Open Your Full Dossier</h3>
                 <p className="text-zinc-500 mb-10 leading-relaxed text-sm font-medium">
                   {report.hasTextSample ? (
                     <>We identified <span className="text-purple-600 font-bold">
