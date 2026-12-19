@@ -1,5 +1,12 @@
 export type PricingTierId = "core" | "dossier" | "executive";
 
+export type PricingProfileId =
+  | "candidate_a_19"
+  | "candidate_b_29"
+  | "candidate_c_19_29_49"
+  | "candidate_d_29_39"
+  | "legacy_20_50_100";
+
 export interface PricingTier {
   id: PricingTierId;
   name: string;
@@ -16,12 +23,59 @@ export interface PricingTier {
   aliases: string[];
 }
 
+export interface PricingProfile {
+  id: PricingProfileId;
+  label: string;
+  status: "TEST_MODE_CONFIGURABLE";
+  note: string;
+  amountsUsd: Record<PricingTierId, number>;
+}
+
 /**
- * Single source of truth for Psypher one-time purchase tiers.
- * Legacy query-param aliases ("basic", "quick", "deep", "compatibility", "full_decode")
- * are resolved strictly on the server so client-supplied prices are never trusted.
+ * TEST_MODE_CONFIGURABLE — FINAL PRICING PENDING FOUNDER APPROVAL.
+ * Historical research candidates (A–D) plus the legacy baseline are selectable via
+ * PSYPHER_PRICING_PROFILE (server) / NEXT_PUBLIC_PRICING_PROFILE (display).
+ * Prices are resolved strictly on the server; client-supplied amounts are never trusted.
  */
-export const PRICING_TIERS: Record<PricingTierId, PricingTier> = {
+export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
+  candidate_a_19: {
+    id: "candidate_a_19",
+    label: "Candidate A — Free Preview / $19 Full Report",
+    status: "TEST_MODE_CONFIGURABLE",
+    note: "Single-tier $19 test hypothesis; Core and Dossier share $19 price point.",
+    amountsUsd: { core: 19, dossier: 19, executive: 49 },
+  },
+  candidate_b_29: {
+    id: "candidate_b_29",
+    label: "Candidate B — Free Preview / $29 Full Report",
+    status: "TEST_MODE_CONFIGURABLE",
+    note: "Flagship $29 hypothesis matching Truity/HIGH5/16Personalities single-suite anchor.",
+    amountsUsd: { core: 19, dossier: 29, executive: 49 },
+  },
+  candidate_c_19_29_49: {
+    id: "candidate_c_19_29_49",
+    label: "Candidate C — $19 Basic / $29 Deep / $49 Compatibility",
+    status: "TEST_MODE_CONFIGURABLE",
+    note: "Good/Better/Best 3-tier ladder with $29 flagship target.",
+    amountsUsd: { core: 19, dossier: 29, executive: 49 },
+  },
+  candidate_d_29_39: {
+    id: "candidate_d_29_39",
+    label: "Candidate D — $29 Deep / $39 Compatibility",
+    status: "TEST_MODE_CONFIGURABLE",
+    note: "Two-option high-conversion hypothesis with low compatibility add-on friction.",
+    amountsUsd: { core: 29, dossier: 29, executive: 39 },
+  },
+  legacy_20_50_100: {
+    id: "legacy_20_50_100",
+    label: "Legacy Baseline — $20 Core / $50 Dossier / $100 Executive",
+    status: "TEST_MODE_CONFIGURABLE",
+    note: "Pre-research Prestige Refactor placeholder pricing kept as default until founder selection.",
+    amountsUsd: { core: 20, dossier: 50, executive: 100 },
+  },
+};
+
+const BASE_TIERS: Record<PricingTierId, PricingTier> = {
   core: {
     id: "core",
     name: "Core Profile Blueprint",
@@ -91,6 +145,62 @@ export const PRICING_TIERS: Record<PricingTierId, PricingTier> = {
   },
 };
 
+export function getActivePricingProfileId(): PricingProfileId {
+  const raw = (
+    process.env.PSYPHER_PRICING_PROFILE ||
+    process.env.NEXT_PUBLIC_PRICING_PROFILE ||
+    "legacy_20_50_100"
+  )
+    .trim()
+    .toLowerCase();
+
+  if (raw in PRICING_PROFILES) {
+    return raw as PricingProfileId;
+  }
+  return "legacy_20_50_100";
+}
+
+export function getActivePricingProfile(): PricingProfile {
+  return PRICING_PROFILES[getActivePricingProfileId()];
+}
+
+export function getPricingTiersForProfile(
+  profileId: PricingProfileId
+): Record<PricingTierId, PricingTier> {
+  const profile = PRICING_PROFILES[profileId] || PRICING_PROFILES.legacy_20_50_100;
+
+  const buildTier = (id: PricingTierId): PricingTier => {
+    const base = BASE_TIERS[id];
+    const priceUsd = profile.amountsUsd[id];
+    const priceLabel = `$${priceUsd}`;
+    const ctaPrefix =
+      id === "core"
+        ? "Select Core Blueprint"
+        : id === "dossier"
+        ? "Unlock Personal Dossier"
+        : "Unlock Dyadic Dossier";
+    return {
+      ...base,
+      priceUsd,
+      unitAmountCents: Math.round(priceUsd * 100),
+      priceLabel,
+      ctaLabel: `${ctaPrefix} — ${priceLabel}`,
+    };
+  };
+
+  return {
+    core: buildTier("core"),
+    dossier: buildTier("dossier"),
+    executive: buildTier("executive"),
+  };
+}
+
+/**
+ * Single source of truth for the active configurable tier catalog.
+ */
+export const PRICING_TIERS: Record<PricingTierId, PricingTier> =
+  getPricingTiersForProfile(getActivePricingProfileId());
+
 export const ORDERED_PRICING_TIERS: PricingTier[] = [
   PRICING_TIERS.core,
   PRICING_TIERS.dossier,
@@ -99,16 +209,21 @@ export const ORDERED_PRICING_TIERS: PricingTier[] = [
 
 export const DEFAULT_PAID_TIER: PricingTierId = "dossier";
 
-export function resolvePricingTier(raw?: string | null): PricingTier | null {
+export function resolvePricingTier(
+  raw?: string | null,
+  profileId?: PricingProfileId
+): PricingTier | null {
   if (!raw || typeof raw !== "string") return null;
   const normalized = raw.trim().toLowerCase();
   if (!normalized) return null;
 
-  if (normalized in PRICING_TIERS) {
-    return PRICING_TIERS[normalized as PricingTierId];
+  const catalog = profileId ? getPricingTiersForProfile(profileId) : PRICING_TIERS;
+
+  if (normalized in catalog) {
+    return catalog[normalized as PricingTierId];
   }
 
-  for (const tier of ORDERED_PRICING_TIERS) {
+  for (const tier of Object.values(catalog)) {
     if (tier.aliases.includes(normalized)) {
       return tier;
     }

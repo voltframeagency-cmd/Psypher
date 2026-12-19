@@ -4,13 +4,27 @@ import { isStripeConfigured, stripe } from "@/lib/stripe/client";
 import {
   generateAccessToken,
   generateClearanceCode,
+  hashCredential,
   hashForBucket,
   isValidAccessToken,
   isValidClearanceCode,
 } from "@/lib/security/keys";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { setReportSessionCookie } from "@/lib/security/session";
+import { parseJsonWithLimit } from "@/lib/security/validation";
 
 const WINDOW_MS = 15 * 60 * 1000;
+
+interface UnlockAssessmentRow {
+  id: string;
+  status: string;
+  tier: string | null;
+  clearance_code: string | null;
+  access_token: string | null;
+  expires_at: string | null;
+  revoked_at?: string | null;
+  deleted_at?: string | null;
+}
 
 /**
  * Access Portal: POST /api/unlock
@@ -18,11 +32,9 @@ const WINDOW_MS = 15 * 60 * 1000;
  * Security Model (Dimension 4):
  * - Human-readable clearance codes (e.g., VRTX-88) are VISUAL IDENTIFIERS ONLY (~712 combos).
  *   They are explicitly rejected as standalone access credentials (HTTP 403).
- * - Authorized lookup accepts only:
- *     1. High-entropy access_token (256-bit base64url or migrated UUID)
- *     2. Stripe Payment Intent ID (pi_...)
- *     3. Stripe Checkout Session ID (cs_..., verified server-side against Stripe)
- * - Rate-limited per IP and per key hash.
+ * - Matches access tokens via SHA-256 digest (`access_token_hash`) with legacy fallback.
+ * - Issues a signed HttpOnly session cookie so the browser navigates cleanly to `/report`
+ *   without keeping bearer tokens in the URL.
  */
 export async function POST(req: Request) {
   const ip = getClientIp(req);
@@ -35,9 +47,12 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = (await req.json()) as { key?: string };
-    const trimmed = body?.key?.trim();
+    const parsed = await parseJsonWithLimit<{ key?: string }>(req, 4096);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+    }
 
+    const trimmed = parsed.data.key?.trim();
     if (!trimmed) {
       return NextResponse.json(
         { error: "Access token or Stripe receipt ID required." },
@@ -75,14 +90,9 @@ export async function POST(req: Request) {
       );
     }
 
-    let assessment: {
-      id: string;
-      status: string;
-      tier: string | null;
-      clearance_code: string | null;
-      access_token: string | null;
-      expires_at: string | null;
-    } | null = null;
+    let assessment: UnlockAssessmentRow | null = null;
+    const selectCols =
+      "id, status, tier, clearance_code, access_token, expires_at, revoked_at, deleted_at";
 
     if (trimmed.startsWith("cs_")) {
       if (!isStripeConfigured()) {
@@ -108,24 +118,35 @@ export async function POST(req: Request) {
       }
       const { data } = await supabaseAdmin
         .from("assessments")
-        .select("id, status, tier, clearance_code, access_token, expires_at")
+        .select(selectCols)
         .eq("id", assessmentId)
         .maybeSingle();
-      assessment = data;
+      assessment = data as UnlockAssessmentRow | null;
     } else if (trimmed.startsWith("pi_")) {
       const { data } = await supabaseAdmin
         .from("assessments")
-        .select("id, status, tier, clearance_code, access_token, expires_at")
+        .select(selectCols)
         .eq("stripe_payment_intent_id", trimmed)
         .maybeSingle();
-      assessment = data;
+      assessment = data as UnlockAssessmentRow | null;
     } else if (isValidAccessToken(trimmed)) {
-      const { data } = await supabaseAdmin
+      const tokenHash = hashCredential(trimmed);
+      const hashRes = await supabaseAdmin
         .from("assessments")
-        .select("id, status, tier, clearance_code, access_token, expires_at")
-        .eq("access_token", trimmed)
+        .select(selectCols)
+        .eq("access_token_hash", tokenHash)
         .maybeSingle();
-      assessment = data;
+
+      if (!hashRes.error && hashRes.data) {
+        assessment = hashRes.data as UnlockAssessmentRow;
+      } else {
+        const legacyRes = await supabaseAdmin
+          .from("assessments")
+          .select(selectCols)
+          .eq("access_token", trimmed)
+          .maybeSingle();
+        assessment = legacyRes.data as UnlockAssessmentRow | null;
+      }
     } else {
       return NextResponse.json(
         {
@@ -136,10 +157,17 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!assessment) {
+    if (!assessment || assessment.deleted_at) {
       return NextResponse.json(
         { error: "Invalid credentials. Access denied." },
         { status: 404 }
+      );
+    }
+
+    if (assessment.revoked_at) {
+      return NextResponse.json(
+        { error: "Access to this dossier has been revoked." },
+        { status: 403 }
       );
     }
 
@@ -160,21 +188,33 @@ export async function POST(req: Request) {
       );
     }
 
-    let accessToken = assessment.access_token;
     const clearanceCode = assessment.clearance_code || generateClearanceCode();
-    if (!accessToken) {
-      accessToken = generateAccessToken();
+    if (!assessment.access_token) {
+      const accessToken = generateAccessToken();
       await supabaseAdmin
         .from("assessments")
-        .update({ access_token: accessToken, clearance_code: clearanceCode })
+        .update({
+          access_token: accessToken,
+          access_token_hash: hashCredential(accessToken),
+          clearance_code: clearanceCode,
+        })
         .eq("id", assessment.id);
     }
 
-    return NextResponse.json({
-      url: `/report?token=${encodeURIComponent(accessToken)}`,
+    const res = NextResponse.json({
+      url: "/report",
       clearanceCode,
       tier: assessment.tier || "dossier",
     });
+
+    setReportSessionCookie(
+      res,
+      assessment.id,
+      assessment.tier || "dossier",
+      assessment.expires_at
+    );
+
+    return res;
   } catch (err: unknown) {
     console.error("Unlock Portal Exception:", err);
     return NextResponse.json(

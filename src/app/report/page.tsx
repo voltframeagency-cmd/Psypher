@@ -37,7 +37,7 @@ import DynamicGridCard from "@/components/report/DynamicGridCard";
 
 
 // Custom Coded Minimalist SVGs for 5 Schwartz Dimensions
-const HedonismIcon = ({ size = 24, className = "", ...props }: any) => (
+const HedonismIcon = ({ size = 24, className = "", ...props }: React.SVGProps<SVGSVGElement> & { size?: number }) => (
   <svg 
     viewBox="0 0 24 24" 
     width={size} 
@@ -54,7 +54,7 @@ const HedonismIcon = ({ size = 24, className = "", ...props }: any) => (
   </svg>
 );
 
-const PowerIcon = ({ size = 24, className = "", ...props }: any) => (
+const PowerIcon = ({ size = 24, className = "", ...props }: React.SVGProps<SVGSVGElement> & { size?: number }) => (
   <svg 
     viewBox="0 0 24 24" 
     width={size} 
@@ -70,7 +70,7 @@ const PowerIcon = ({ size = 24, className = "", ...props }: any) => (
   </svg>
 );
 
-const AchievementIcon = ({ size = 24, className = "", ...props }: any) => (
+const AchievementIcon = ({ size = 24, className = "", ...props }: React.SVGProps<SVGSVGElement> & { size?: number }) => (
   <svg 
     viewBox="0 0 24 24" 
     width={size} 
@@ -86,7 +86,7 @@ const AchievementIcon = ({ size = 24, className = "", ...props }: any) => (
   </svg>
 );
 
-const SecurityIcon = ({ size = 24, className = "", ...props }: any) => (
+const SecurityIcon = ({ size = 24, className = "", ...props }: React.SVGProps<SVGSVGElement> & { size?: number }) => (
   <svg 
     viewBox="0 0 24 24" 
     width={size} 
@@ -102,7 +102,7 @@ const SecurityIcon = ({ size = 24, className = "", ...props }: any) => (
   </svg>
 );
 
-const UniversalismIcon = ({ size = 24, className = "", ...props }: any) => (
+const UniversalismIcon = ({ size = 24, className = "", ...props }: React.SVGProps<SVGSVGElement> & { size?: number }) => (
   <svg 
     viewBox="0 0 24 24" 
     width={size} 
@@ -118,7 +118,7 @@ const UniversalismIcon = ({ size = 24, className = "", ...props }: any) => (
   </svg>
 );
 
-const SCHWARTZ_MAP: Record<string, { label: string; icon: any; desc: string }> = {
+const SCHWARTZ_MAP: Record<string, { label: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement> & { size?: number }>; desc: string }> = {
   SelfDirection: { label: "Self-Direction", icon: Compass, desc: "Prioritizes intellectual autonomy, creative agency, and independent strategy." },
   Stimulation: { label: "Stimulation", icon: Zap, desc: "Driven by novelty, dynamic challenges, and high-velocity environments." },
   Hedonism: { label: "Hedonism", icon: HedonismIcon, desc: "Values sensory gratification, experiential flow, and work-life harmony." },
@@ -385,7 +385,7 @@ const GeneralCalibrationIcon = (
   </svg>
 );
 
-const GEN_ASSETS: Record<string, any> = {
+const GEN_ASSETS: Record<string, React.ReactNode> = {
   drivers: GeneralCalibrationIcon,
   language: LinguisticBiomarkersIcon,
   resilience: ResilienceIcon,
@@ -395,7 +395,7 @@ const GEN_ASSETS: Record<string, any> = {
  * IntelligenceRow: A minimalist, row-based display for traits.
  * This is the core of the Stockholm School layout.
  */
-function IntelligenceRow({ label, value, description, color, icon, variant = "default", comparisonValue, children }: { label: string, value: number | string, description: string, color: string, icon: any, variant?: "default" | "compact" | "card", comparisonValue?: number | string, children?: React.ReactNode }) {
+function IntelligenceRow({ label, value, description, color, icon, variant = "default", comparisonValue, children }: { label: string, value: number | string, description: string, color: string, icon: React.ReactNode, variant?: "default" | "compact" | "card", comparisonValue?: number | string, children?: React.ReactNode }) {
   const isComparison = comparisonValue !== undefined && comparisonValue !== null;
   const compValue = comparisonValue;
   const shouldInvert = typeof icon === 'string' && (icon.endsWith('.svg') || icon.includes('SVG'));
@@ -613,7 +613,7 @@ function CognitiveSpectrum({
               style={{ 
                 left: `calc(${value}% - 11px)`,
                 "--glow-color": colors.bg.includes("cyan") ? "rgba(34,211,238,0.5)" : colors.bg.includes("amber") ? "rgba(251,191,36,0.5)" : colors.bg.includes("emerald") ? "rgba(52,211,153,0.5)" : "rgba(168,85,247,0.5)"
-              } as any}
+              } as React.CSSProperties}
             >
               <div className="w-1.5 h-1.5 bg-white rounded-full" />
             </div>
@@ -628,7 +628,7 @@ function CognitiveSpectrum({
   );
 }
 
-function CognitiveInteractiveSection({ scores }: { scores: any }) {
+function CognitiveInteractiveSection({ scores }: { scores: HybridReport }) {
   const [hoveredTrait, setHoveredTrait] = useState<string | null>(null);
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -696,7 +696,7 @@ function CognitiveInteractiveSection({ scores }: { scores: any }) {
     >
       {/* Left Column: Spectrums */}
       <div className="lg:col-span-8 bg-zinc-950/20 border border-zinc-900 rounded-[2.5rem] p-6 md:p-12 flex flex-col justify-center shadow-sm relative overflow-hidden">
-        {traits.map(([trait, val]: any, i: number) => (
+        {traits.map(([trait, val]: [string, number], i: number) => (
           <CognitiveSpectrum 
             key={trait} 
             trait={trait} 
@@ -825,7 +825,7 @@ function AnalyticalSection({ num, title, description, children, accentColor = "t
       <div className="max-w-7xl mx-auto px-8 w-full space-y-16">
         <div className="text-center space-y-12 stagger-reveal">
           <div className="flex flex-col items-center gap-8">
-            <span className={`text-[11px] font-mono ${accentColor} tracking-[0.5em] font-black uppercase opacity-60`}>Marker_Ref_{num} // Section_0{num}</span>
+            <span className={`text-[11px] font-mono ${accentColor} tracking-[0.5em] font-black uppercase opacity-60`}>{`Marker_Ref_${num} // Section_0${num}`}</span>
             <div className="w-[1px] h-[60px] bg-gradient-to-b from-black/20 to-transparent" />
           </div>
           <h2 ref={titleRef} className="text-5xl md:text-8xl font-bold tracking-tight text-[#0A0A0A] leading-tight uppercase max-w-4xl mx-auto">
@@ -923,9 +923,13 @@ const MOCK_Beta_REPORT = {
 
 function ReportContent() {
   const [scores, setScores] = useState<HybridReport | null>(null);
-  const [report, setReport] = useState<any>(null);
+  const [report, setReport] = useState<string | null>(null);
   const [hybridDossier, setHybridDossier] = useState<Record<string, string> | null>(null);
-  const [partnerScores, setPartnerScores] = useState<any>(null);
+  const [partnerScores, setPartnerScores] = useState<{
+    bfi?: Record<string, number>;
+    darkTriad?: { Machiavellianism: number; Narcissism: number; Psychopathy: number };
+    attachment?: { Style: string; Security: number; [key: string]: string | number };
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [clearanceCode, setClearanceCode] = useState<string | null>(null);
@@ -970,7 +974,8 @@ function ReportContent() {
   }, [scores, partnerScores, lang]);
 
   const type = scores?.selfReport?.cognitiveWiring || "INTJ";
-  const activeRoles = (rolesData as any)[lang === "es" ? "es" : "en"] || (rolesData as any).en;
+  const typedRolesData = rolesData as Record<"en" | "es", Record<string, { title: string; desc: string }>>;
+  const activeRoles = typedRolesData[lang === "es" ? "es" : "en"] || typedRolesData.en;
   const userRole = activeRoles[type] || { title: "Strategic Architect", desc: "" };
   const [activeSection, setActiveSection] = useState<string>("overview");
   const [activeTab, setActiveTab] = useState<"core" | "shadow" | "sync">("core");
@@ -1035,6 +1040,7 @@ function ReportContent() {
     const isDevMode = process.env.NODE_ENV === "development";
     const fetchReport = async () => {
       const tokenParam = searchParams.get("token");
+      const recoveryParam = searchParams.get("recovery");
       const sessionIdParam = searchParams.get("session_id");
       const idParam = searchParams.get("id");
       const isDemo = searchParams.get("demo") === "true";
@@ -1043,12 +1049,60 @@ function ReportContent() {
 
       const locale = searchParams.get("lang") || searchParams.get("locale") || "en";
 
+      const hydrateAuthorizedReport = async (data: {
+        assessmentId?: string | null;
+        clearanceCode?: string | null;
+        expiresAt?: string | null;
+        tier?: string | null;
+        storedScores?: Record<string, unknown> | null;
+        rawAnswers?: Record<number, number> | null;
+        textSample?: string | null;
+        reportContent?: string | null;
+      }) => {
+        setAuthError(null);
+        setIsUnlocked(true);
+        setAssessmentId(data.assessmentId || null);
+        setClearanceCode(data.clearanceCode || null);
+        setExpiresAt(data.expiresAt || null);
+        if (data.tier) setTier(toReportViewMode(data.tier));
+
+        let finalScores: unknown = data.storedScores || data.rawAnswers;
+        if (finalScores) {
+          if (
+            typeof finalScores === "object" &&
+            finalScores !== null &&
+            !("selfReport" in finalScores)
+          ) {
+            finalScores = PsychologyEngine.generateHybridReport(
+              finalScores as Record<number, number>,
+              data.textSample || "",
+              locale
+            );
+          }
+
+          const typedScores = finalScores as HybridReport;
+          const summaryText =
+            data.reportContent ||
+            ReportEngine.generateDeterministicExecutiveSummary(typedScores, locale);
+          setReport(summaryText);
+
+          const hybridData = await ReportEngine.assembleHybridReport(typedScores, locale);
+          setHybridDossier(hybridData);
+
+          setScores(PsychologyEngine.normalizeReport(typedScores));
+        }
+      };
+
       try {
-        if (tokenParam || sessionIdParam) {
-          const query = tokenParam
+        if (recoveryParam || tokenParam || sessionIdParam) {
+          const query = recoveryParam
+            ? `recovery=${encodeURIComponent(recoveryParam)}`
+            : tokenParam
             ? `token=${encodeURIComponent(tokenParam)}`
             : `session_id=${encodeURIComponent(sessionIdParam!)}`;
-          const res = await fetch(`/api/report?${query}`);
+          const res = await fetch(`/api/report?${query}`, {
+            credentials: "same-origin",
+          });
           const data = await res.json();
 
           if (!res.ok || !data.authorized) {
@@ -1061,39 +1115,22 @@ function ReportContent() {
             return;
           }
 
-          setAuthError(null);
-          setIsUnlocked(true);
-          setAssessmentId(data.assessmentId || null);
-          setClearanceCode(data.clearanceCode || null);
-          setExpiresAt(data.expiresAt || null);
-          if (data.tier) setTier(toReportViewMode(data.tier));
+          await hydrateAuthorizedReport(data);
 
-          let finalScores = data.storedScores || data.rawAnswers;
-          if (finalScores) {
-            if (finalScores && !finalScores.selfReport && typeof finalScores === "object") {
-              finalScores = PsychologyEngine.generateHybridReport(
-                finalScores,
-                data.textSample || "",
-                locale
-              );
-            }
-
-            const summaryText =
-              data.reportContent ||
-              ReportEngine.generateDeterministicExecutiveSummary(finalScores, locale);
-            setReport(summaryText);
-
-            const hybridData = await ReportEngine.assembleHybridReport(finalScores, locale);
-            setHybridDossier(hybridData);
-
-            setScores(PsychologyEngine.normalizeReport(finalScores));
+          // Strip sensitive bearer/recovery credentials from browser URL once HttpOnly cookie is set
+          if (typeof window !== "undefined") {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete("token");
+            cleanUrl.searchParams.delete("recovery");
+            cleanUrl.searchParams.delete("session_id");
+            window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search);
           }
 
           setLoading(false);
           return;
         }
 
-        // Refuse direct ?id= access without a high-entropy bearer token
+        // Refuse direct ?id= access without a high-entropy bearer token or cookie session
         if (idParam && !isDevMode && !isDemo) {
           setAuthError(
             "Direct ID access is disabled for security. Use your private magic-link token or restore access at /restore."
@@ -1101,6 +1138,25 @@ function ReportContent() {
           setIsUnlocked(false);
           setLoading(false);
           return;
+        }
+
+        // Check for active HttpOnly report session cookie when not in explicit demo mode
+        if (!isDemo) {
+          try {
+            const cookieRes = await fetch("/api/report", {
+              credentials: "same-origin",
+            });
+            if (cookieRes.ok) {
+              const cookieData = await cookieRes.json();
+              if (cookieData?.authorized) {
+                await hydrateAuthorizedReport(cookieData);
+                setLoading(false);
+                return;
+              }
+            }
+          } catch {
+            // Proceed to local preview fallback when cookie session is absent
+          }
         }
 
         if (isDemo) {
@@ -1141,7 +1197,7 @@ function ReportContent() {
         }
         
         if (storedAnswers) {
-          let parsedText: any = storedText;
+          let parsedText: string | string[] | Record<string, number> | undefined = storedText || undefined;
           if (storedText && (storedText.startsWith("{") || storedText.startsWith("["))) {
             try {
               parsedText = JSON.parse(storedText);
@@ -1393,7 +1449,7 @@ function ReportContent() {
                 {["basic", "deep", "compatibility"].map((lvl) => (
                   <button
                     key={lvl}
-                    onClick={() => handleTierChange(lvl as any)}
+                    onClick={() => handleTierChange(lvl as "basic" | "deep" | "compatibility")}
                     className={`px-2.5 py-1 rounded uppercase transition-colors ${tier === lvl ? "bg-purple-600 text-white" : "text-zinc-500 hover:text-zinc-300"}`}
                   >
                     {lvl}
@@ -1465,7 +1521,7 @@ function ReportContent() {
                           if (isGroupLocked) {
                             scrollToSection("lock-gate");
                           } else {
-                            setActiveTab(group.id as any);
+                            setActiveTab(group.id as "core" | "shadow" | "sync");
                             scrollToSection(group.items[0].id);
                           }
                         }}
@@ -1537,7 +1593,7 @@ function ReportContent() {
                         if (isLocked) {
                           scrollToSection("lock-gate");
                         } else {
-                          setActiveTab(tab.id as any);
+                          setActiveTab(tab.id as "core" | "shadow" | "sync");
                           window.scrollTo({ top: 0, behavior: "smooth" });
                         }
                       }}
@@ -1582,7 +1638,7 @@ function ReportContent() {
 
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
                       <div className="lg:col-span-8 bg-[#FAF9F6] dark:bg-zinc-950/30 p-8 md:p-12 flex flex-col justify-center">
-                        <NarrativeBlock theme={isLightMode ? "light" : "dark"} content={report} />
+                        <NarrativeBlock theme={isLightMode ? "light" : "dark"} content={report || ""} />
                       </div>
 
                       <div className="lg:col-span-4 lg:sticky lg:top-28 lg:self-start bg-zinc-950/20 border border-zinc-900 rounded-[2rem] p-10 flex flex-col items-center justify-center text-center shadow-sm relative overflow-hidden">
@@ -1675,11 +1731,11 @@ function ReportContent() {
 
                             {/* Compact BFI Traits List */}
                             <div className="space-y-4 pt-2">
-                              {scores?.selfReport?.bfi && Object.entries(scores.selfReport.bfi).map(([trait, val]: any) => {
+                              {scores?.selfReport?.bfi && Object.entries(scores.selfReport.bfi).map(([trait, val]) => {
                                 const isHighlighted = hoveredTrait === trait;
-                                const traitKey = trait as string;
-                                const displayLabel = traitKey === "Neuroticism" ? "Emotionality" : traitKey;
-                                const finalVal = showPressureContrast ? ((pressureBfi as any)?.[traitKey] ?? val) : val;
+                                const traitKey = trait as keyof NonNullable<typeof pressureBfi>;
+                                const displayLabel = trait === "Neuroticism" ? "Emotionality" : trait;
+                                const finalVal = showPressureContrast ? (pressureBfi?.[traitKey] ?? val) : val;
                                 
                                 return (
                                   <div
@@ -1714,9 +1770,10 @@ function ReportContent() {
                       </div>
 
                       <div className="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mt-6">
-                        {scores?.selfReport?.bfi && Object.entries(scores.selfReport.bfi).map(([trait, val]: any) => {
+                        {scores?.selfReport?.bfi && Object.entries(scores.selfReport.bfi).map(([trait, val]) => {
                           const isHighlighted = hoveredTrait === trait;
-                          const displayedVal = showPressureContrast ? ((pressureBfi as any)?.[trait] ?? val) : val;
+                          const traitKey = trait as keyof NonNullable<typeof pressureBfi>;
+                          const displayedVal = showPressureContrast ? (pressureBfi?.[traitKey] ?? val) : val;
                           
                           return (
                             <div
@@ -1736,7 +1793,7 @@ function ReportContent() {
                                 <div className="space-y-4">
                                   <div className="flex justify-between items-start">
                                     <span className="text-[9px] font-mono tracking-[0.15em] text-purple-400 uppercase font-black">{trait}</span>
-                                    <Image src={getIcon("bfi", trait)} width={32} height={32} unoptimized className="w-8 h-8 object-contain opacity-60 invert group-hover:scale-105 transition-transform" alt="" />
+                                    <Image src={String(getIcon("bfi", trait))} width={32} height={32} unoptimized className="w-8 h-8 object-contain opacity-60 invert group-hover:scale-105 transition-transform" alt="" />
                                   </div>
                                   <p className="text-[11px] text-zinc-400 leading-relaxed font-outfit">
                                     {
@@ -1854,7 +1911,7 @@ function ReportContent() {
                           </div>
                           {scores?.selfReport?.darkTriad && (
                             <ShadowSection 
-                              scores={scores.selfReport.darkTriad as any} 
+                              scores={scores.selfReport.darkTriad as { Machiavellianism: number; Narcissism: number; Psychopathy: number }} 
                               partnerScores={tier === "compatibility" ? partnerScores?.darkTriad : undefined}
                               narrative={hybridDossier?.shadow_profile}
                               theme={isLightMode ? "light" : "dark"}
@@ -1874,7 +1931,7 @@ function ReportContent() {
                         </div>
                         {scores?.selfReport?.darkTriad && (
                           <ShadowSection 
-                            scores={scores.selfReport.darkTriad as any} 
+                            scores={scores.selfReport.darkTriad as { Machiavellianism: number; Narcissism: number; Psychopathy: number }} 
                             partnerScores={tier === "compatibility" ? partnerScores?.darkTriad : undefined}
                             narrative={hybridDossier?.shadow_profile}
                             theme={isLightMode ? "light" : "dark"}

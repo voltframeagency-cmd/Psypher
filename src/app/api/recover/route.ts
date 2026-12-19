@@ -3,20 +3,25 @@ import { isSupabaseAdminConfigured, supabaseAdmin } from "@/lib/supabase/admin";
 import {
   generateAccessToken,
   generateClearanceCode,
+  generateRecoveryToken,
+  hashCredential,
   hashForBucket,
 } from "@/lib/security/keys";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 import { sendDossierMagicLinkEmail } from "@/lib/email/resend";
 import { resolvePricingTier } from "@/config/pricing";
+import { isValidEmail, parseJsonWithLimit } from "@/lib/security/validation";
 
 const GENERIC_MESSAGE =
   "If a completed dossier matches that email, a private access link has been sent.";
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const RECOVERY_TTL_MINUTES = 30;
 
 /**
  * API: POST /api/recover
- * Purpose: Sends a private high-entropy magic link to the Stripe receipt email.
- * Always returns an identical message to prevent account enumeration.
+ * Supports multiple completed purchases per email address.
+ * Creates single-use SHA-256 hashed recovery links (`public.recovery_tokens`) with 30-min TTL.
+ * Always returns an identical generic message to prevent account enumeration.
  */
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
@@ -29,10 +34,13 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = (await req.json()) as { email?: string };
-    const email = body?.email?.trim().toLowerCase();
+    const parsed = await parseJsonWithLimit<{ email?: string }>(req, 4096);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+    }
 
-    if (!email || !EMAIL_REGEX.test(email)) {
+    const email = parsed.data.email?.trim().toLowerCase();
+    if (!email || !isValidEmail(email)) {
       return NextResponse.json(
         { error: "A valid email address is required." },
         { status: 400 }
@@ -45,10 +53,7 @@ export async function POST(req: NextRequest) {
       15 * 60 * 1000
     );
     if (!emailLimit.allowed) {
-      return NextResponse.json(
-        { message: GENERIC_MESSAGE },
-        { status: 200 }
-      );
+      return NextResponse.json({ message: GENERIC_MESSAGE }, { status: 200 });
     }
 
     if (!isSupabaseAdminConfigured()) {
@@ -60,49 +65,96 @@ export async function POST(req: NextRequest) {
 
     const { data: assessments, error } = await supabaseAdmin
       .from("assessments")
-      .select("id, tier, clearance_code, access_token, expires_at, status")
+      .select("id, tier, clearance_code, access_token, expires_at, status, revoked_at, deleted_at")
       .ilike("stripe_email", email)
       .eq("status", "completed")
       .order("created_at", { ascending: false })
-      .limit(1);
+      .limit(10);
 
     if (error || !assessments || assessments.length === 0) {
       return NextResponse.json({ message: GENERIC_MESSAGE });
     }
 
-    const assessment = assessments[0];
-    let accessToken = assessment.access_token;
-    const clearanceCode = assessment.clearance_code || generateClearanceCode();
-
-    if (!accessToken) {
-      accessToken = generateAccessToken();
-      await supabaseAdmin
-        .from("assessments")
-        .update({ access_token: accessToken, clearance_code: clearanceCode })
-        .eq("id", assessment.id);
+    const active = assessments.filter((row) => !row.revoked_at && !row.deleted_at);
+    if (active.length === 0) {
+      return NextResponse.json({ message: GENERIC_MESSAGE });
     }
 
     const origin =
       process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
       new URL(req.url).origin;
-    const recoveryUrl = `${origin}/report?token=${encodeURIComponent(accessToken)}`;
-    const tierName =
-      resolvePricingTier(assessment.tier)?.name ||
-      "Personal Intelligence Dossier";
 
+    const dossierLinks: Array<{
+      tierName: string;
+      clearanceCode: string;
+      reportUrl: string;
+      expiresAt: string | null;
+    }> = [];
+
+    for (const assessment of active) {
+      const clearanceCode = assessment.clearance_code || generateClearanceCode();
+      const tierName =
+        resolvePricingTier(assessment.tier)?.name ||
+        "Personal Intelligence Dossier";
+
+      // Attempt one-time recovery token creation first
+      const oneTimeToken = generateRecoveryToken();
+      const recExpires = new Date(
+        Date.now() + RECOVERY_TTL_MINUTES * 60 * 1000
+      ).toISOString();
+
+      const { error: recErr } = await supabaseAdmin
+        .from("recovery_tokens")
+        .insert({
+          assessment_id: assessment.id,
+          token_hash: hashCredential(oneTimeToken),
+          email,
+          expires_at: recExpires,
+        });
+
+      let reportUrl: string;
+      if (!recErr) {
+        reportUrl = `${origin}/report?recovery=${encodeURIComponent(oneTimeToken)}`;
+      } else {
+        // Fallback if recovery_tokens table is not yet migrated
+        let accessToken = assessment.access_token;
+        if (!accessToken) {
+          accessToken = generateAccessToken();
+          await supabaseAdmin
+            .from("assessments")
+            .update({
+              access_token: accessToken,
+              access_token_hash: hashCredential(accessToken),
+              clearance_code: clearanceCode,
+            })
+            .eq("id", assessment.id);
+        }
+        reportUrl = `${origin}/report?token=${encodeURIComponent(accessToken)}`;
+      }
+
+      dossierLinks.push({
+        tierName,
+        clearanceCode,
+        reportUrl,
+        expiresAt: assessment.expires_at,
+      });
+    }
+
+    const primary = dossierLinks[0];
     const mailRes = await sendDossierMagicLinkEmail({
       to: email,
-      reportUrl: recoveryUrl,
-      clearanceCode,
-      tierName,
-      expiresAt: assessment.expires_at,
+      reportUrl: primary.reportUrl,
+      clearanceCode: primary.clearanceCode,
+      tierName: primary.tierName,
+      expiresAt: primary.expiresAt,
+      dossiers: dossierLinks.length > 1 ? dossierLinks : undefined,
     });
 
     if (mailRes.sent) {
       await supabaseAdmin
         .from("assessments")
         .update({ email_sent_at: new Date().toISOString() })
-        .eq("id", assessment.id);
+        .eq("id", active[0].id);
     }
 
     return NextResponse.json({ message: GENERIC_MESSAGE });

@@ -101,7 +101,7 @@ export default function ReportPreview() {
                   Detailed Facet Decoding Hidden
                 </p>
                 <p className="text-[10px] font-medium tracking-wide text-white/40 mt-2">
-                   Upgrade to 'The Deep Report' to reveal shadow traits and conflict roadmap.
+                   Upgrade to &apos;The Deep Report&apos; to reveal shadow traits and conflict roadmap.
                 </p>
               </div>
             </div>

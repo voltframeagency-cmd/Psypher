@@ -3,12 +3,20 @@
  * Gracefully degrades with a structured result when RESEND_API_KEY is not configured.
  */
 
+export interface DossierEmailEntry {
+  tierName: string;
+  clearanceCode?: string | null;
+  reportUrl: string;
+  expiresAt?: string | null;
+}
+
 export interface DossierMagicLinkParams {
   to: string;
   reportUrl: string;
   clearanceCode?: string | null;
   tierName?: string;
   expiresAt?: string | null;
+  dossiers?: DossierEmailEntry[];
 }
 
 export interface EmailSendResult {
@@ -51,12 +59,25 @@ export async function sendDossierMagicLinkEmail(
 
   const subject = `Your Psypher ${params.tierName || "Personal Intelligence Dossier"} Access Link`;
 
+  const extraDossiersText =
+    params.dossiers && params.dossiers.length > 1
+      ? [
+          "",
+          "All available dossiers for this email:",
+          ...params.dossiers.map(
+            (d, i) =>
+              `  ${i + 1}. ${d.tierName} (Ref: ${d.clearanceCode || "ASSIGNED"}) — ${d.reportUrl}`
+          ),
+        ]
+      : [];
+
   const text = [
     `Your Psypher ${params.tierName || "Personal Intelligence Dossier"} is ready.`,
     "",
     `Direct Access Link (keep private): ${params.reportUrl}`,
     `Visual Reference ID: ${params.clearanceCode || "ASSIGNED"}`,
     `Access Window: Available through ${expiryLabel}`,
+    ...extraDossiersText,
     "",
     "Note: Your visual reference ID is a display identifier only. Use the private link above to open your dossier.",
     "",

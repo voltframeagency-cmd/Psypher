@@ -7,17 +7,28 @@
 import {
   generateAccessToken,
   generateClearanceCode,
+  generateRecoveryToken,
+  hashCredential,
   isValidAccessToken,
   isValidClearanceCode,
   hashForBucket,
 } from "../lib/security/keys";
+import {
+  createSignedToken,
+  verifySignedToken,
+  ReportSessionPayload,
+} from "../lib/security/session";
+import { validateAssessmentAnswers } from "../lib/security/validation";
+import { isLiveStripeKey } from "../lib/stripe/client";
 import {
   checkRateLimit,
   __resetRateLimitBuckets,
 } from "../lib/security/rateLimit";
 import {
   ORDERED_PRICING_TIERS,
+  PRICING_PROFILES,
   PRICING_TIERS,
+  getPricingTiersForProfile,
   resolvePricingTier,
   toReportViewMode,
 } from "../config/pricing";
@@ -91,6 +102,73 @@ function run() {
   assert(blocked.retryAfterSec > 0, `Blocked response returns retryAfterSec > 0 (${blocked.retryAfterSec}s)`);
   const otherIp = checkRateLimit("test:ip:2", 5, 60_000);
   assert(otherIp.allowed === true, "Independent bucket unaffected by blocked IP");
+
+  // 4. SHA-256 Digest & Recovery Token
+  const digestA = hashCredential("psypher-test-token");
+  const digestB = hashCredential("psypher-test-token");
+  assert(digestA.length === 64 && digestA === digestB, "hashCredential produces deterministic 64-hex SHA-256");
+  assert(isValidAccessToken(generateRecoveryToken()), "generateRecoveryToken produces valid 256-bit token");
+
+  // 5. Signed HttpOnly Session Cookies (valid, tampered, expired)
+  const testSecret = "unit-test-secret-0123456789abcdef";
+  const validTok = createSignedToken<ReportSessionPayload>(
+    {
+      kind: "report",
+      assessmentId: "assess-123",
+      tier: "dossier",
+      iat: Date.now(),
+      exp: Date.now() + 60_000,
+    },
+    testSecret
+  );
+  assert(
+    verifySignedToken<ReportSessionPayload>(validTok, "report", testSecret)?.assessmentId === "assess-123",
+    "verifySignedToken accepts valid signed session"
+  );
+  assert(
+    verifySignedToken<ReportSessionPayload>(validTok + "x", "report", testSecret) === null,
+    "verifySignedToken rejects tampered signature"
+  );
+  const expiredTok = createSignedToken<ReportSessionPayload>(
+    {
+      kind: "report",
+      assessmentId: "assess-123",
+      tier: "dossier",
+      iat: Date.now() - 120_000,
+      exp: Date.now() - 60_000,
+    },
+    testSecret
+  );
+  assert(
+    verifySignedToken<ReportSessionPayload>(expiredTok, "report", testSecret) === null,
+    "verifySignedToken rejects expired session"
+  );
+
+  // 6. Assessment Answer Schema Validation
+  assert(validateAssessmentAnswers({ 1: 4, 2: 2, "1A": 50 }).valid === true, "validateAssessmentAnswers accepts valid Likert & scenario entries");
+  assert(validateAssessmentAnswers({ 1: 9 }).valid === false, "validateAssessmentAnswers rejects out-of-range Likert score");
+  assert(validateAssessmentAnswers({}).valid === false, "validateAssessmentAnswers rejects empty map");
+  const oversized: Record<string, number> = {};
+  for (let i = 1; i <= 250; i++) oversized[String(i)] = 3;
+  assert(validateAssessmentAnswers(oversized).valid === false, "validateAssessmentAnswers rejects oversized payload");
+
+  // 7. Configurable Pricing Profiles & Live-Key Guardrail
+  const expectedProfiles = [
+    "candidate_a_19",
+    "candidate_b_29",
+    "candidate_c_19_29_49",
+    "candidate_d_29_39",
+    "legacy_20_50_100",
+  ] as const;
+  assert(Object.keys(PRICING_PROFILES).length === 5, "Exactly 5 configurable pricing profiles");
+  for (const pid of expectedProfiles) {
+    const tiers = getPricingTiersForProfile(pid);
+    assert(tiers.dossier.unitAmountCents > 0, `Profile ${pid} dossier price valid (${tiers.dossier.priceLabel})`);
+  }
+  assert(getPricingTiersForProfile("candidate_c_19_29_49").dossier.unitAmountCents === 2900, "Candidate C dossier = $29");
+  assert(getPricingTiersForProfile("candidate_d_29_39").executive.unitAmountCents === 3900, "Candidate D executive = $39");
+  assert(isLiveStripeKey("sk_live_abc123") === true, "isLiveStripeKey blocks sk_live_ key");
+  assert(isLiveStripeKey("sk_test_abc123") === false, "isLiveStripeKey allows sk_test_ key");
 
   console.log(`\nRESULTS: ${passed} passed, ${failed} failed\n`);
   if (failed > 0) process.exit(1);

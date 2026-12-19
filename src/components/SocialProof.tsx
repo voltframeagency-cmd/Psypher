@@ -85,7 +85,7 @@ export default function SocialProof() {
             <div key={i} className="testimonial-item relative p-12 bg-white border border-foreground/5 rounded-sm hover:-translate-y-2 transition-transform duration-500 shadow-sm">
               <Quote className="text-accent/20 absolute top-8 right-8" size={64} />
               <p className="text-2xl font-bold tracking-tight mb-8 relative z-10 leading-relaxed italic">
-                "{t.quote}"
+                &ldquo;{t.quote}&rdquo;
               </p>
               <div>
                 <p className="font-black text-sm uppercase tracking-widest">{t.author}</p>

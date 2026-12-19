@@ -50,8 +50,24 @@ export function isValidAccessToken(token: string): boolean {
 }
 
 /**
+ * Generates a one-time high-entropy (256-bit) URL-safe recovery token.
+ * Stored strictly as a SHA-256 hex digest in `public.recovery_tokens`.
+ */
+export function generateRecoveryToken(): string {
+  return crypto.randomBytes(32).toString("base64url");
+}
+
+/**
+ * Produces a full 64-char SHA-256 hex digest for credential storage and lookup.
+ * Raw bearer tokens and recovery tokens should be matched via digest wherever migrated.
+ */
+export function hashCredential(value: string): string {
+  return crypto.createHash("sha256").update(value.trim()).digest("hex");
+}
+
+/**
  * Produces a short non-reversible hash for safe rate-limit bucketing and logs.
  */
 export function hashForBucket(value: string): string {
-  return crypto.createHash("sha256").update(value.trim()).digest("hex").slice(0, 16);
+  return hashCredential(value).slice(0, 16);
 }

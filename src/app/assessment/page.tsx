@@ -167,7 +167,7 @@ function AssessmentContent() {
                 <h3 className="text-2xl font-bold mb-2">Vector A: Self-Report</h3>
                 <p className="text-xs text-zinc-400 mb-6 uppercase tracking-widest">Questionnaire Analysis</p>
                 <div className="space-y-4">
-                  {Object.entries(report.selfReport.bfi).map(([trait, score]: [string, any]) => (
+                  {Object.entries(report.selfReport.bfi).map(([trait, score]) => (
                     <div key={trait} className="h-2 bg-zinc-100 rounded-full w-full">
                       <div className="h-full bg-purple-500 rounded-full" style={{ width: `${(score/5)*100}%` }} />
                     </div>
@@ -284,7 +284,7 @@ function AssessmentContent() {
 }
 
 // --- Helper: Animated analysis step ---
-function AnalysisStep({ icon: Icon, label, delay }: { icon: any; label: string; delay: number }) {
+function AnalysisStep({ icon: Icon, label, delay }: { icon: React.ComponentType<{ size?: number; className?: string }>; label: string; delay: number }) {
   const [stepStatus, setStepStatus] = useState<"pending" | "processing" | "complete">("pending");
   
   useEffect(() => {

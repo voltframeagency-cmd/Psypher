@@ -41,9 +41,17 @@ export async function POST(req: NextRequest) {
       utilityAlert = "Screening cut-score is set below the 50th percentile. Psychometric selection utility is diluted.";
     }
 
+interface DifItem {
+  itemId: string;
+  pValueDifference: number;
+  pValueLogitDifference: number;
+}
+
     // 3. Differential Item Functioning (DIF) Status
-    const flaggedItems = Array.isArray(difItems) 
-      ? difItems.filter((item: any) => item.pValueDifference > 0.10 && item.pValueLogitDifference > 0.25).map((item: any) => item.itemId)
+    const flaggedItems = Array.isArray(difItems)
+      ? (difItems as DifItem[])
+          .filter((item) => item.pValueDifference > 0.10 && item.pValueLogitDifference > 0.25)
+          .map((item) => item.itemId)
       : [];
     
     const difComplies = flaggedItems.length === 0;

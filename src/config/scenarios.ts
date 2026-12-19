@@ -20,7 +20,7 @@ export interface PsychologicalScenario {
 export const LINGUISTIC_PROXY_SCENARIOS: PsychologicalScenario[] = [
   {
     id: 1,
-    domainContext: "PROFESSIONAL LATEX / POWER EXERCISE",
+    domainContext: "PROFESSIONAL MATRIX / POWER EXERCISE",
     scenarioTitle: "The Systemic Bottleneck",
     context: "A critical project deadline is missed by your closest collaborator due to systemic oversights. Choose your immediate communications draft:",
     options: [
@@ -66,7 +66,7 @@ export const LINGUISTIC_PROXY_SCENARIOS: PsychologicalScenario[] = [
   },
   {
     id: 3,
-    domainContext: "NEGOTIATION LATEX / VALUE ORIENTATION",
+    domainContext: "NEGOTIATION MATRIX / VALUE ORIENTATION",
     scenarioTitle: "The Compensation Matrix",
     context: "You are negotiating the compensation package for a new role. Choose how you present your expectations:",
     options: [

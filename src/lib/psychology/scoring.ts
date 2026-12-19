@@ -51,6 +51,26 @@ export interface CongruencyResult {
   evidenceSnippets: string[];    // Phrases from text that drove the score
 }
 
+export interface MeasurementProvenance {
+  bfi2s: "measured";
+  darkTriad: "measured";
+  attachment: "measured";
+  responseFraming: "measured_scenario_preference" | "measured_text_sample" | "not_provided";
+  cognitiveWiring: "derived_from_bfi";
+  schwartzProxy: "derived_heuristic";
+  resilienceIndex: "derived_from_bfi";
+  pressureContrast: "illustrative_contrast";
+}
+
+export interface CompletionMetrics {
+  answeredCount: number;
+  expectedCount: number;
+  missingCount: number;
+  completionRate: number; // 0-100
+  neutralRatio: number;   // 0-100
+  extremeRatio: number;   // 0-100
+}
+
 export interface HybridReport {
   // Vector A: Self-Report
   selfReport: {
@@ -81,6 +101,8 @@ export interface HybridReport {
     isInvalid: boolean;
   };
   sd3?: Record<string, number>;
+  measurementProvenance?: MeasurementProvenance;
+  completionMetrics?: CompletionMetrics;
 }
 
 export const PSYPHER_DIMENSIONS = [
@@ -191,15 +213,21 @@ export class PsychologyEngine {
   }
 
   /**
-   * Classify attachment style from dimension scores
+   * Classify attachment style from dimension scores.
+   * Incorporates both Closeness and Dependency subscales when available.
    */
   static calculateAttachmentStyle(attachment: Record<string, number>): string {
-    const anxiety = attachment.ANXIETY || 3;
-    const closeness = attachment.CLOSENESS || 3;
-    
-    if (anxiety <= 2.8 && closeness >= 3.2) return "Secure";
-    if (anxiety > 3.2 && closeness >= 3.0) return "Anxious-Preoccupied";
-    if (anxiety <= 2.8 && closeness < 3.0) return "Dismissive-Avoidant";
+    const anxiety = attachment.ANXIETY ?? 3;
+    const closeness = attachment.CLOSENESS ?? 3;
+    const dependency = attachment.DEPENDENCY;
+    const comfortIndex =
+      typeof dependency === "number"
+        ? (closeness * 0.7) + (dependency * 0.3)
+        : closeness;
+
+    if (anxiety <= 2.8 && comfortIndex >= 3.2) return "Secure";
+    if (anxiety > 3.2 && comfortIndex >= 3.0) return "Anxious-Preoccupied";
+    if (anxiety <= 2.8 && comfortIndex < 3.0) return "Dismissive-Avoidant";
     return "Fearful-Avoidant";
   }
 
@@ -529,7 +557,7 @@ export class PsychologyEngine {
       {
         aligned: "Your reported strategic orientation matches power markers in your language.",
         inflated: "You report manipulative tendencies, but your language lacks power assertion — possible edginess performance.",
-        suppressed: "Your language contains more control and dominance markers than you self-report. Unconscious power drive detected."
+        suppressed: "Your scenario responses show stronger control and assertiveness framing than your self-report reflects."
       }
     ));
 
@@ -793,7 +821,11 @@ export class PsychologyEngine {
       if (Array.isArray(textOrOptionIds) || (typeof textOrOptionIds === "object" && textOrOptionIds !== null)) {
         hasTextSample = Array.isArray(textOrOptionIds) ? textOrOptionIds.length > 0 : Object.keys(textOrOptionIds).length > 0;
         isProxy = true;
-        linguistic = hasTextSample ? this.calculateProxyLinguistic(textOrOptionIds as any) : null;
+        linguistic = hasTextSample
+          ? this.calculateProxyLinguistic(
+              textOrOptionIds as string[] | Record<string, number>
+            )
+          : null;
       } else if (typeof textOrOptionIds === "string") {
         hasTextSample = !!(textOrOptionIds.trim().split(/\s+/).length >= 100);
         linguistic = hasTextSample ? this.analyzeLinguistic(textOrOptionIds, locale) : null;
@@ -819,6 +851,42 @@ export class PsychologyEngine {
 
     const modifyingIndices = this.calculateModifyingIndices(questionnaireData);
 
+    const expectedCount = hasSD3 ? 81 : 54;
+    const answeredIds = Object.keys(questionnaireData)
+      .map(Number)
+      .filter((n) => Number.isFinite(n) && n >= 1 && n <= 200);
+    const answeredCount = answeredIds.length;
+    const neutralCount = answeredIds.filter((k) => questionnaireData[k] === 3).length;
+    const extremeCount = answeredIds.filter(
+      (k) => questionnaireData[k] === 1 || questionnaireData[k] === 5
+    ).length;
+
+    const completionMetrics: CompletionMetrics = {
+      answeredCount,
+      expectedCount,
+      missingCount: Math.max(0, expectedCount - answeredCount),
+      completionRate: Math.min(100, Math.round((answeredCount / expectedCount) * 100)),
+      neutralRatio:
+        answeredCount > 0 ? Math.round((neutralCount / answeredCount) * 100) : 0,
+      extremeRatio:
+        answeredCount > 0 ? Math.round((extremeCount / answeredCount) * 100) : 0,
+    };
+
+    const measurementProvenance: MeasurementProvenance = {
+      bfi2s: "measured",
+      darkTriad: "measured",
+      attachment: "measured",
+      responseFraming: hasTextSample
+        ? isProxy
+          ? "measured_scenario_preference"
+          : "measured_text_sample"
+        : "not_provided",
+      cognitiveWiring: "derived_from_bfi",
+      schwartzProxy: "derived_heuristic",
+      resilienceIndex: "derived_from_bfi",
+      pressureContrast: "illustrative_contrast",
+    };
+
     return {
       selfReport: { bfi, darkTriad, attachment, cognitiveWiring },
       linguistic,
@@ -829,7 +897,9 @@ export class PsychologyEngine {
       hasTextSample,
       overallCongruencyScore,
       modifyingIndices,
-      sd3: sd3 || undefined
+      sd3: sd3 || undefined,
+      measurementProvenance,
+      completionMetrics,
     };
   }
 

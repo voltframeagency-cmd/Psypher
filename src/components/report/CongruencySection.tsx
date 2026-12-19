@@ -104,7 +104,7 @@ export default function CongruencySection({ results, overallScore }: CongruencyS
 
           <div className="max-w-md">
             <p className="text-lg text-zinc-400 font-light leading-relaxed italic">
-              "Empirical cross-reference of subjective self-assessment against structured scenario-based preference data. Identifying discrepancies between self-perception and behavioral reality."
+              &ldquo;Empirical cross-reference of subjective self-assessment against structured scenario-based preference data. Identifying discrepancies between self-perception and behavioral reality.&rdquo;
             </p>
           </div>
         </div>
@@ -293,7 +293,7 @@ function CongruencyRow({ result }: { result: CongruencyResult }) {
       {/* Interpretation */}
       <div className="relative">
         <p className="text-lg text-zinc-400 font-light leading-relaxed max-w-4xl italic mb-6">
-          "{result.interpretation}"
+          &ldquo;{result.interpretation}&rdquo;
         </p>
 
         {/* Evidence */}

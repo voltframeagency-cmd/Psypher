@@ -1,9 +1,16 @@
 import { NextResponse } from "next/server";
 import { isStripeConfigured, stripe } from "@/lib/stripe/client";
-import { resolvePricingTier } from "@/config/pricing";
+import {
+  getActivePricingProfileId,
+  resolvePricingTier,
+} from "@/config/pricing";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { readAssessmentOwnerCookie } from "@/lib/security/session";
+import {
+  isValidEmail,
+  parseJsonWithLimit,
+} from "@/lib/security/validation";
+import { isSupabaseAdminConfigured, supabaseAdmin } from "@/lib/supabase/admin";
 
 export async function POST(req: Request) {
   const ip = getClientIp(req);
@@ -16,15 +23,20 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = (await req.json()) as {
+    const parsed = await parseJsonWithLimit<{
       assessmentId?: string;
       tier?: string;
       email?: string;
-    };
+    }>(req, 8192);
 
-    const assessmentId = body.assessmentId?.trim();
-    const resolvedTier = resolvePricingTier(body.tier);
-    const email = body.email?.trim();
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+    }
+
+    const assessmentId = parsed.data.assessmentId?.trim();
+    const pricingProfile = getActivePricingProfileId();
+    const resolvedTier = resolvePricingTier(parsed.data.tier, pricingProfile);
+    const email = parsed.data.email?.trim();
 
     if (!assessmentId || !resolvedTier) {
       return NextResponse.json(
@@ -33,10 +45,19 @@ export async function POST(req: Request) {
       );
     }
 
-    if (email && !EMAIL_REGEX.test(email)) {
+    if (email && !isValidEmail(email)) {
       return NextResponse.json(
         { error: "Please provide a valid email address for magic-link delivery." },
         { status: 400 }
+      );
+    }
+
+    // Verify HttpOnly assessment ownership cookie if present
+    const ownerCookie = readAssessmentOwnerCookie(req);
+    if (ownerCookie && ownerCookie.assessmentId !== assessmentId) {
+      return NextResponse.json(
+        { error: "Assessment ownership verification failed." },
+        { status: 403 }
       );
     }
 
@@ -45,6 +66,22 @@ export async function POST(req: Request) {
         { error: "Payment processor is not configured in this environment." },
         { status: 503 }
       );
+    }
+
+    // Verify record exists and is not deleted when Supabase is configured
+    if (isSupabaseAdminConfigured()) {
+      const { data: row } = await supabaseAdmin
+        .from("assessments")
+        .select("id, status, deleted_at")
+        .eq("id", assessmentId)
+        .maybeSingle();
+
+      if (row && row.deleted_at) {
+        return NextResponse.json(
+          { error: "This assessment is no longer available for purchase." },
+          { status: 410 }
+        );
+      }
     }
 
     const origin =
@@ -74,6 +111,7 @@ export async function POST(req: Request) {
       metadata: {
         assessmentId,
         tier: resolvedTier.id,
+        pricingProfile,
       },
     });
 
@@ -81,6 +119,7 @@ export async function POST(req: Request) {
       url: session.url,
       sessionId: session.id,
       tier: resolvedTier.id,
+      pricingProfile,
       unitAmountCents: resolvedTier.unitAmountCents,
     });
   } catch (err: unknown) {

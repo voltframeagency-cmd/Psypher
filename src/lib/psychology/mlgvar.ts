@@ -95,7 +95,12 @@ export class LongitudinalNetworkEngine {
     // 2. Compute Within-Person Lag-1 Temporal Effects (Vector Autoregression)
     // We calculate the correlation between Variable X at t-1 and Variable Y at t.
     const temporalEffects: LongitudinalNetworkAnalysis["temporalEffects"] = [];
-    const variables = ["stressIndex", "machiavellianism", "narcissism", "psychopathy"];
+    const variables: Array<"stressIndex" | "machiavellianism" | "narcissism" | "psychopathy"> = [
+      "stressIndex",
+      "machiavellianism",
+      "narcissism",
+      "psychopathy",
+    ];
 
     variables.forEach(predictorVar => {
       variables.forEach(targetVar => {
@@ -105,8 +110,8 @@ export class LongitudinalNetworkEngine {
         const pairs: [number, number][] = [];
 
         for (let i = 1; i < n; i++) {
-          const prev = sorted[i - 1] as any;
-          const curr = sorted[i] as any;
+          const prev = sorted[i - 1];
+          const curr = sorted[i];
           const valX = prev[predictorVar];
           const valY = curr[targetVar];
           pairs.push([valX, valY]);
@@ -156,8 +161,8 @@ export class LongitudinalNetworkEngine {
         const pairs: [number, number][] = [];
 
         sorted.forEach(p => {
-          const valA = (p as any)[varA];
-          const valB = (p as any)[varB];
+          const valA = p[varA];
+          const valB = p[varB];
           pairs.push([valA, valB]);
           sumA += valA;
           sumB += valB;

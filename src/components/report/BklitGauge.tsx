@@ -303,7 +303,7 @@ export default function BklitGauge({
         viewBox={`0 0 ${dimensions.w} ${dimensions.h}`}
       >
         {/* Draw Inactive Track Notches */}
-        {notches.map((notch: any) => (
+        {notches.map((notch) => (
           <path
             key={`bg-${notch.index}`}
             className={`notch-inactive-${componentId} transition-all duration-300 origin-center hover:brightness-125`}
@@ -316,7 +316,7 @@ export default function BklitGauge({
 
         {/* Draw SEM Confidence Band (lower opacity glow notches) */}
         {sem !== undefined && notches
-          .map((notch: any) => {
+          .map((notch) => {
             const inSemRange = notch.index >= semLowerNotch && notch.index < semUpperNotch;
             if (!inSemRange) return null;
             return (
@@ -333,8 +333,8 @@ export default function BklitGauge({
 
         {/* Draw Active Notches */}
         {notches
-          .filter((n: any) => n.isActive)
-          .map((notch: any) => (
+          .filter((n) => n.isActive)
+          .map((notch) => (
             <path
               key={`active-${notch.index}`}
               className={`notch-active-${componentId} transition-all duration-300 origin-center hover:brightness-150`}

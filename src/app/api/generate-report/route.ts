@@ -1,14 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateDeepReport } from '@/lib/ai/gemini';
 import { PsychologyEngine } from '@/lib/psychology/scoring';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import {
+  parseJsonWithLimit,
+  sanitizeTextSample,
+  validateAssessmentAnswers,
+} from '@/lib/security/validation';
 
 export async function POST(req: NextRequest) {
-  try {
-    const { answers, text_sample, locale } = await req.json();
+  const ip = getClientIp(req);
+  const limit = checkRateLimit(`generate-report:ip:${ip}`, 10, 15 * 60 * 1000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Too many report generation requests. Please wait.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } }
+    );
+  }
 
-    if (!answers) {
-      return NextResponse.json({ error: 'Answers are required' }, { status: 400 });
+  try {
+    const parsed = await parseJsonWithLimit<{
+      answers?: unknown;
+      text_sample?: unknown;
+      locale?: string;
+    }>(req);
+
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: parsed.status });
     }
+
+    const answerCheck = validateAssessmentAnswers(parsed.data.answers);
+    if (!answerCheck.valid || !answerCheck.sanitized) {
+      return NextResponse.json(
+        { error: answerCheck.error || 'Answers are required' },
+        { status: 400 }
+      );
+    }
+
+    const numericAnswers: Record<number, number> = {};
+    for (const [k, v] of Object.entries(answerCheck.sanitized)) {
+      if (/^\d+$/.test(k)) {
+        numericAnswers[Number(k)] = v;
+      }
+    }
+
+    const text_sample = sanitizeTextSample(parsed.data.text_sample);
+    const locale = parsed.data.locale === 'es' ? 'es' : 'en';
+    const answers = numericAnswers;
 
     const scores = PsychologyEngine.generateHybridReport(answers, text_sample, locale);
 

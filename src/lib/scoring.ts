@@ -1,4 +1,4 @@
-import { QUICK_SCAN_QUESTIONS, FULL_DECODE_QUESTIONS, Question } from "@/config/questions";
+import { QUICK_SCAN_QUESTIONS, FULL_DECODE_QUESTIONS } from "@/config/questions";
 
 export interface PsypherScores {
   bfi: {
@@ -29,75 +29,107 @@ export interface PsypherScores {
   };
 }
 
+/**
+ * Legacy helper retained solely for `src/lib/ai/gemini.ts`.
+ * New development should use `PsychologyEngine` in `src/lib/psychology/scoring.ts`.
+ */
 export function calculatePsypherScores(answers: Record<number, number>): PsypherScores {
-  // Combine all questions for lookup
   const allQs = [...QUICK_SCAN_QUESTIONS, ...FULL_DECODE_QUESTIONS];
-  const qMap = new Map(allQs.map(q => [q.id, q]));
+  const qMap = new Map(allQs.map((q) => [q.id, q]));
 
-  const scores: any = {
-    bfi: { Openness: 0, Conscientiousness: 0, Extraversion: 0, Agreeableness: 0, Neuroticism: 0 },
-    darkTriad: { Machiavellianism: 0, Psychopathy: 0, Narcissism: 0 },
-    attachment: { Closeness: 0, Dependency: 0, Anxiety: 0 },
+  const bfiSums: Record<string, number> = {
+    Openness: 0,
+    Conscientiousness: 0,
+    Extraversion: 0,
+    Agreeableness: 0,
+    Neuroticism: 0,
+  };
+  const bfiCounts: Record<string, number> = {
+    Openness: 0,
+    Conscientiousness: 0,
+    Extraversion: 0,
+    Agreeableness: 0,
+    Neuroticism: 0,
   };
 
-  const counts: any = {
-    bfi: { Openness: 0, Conscientiousness: 0, Extraversion: 0, Agreeableness: 0, Neuroticism: 0 },
-    darkTriad: { Machiavellianism: 0, Psychopathy: 0, Narcissism: 0 },
-    attachment: { Closeness: 0, Dependency: 0, Anxiety: 0 },
+  const dtSums: Record<string, number> = {
+    Machiavellianism: 0,
+    Psychopathy: 0,
+    Narcissism: 0,
+  };
+  const dtCounts: Record<string, number> = {
+    Machiavellianism: 0,
+    Psychopathy: 0,
+    Narcissism: 0,
   };
 
-  // 1. Calculate raw averages per facet
+  const attSums: Record<string, number> = {
+    Closeness: 0,
+    Dependency: 0,
+    Anxiety: 0,
+  };
+  const attCounts: Record<string, number> = {
+    Closeness: 0,
+    Dependency: 0,
+    Anxiety: 0,
+  };
+
   Object.entries(answers).forEach(([id, val]) => {
     const q = qMap.get(Number(id));
     if (!q) return;
 
-    let finalVal = val;
-    if (q.reverse) {
-      finalVal = (q.maxScore + 1) - val;
-    }
+    const finalVal = q.reverse ? q.maxScore + 1 - val : val;
 
-    if (q.category === "BFI") {
-      scores.bfi[q.facet] += finalVal;
-      counts.bfi[q.facet]++;
-    } else if (q.category === "DT") {
-      scores.darkTriad[q.facet] += finalVal;
-      counts.darkTriad[q.facet]++;
-    } else if (q.category === "ATTACH") {
-      scores.attachment[q.facet] += finalVal;
-      counts.attachment[q.facet]++;
+    if (q.category === "BFI" && q.facet in bfiSums) {
+      bfiSums[q.facet] += finalVal;
+      bfiCounts[q.facet]++;
+    } else if (q.category === "DT" && q.facet in dtSums) {
+      dtSums[q.facet] += finalVal;
+      dtCounts[q.facet]++;
+    } else if (q.category === "ATTACH" && q.facet in attSums) {
+      attSums[q.facet] += finalVal;
+      attCounts[q.facet]++;
     }
   });
 
-  // Normalize
-  const normalize = (obj: any, countObj: any) => {
-    for (const key in obj) {
-      if (typeof obj[key] === 'object') {
-        normalize(obj[key], countObj[key]);
-      } else {
-        obj[key] = countObj[key] > 0 ? (obj[key] / countObj[key]) : 3;
-      }
-    }
+  const avg = (sums: Record<string, number>, counts: Record<string, number>, key: string) =>
+    counts[key] > 0 ? sums[key] / counts[key] : 3;
+
+  const bfi = {
+    Openness: avg(bfiSums, bfiCounts, "Openness"),
+    Conscientiousness: avg(bfiSums, bfiCounts, "Conscientiousness"),
+    Extraversion: avg(bfiSums, bfiCounts, "Extraversion"),
+    Agreeableness: avg(bfiSums, bfiCounts, "Agreeableness"),
+    Neuroticism: avg(bfiSums, bfiCounts, "Neuroticism"),
   };
 
-  normalize(scores, counts);
-
-  // 2. Determine Attachment Style
-  // Logic: High Closeness/Low Anxiety = Secure; High Anxiety = Anxious; Low Closeness/Low Anxiety = Avoidant
-  const { Closeness, Anxiety } = scores.attachment;
-  if (Closeness >= 3.5 && Anxiety <= 2.5) scores.attachment.Style = "Secure";
-  else if (Anxiety > 3.0 && Closeness >= 3.0) scores.attachment.Style = "Anxious";
-  else if (Closeness < 3.0 && Anxiety < 3.0) scores.attachment.Style = "Avoidant";
-  else scores.attachment.Style = "Fearful";
-
-  // 3. Derived Frameworks (1-100 scale)
-  scores.frameworks = {
-    shadowProfile: Math.round(((scores.darkTriad.Machiavellianism + scores.darkTriad.Psychopathy + scores.darkTriad.Narcissism) / 3) * 20),
-    resilienceIndex: Math.round(((scores.bfi.Conscientiousness + (6 - scores.bfi.Neuroticism)) / 2) * 20),
-    cognitiveWiring: Math.round(((scores.bfi.Openness + scores.bfi.Conscientiousness) / 2) * 20),
-    socialInfluence: Math.round(((scores.bfi.Extraversion + scores.darkTriad.Narcissism) / 2) * 20),
-    executiveFunction: Math.round((scores.bfi.Conscientiousness) * 20),
-    emotionalMaturity: Math.round(((scores.bfi.Agreeableness + (6 - scores.bfi.Neuroticism)) / 2) * 20),
+  const darkTriad = {
+    Machiavellianism: avg(dtSums, dtCounts, "Machiavellianism"),
+    Psychopathy: avg(dtSums, dtCounts, "Psychopathy"),
+    Narcissism: avg(dtSums, dtCounts, "Narcissism"),
   };
 
-  return scores as PsypherScores;
+  const Closeness = avg(attSums, attCounts, "Closeness");
+  const Dependency = avg(attSums, attCounts, "Dependency");
+  const Anxiety = avg(attSums, attCounts, "Anxiety");
+
+  let Style: "Secure" | "Anxious" | "Avoidant" | "Fearful";
+  if (Closeness >= 3.5 && Anxiety <= 2.5) Style = "Secure";
+  else if (Anxiety > 3.0 && Closeness >= 3.0) Style = "Anxious";
+  else if (Closeness < 3.0 && Anxiety < 3.0) Style = "Avoidant";
+  else Style = "Fearful";
+
+  return {
+    bfi,
+    darkTriad,
+    attachment: { Closeness, Dependency, Anxiety, Style },
+    frameworks: {
+      shadowProfile: Math.round(((darkTriad.Machiavellianism + darkTriad.Psychopathy + darkTriad.Narcissism) / 3) * 20),
+      resilienceIndex: Math.round(((bfi.Conscientiousness + (6 - bfi.Neuroticism)) / 2) * 20),
+      cognitiveWiring: Math.round(((bfi.Openness + bfi.Conscientiousness) / 2) * 20),
+      socialInfluence: Math.round(((bfi.Extraversion + darkTriad.Narcissism) / 2) * 20),
+      executiveFunction: Math.round(bfi.Conscientiousness * 20),
+      emotionalMaturity: Math.round(((bfi.Agreeableness + (6 - bfi.Neuroticism)) / 2) * 20),
+    },
+  };
 }

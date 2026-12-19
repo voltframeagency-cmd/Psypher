@@ -4,15 +4,22 @@ import { isSupabaseAdminConfigured, supabaseAdmin } from "@/lib/supabase/admin";
 import {
   generateAccessToken,
   generateClearanceCode,
+  hashCredential,
 } from "@/lib/security/keys";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
-import { DEFAULT_PAID_TIER, resolvePricingTier } from "@/config/pricing";
+import { setReportSessionCookie } from "@/lib/security/session";
+import {
+  DEFAULT_PAID_TIER,
+  PricingProfileId,
+  PRICING_PROFILES,
+  resolvePricingTier,
+} from "@/config/pricing";
 import { sendDossierMagicLinkEmail } from "@/lib/email/resend";
 
 /**
  * GET /api/checkout/verify?session_id=cs_...
  * Server-side Stripe Checkout session verification and idempotent fulfillment.
- * Never trusts client-supplied success flags or clearance codes.
+ * Persists SHA-256 credential digest and sets an HttpOnly session cookie.
  */
 export async function GET(req: Request) {
   const ip = getClientIp(req);
@@ -71,9 +78,15 @@ export async function GET(req: Request) {
       );
     }
 
+    const profileId =
+      session.metadata?.pricingProfile &&
+      session.metadata.pricingProfile in PRICING_PROFILES
+        ? (session.metadata.pricingProfile as PricingProfileId)
+        : undefined;
+
     const resolvedTier =
-      resolvePricingTier(session.metadata?.tier) ||
-      resolvePricingTier(DEFAULT_PAID_TIER)!;
+      resolvePricingTier(session.metadata?.tier, profileId) ||
+      resolvePricingTier(DEFAULT_PAID_TIER, profileId)!;
     const stripeEmail =
       session.customer_details?.email || session.customer_email || null;
     const paymentIntentId =
@@ -84,7 +97,7 @@ export async function GET(req: Request) {
     const { data: existing, error: fetchErr } = await supabaseAdmin
       .from("assessments")
       .select(
-        "id, status, tier, clearance_code, access_token, expires_at, email_sent_at, stripe_email"
+        "id, status, tier, clearance_code, access_token, expires_at, email_sent_at, stripe_email, revoked_at"
       )
       .eq("id", assessmentId)
       .single();
@@ -97,8 +110,16 @@ export async function GET(req: Request) {
       );
     }
 
+    if (existing.revoked_at) {
+      return NextResponse.json(
+        { error: "Access to this dossier has been revoked." },
+        { status: 403 }
+      );
+    }
+
     const clearanceCode = existing.clearance_code || generateClearanceCode();
     const accessToken = existing.access_token || generateAccessToken();
+    const accessTokenHash = hashCredential(accessToken);
     const expiresAt =
       existing.expires_at ||
       (() => {
@@ -108,25 +129,34 @@ export async function GET(req: Request) {
       })();
 
     const nowIso = new Date().toISOString();
-    const updates: Record<string, string | null> = {
+    const baseUpdates: Record<string, string | null> = {
       status: "completed",
-      tier: existing.tier && resolvePricingTier(existing.tier) ? resolvedTier.id : resolvedTier.id,
+      tier: resolvedTier.id,
       clearance_code: clearanceCode,
       access_token: accessToken,
       expires_at: expiresAt,
       completed_at: nowIso,
     };
+    if (stripeEmail) baseUpdates.stripe_email = stripeEmail;
+    if (paymentIntentId) baseUpdates.stripe_payment_intent_id = paymentIntentId;
 
-    if (stripeEmail) updates.stripe_email = stripeEmail;
-    if (paymentIntentId) updates.stripe_payment_intent_id = paymentIntentId;
-
-    const { error: updateErr } = await supabaseAdmin
+    let updateRes = await supabaseAdmin
       .from("assessments")
-      .update(updates)
+      .update({ ...baseUpdates, access_token_hash: accessTokenHash })
       .eq("id", assessmentId);
 
-    if (updateErr) {
-      console.error("Verify Assessment Update Error:", updateErr);
+    if (
+      updateRes.error &&
+      updateRes.error.message?.toLowerCase().includes("access_token_hash")
+    ) {
+      updateRes = await supabaseAdmin
+        .from("assessments")
+        .update(baseUpdates)
+        .eq("id", assessmentId);
+    }
+
+    if (updateRes.error) {
+      console.error("Verify Assessment Update Error:", updateRes.error);
       return NextResponse.json(
         { error: "Failed to persist verified fulfillment." },
         { status: 500 }
@@ -135,13 +165,13 @@ export async function GET(req: Request) {
 
     const origin =
       process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") || url.origin;
-    const reportUrl = `${origin}/report?token=${encodeURIComponent(accessToken)}`;
+    const emailReportUrl = `${origin}/report?token=${encodeURIComponent(accessToken)}`;
 
     let emailSent = Boolean(existing.email_sent_at);
     if (stripeEmail && !existing.email_sent_at) {
       const mailRes = await sendDossierMagicLinkEmail({
         to: stripeEmail,
-        reportUrl,
+        reportUrl: emailReportUrl,
         clearanceCode,
         tierName: resolvedTier.name,
         expiresAt,
@@ -155,18 +185,20 @@ export async function GET(req: Request) {
       }
     }
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       verified: true,
       assessmentId,
       tier: resolvedTier.id,
       tierName: resolvedTier.name,
       clearanceCode,
-      accessToken,
       expiresAt,
       email: stripeEmail,
       emailSent,
-      reportUrl: `/report?token=${encodeURIComponent(accessToken)}`,
+      reportUrl: "/report",
     });
+
+    setReportSessionCookie(res, assessmentId, resolvedTier.id, expiresAt);
+    return res;
   } catch (err: unknown) {
     console.error("Checkout Verify Exception:", err);
     return NextResponse.json(

@@ -54,7 +54,7 @@ const MOCKUP_LAYERS = [
 function RadarChartSection({ isActive }: { isActive: boolean }) {
   const [hoveredRadarIndex, setHoveredRadarIndex] = useState<number | null>(null);
   const [radarProgress, setRadarProgress] = useState(0);
-  const tweenRef = useRef<any>(null);
+  const tweenRef = useRef<gsap.core.Tween | null>(null);
 
   const getPentagonPoints = (r: number) => {
     return Array.from({ length: 5 }).map((_, i) => {
@@ -91,7 +91,11 @@ function RadarChartSection({ isActive }: { isActive: boolean }) {
         onUpdate: () => setRadarProgress(obj.val),
       });
     } else {
-      setRadarProgress(0);
+      tweenRef.current = gsap.to({ val: 0 }, {
+        val: 0,
+        duration: 0,
+        onComplete: () => setRadarProgress(0),
+      });
     }
 
     return () => {
@@ -274,7 +278,7 @@ function RadarChartSection({ isActive }: { isActive: boolean }) {
 function RingChartSection({ isActive }: { isActive: boolean }) {
   const [hoveredRingIndex, setHoveredRingIndex] = useState<number | null>(null);
   const [ringProgress, setRingProgress] = useState(0);
-  const tweenRef = useRef<any>(null);
+  const tweenRef = useRef<gsap.core.Tween | null>(null);
 
   useEffect(() => {
     if (tweenRef.current) {
@@ -291,7 +295,11 @@ function RingChartSection({ isActive }: { isActive: boolean }) {
         onUpdate: () => setRingProgress(obj.val),
       });
     } else {
-      setRingProgress(0);
+      tweenRef.current = gsap.to({ val: 0 }, {
+        val: 0,
+        duration: 0,
+        onComplete: () => setRingProgress(0),
+      });
     }
 
     return () => {
@@ -440,7 +448,7 @@ function RingChartSection({ isActive }: { isActive: boolean }) {
 function ProgressBarSection({ isActive }: { isActive: boolean }) {
   const [barProgress, setBarProgress] = useState(0);
   const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
-  const tweenRef = useRef<any>(null);
+  const tweenRef = useRef<gsap.core.Tween | null>(null);
 
   useEffect(() => {
     if (tweenRef.current) {
@@ -457,7 +465,11 @@ function ProgressBarSection({ isActive }: { isActive: boolean }) {
         onUpdate: () => setBarProgress(obj.val),
       });
     } else {
-      setBarProgress(0);
+      tweenRef.current = gsap.to({ val: 0 }, {
+        val: 0,
+        duration: 0,
+        onComplete: () => setBarProgress(0),
+      });
     }
 
     return () => {
@@ -608,7 +620,7 @@ export default function LandingPage() {
       window.addEventListener('mousemove', handleMouseMove);
       
       // Vignettes Floating (Base logic)
-      gsap.utils.toArray('.vignette-float').forEach((el: any) => {
+      gsap.utils.toArray<HTMLElement>('.vignette-float').forEach((el) => {
         gsap.to(el, {
           y: '+=20',
           x: '+=20',
@@ -652,10 +664,11 @@ export default function LandingPage() {
       const floatingLock = document.querySelector('.floating-lock');
       
       if (reportCard && floatingLock) {
-        reportCard.addEventListener('mousemove', (e: any) => {
+        reportCard.addEventListener('mousemove', (e: Event) => {
+          const me = e as MouseEvent;
           const rect = reportCard.getBoundingClientRect();
-          const x = (e.clientX - rect.left) / rect.width - 0.5;
-          const y = (e.clientY - rect.top) / rect.height - 0.5;
+          const x = (me.clientX - rect.left) / rect.width - 0.5;
+          const y = (me.clientY - rect.top) / rect.height - 0.5;
           
           gsap.to(floatingLock, {
             x: x * -40,
@@ -757,14 +770,14 @@ export default function LandingPage() {
       }
 
       // Generic Reveals
-      gsap.utils.toArray('.reveal-text').forEach((el: any) => {
+      gsap.utils.toArray<HTMLElement>('.reveal-text').forEach((el) => {
         gsap.fromTo(el, 
           { y: 40, opacity: 0 },
           { y: 0, opacity: 1, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 85%' } }
         );
       });
 
-      gsap.utils.toArray('.parallax-card').forEach((el: any) => {
+      gsap.utils.toArray<HTMLElement>('.parallax-card').forEach((el) => {
         gsap.fromTo(el,
           { y: 80, opacity: 0 },
           { y: 0, opacity: 1, duration: 1.2, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 85%' } }
@@ -1419,7 +1432,7 @@ export default function LandingPage() {
         
         <div className="relative z-10 text-center max-w-4xl px-8 space-y-12">
           <h2 className="neural-headline text-5xl md:text-8xl font-bold tracking-tighter text-[#F5F0EB]">
-            Your decisions aren't random<span className="text-[#7C3AED]">.</span>
+            Your decisions aren&apos;t random<span className="text-[#7C3AED]">.</span>
           </h2>
           <p className="neural-subline text-xl md:text-2xl text-gray-400 font-light leading-relaxed max-w-2xl mx-auto">
             They are the product of complex biological and psychological architecture. Psypher decodes the neural firmware that dictates your every move.
@@ -1582,14 +1595,14 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
             <div className="parallax-card p-10 bg-white rounded-2xl shadow-sm border border-gray-100">
               <p className="text-xl text-gray-700 leading-relaxed mb-8 italic">
-                "I thought I was an introvert. Psypher showed me I was avoidant. That one insight saved my marriage."
+                &ldquo;I thought I was an introvert. Psypher showed me I was avoidant. That one insight saved my marriage.&rdquo;
               </p>
               <div className="font-medium">Sarah K.</div>
               <div className="text-sm text-gray-500">Product Manager</div>
             </div>
             <div className="parallax-card p-10 bg-white rounded-2xl shadow-sm border border-gray-100">
               <p className="text-xl text-gray-700 leading-relaxed mb-8 italic">
-                "The Dark Triad section made me uncomfortable. That is exactly why I needed it."
+                &ldquo;The Dark Triad section made me uncomfortable. That is exactly why I needed it.&rdquo;
               </p>
               <div className="font-medium">James R.</div>
               <div className="text-sm text-gray-500">Executive Coach</div>
