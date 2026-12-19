@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 
 const CrystalizedBall = dynamic(() => import('@/components/ui/CrystalizedBall'), { ssr: false });
 const LaserFlow = dynamic(() => import('@/components/ui/LaserFlow'), { ssr: false });
+const GlassCoins = dynamic(() => import('@/components/ui/GlassCoins'), { ssr: false });
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
@@ -1160,17 +1161,29 @@ export default function LandingPage() {
       </section>
 
       {/* Section 6: Pricing */}
-      <section id="pricing" className="py-32 px-8 md:px-24 bg-[#FAFAF8] text-[#111111]">
-        <div className="max-w-7xl mx-auto">
+      <section id="pricing" className="relative py-32 px-8 md:px-24 bg-[#FAFAF8] text-[#111111] overflow-hidden">
+        <div aria-hidden="true" className="absolute inset-0 z-0 pointer-events-none opacity-85">
+          <GlassCoins
+            colors={['#937cc4', '#bb00ce']}
+            backgroundColor="#fafaf8"
+            count={10}
+            size={0.36}
+            thickness={0.22}
+            bevel={0.3}
+            ior={1.45}
+            dispersion={0.5}
+          />
+        </div>
+        <div className="max-w-7xl mx-auto relative z-10">
           <div className="text-center mb-20">
             <span className="block text-[#7C3AED] text-xs font-bold tracking-[0.4em] uppercase mb-4">One-Time Payment</span>
             <h2 className="text-4xl md:text-6xl font-bold tracking-tighter reveal-text">Choose the depth you are ready for.</h2>
-            <p className="text-gray-400 text-sm mt-6 max-w-md mx-auto">No subscriptions. No recurring charges. Pay once, keep your report forever.</p>
+            <p className="text-gray-600 text-sm mt-6 max-w-md mx-auto">No subscriptions. No recurring charges. Pay once, keep your report forever.</p>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             {/* Tier 1 */}
-            <div className="parallax-card p-8 bg-white rounded-2xl border border-gray-200 flex flex-col">
+            <div className="parallax-card p-8 bg-white/88 backdrop-blur-md rounded-2xl border border-gray-200/90 flex flex-col shadow-sm">
               <h3 className="text-2xl font-bold mb-2">Basic Report</h3>
               <div className="text-4xl font-bold mb-6">Free</div>
               <p className="text-gray-600 mb-8 flex-1">See the surface. Your Big Five personality at a glance.</p>
@@ -1206,7 +1219,7 @@ export default function LandingPage() {
             </div>
             
             {/* Tier 3 */}
-            <div className="parallax-card p-8 bg-white rounded-2xl border border-gray-200 flex flex-col">
+            <div className="parallax-card p-8 bg-white/88 backdrop-blur-md rounded-2xl border border-gray-200/90 flex flex-col shadow-sm">
               <h3 className="text-2xl font-bold mb-2">Compatibility Report</h3>
               <div className="text-4xl font-bold mb-6">$39</div>
               <p className="text-gray-600 mb-8 flex-1">Two minds. One verdict. See what happens when two personalities collide.</p>
