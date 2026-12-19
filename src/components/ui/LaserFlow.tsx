@@ -401,7 +401,7 @@ const TINTS: Array<[number, number]> = [
 ];
 
 const BASE_SATURATION = 0.78;
-const MAX_RENDER_DIM = 2048;
+const MAX_RENDER_DIM = 1600;
 const INTRO_DROP = 1.25;
 const INTRO_END = 5;
 
@@ -908,7 +908,7 @@ export function LaserFlow({
       const width = Math.max(1, container.clientWidth);
       const height = Math.max(1, container.clientHeight);
       const s = settingsRef.current;
-      const baseDpr = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+      const baseDpr = Math.min(s.dpr || window.devicePixelRatio || 1, 1.5);
       const longest = Math.max(width, height) * baseDpr;
       const ratio = longest > MAX_RENDER_DIM ? (baseDpr * MAX_RENDER_DIM) / longest : baseDpr;
       const pixelWidth = Math.max(1, Math.round(width * ratio));
@@ -996,16 +996,37 @@ export function LaserFlow({
       wake();
     };
 
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(container);
-    const intersection = new IntersectionObserver((entries) => {
-      visible = entries.some((entry) => entry.isIntersecting);
-      if (visible) {
-        last = 0;
+    const onContextLost = (event: Event): void => {
+      event.preventDefault();
+      cancelAnimationFrame(raf);
+      raf = 0;
+      ready = false;
+    };
+
+    const onContextRestored = (): void => {
+      last = 0;
+      if (resolveProgram()) {
+        resize();
         wake();
       }
-    });
+    };
+
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(container);
+    const intersection = new IntersectionObserver(
+      (entries) => {
+        visible = entries.some((entry) => entry.isIntersecting);
+        if (visible) {
+          last = 0;
+          resize();
+          wake();
+        }
+      },
+      { rootMargin: '450px 0px' }
+    );
     intersection.observe(container);
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    canvas.addEventListener('webglcontextrestored', onContextRestored);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
@@ -1026,6 +1047,8 @@ export function LaserFlow({
       wakeRef.current = null;
       resizeObserver.disconnect();
       intersection.disconnect();
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
       window.removeEventListener('pointermove', onPointerMove);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);

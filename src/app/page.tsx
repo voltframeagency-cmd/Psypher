@@ -1005,12 +1005,14 @@ export default function LandingPage() {
             color="#410abe"
             intensity={1.8}
             flare={1.5}
-            spread={1.5}
+            spread={1.05}
             spill={1}
             fog={0.2}
             dust={1.6}
             revealRadius={220}
             revealOpacity={0.6}
+            intro={false}
+            dpr={1.5}
           />
         </div>
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16 relative z-10">
