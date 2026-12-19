@@ -3,10 +3,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+const CrystalizedBall = dynamic(() => import('@/components/ui/CrystalizedBall'), { ssr: false });
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
@@ -116,30 +119,9 @@ export default function LandingPage() {
           duration: 1.2,
           ease: 'power2.out'
         });
-
-        // Floating Vignettes Parallax
-        gsap.to('.vignette-float', {
-          x: (i) => xPos * (40 + i * 20),
-          y: (i) => yPos * (40 + i * 20),
-          duration: 2,
-          ease: 'power2.out'
-        });
       };
 
       window.addEventListener('mousemove', handleMouseMove);
-      
-      // Vignettes Floating (Base logic)
-      gsap.utils.toArray<HTMLElement>('.vignette-float').forEach((el) => {
-        gsap.to(el, {
-          y: '+=20',
-          x: '+=20',
-          rotation: 'random(-10, 10)',
-          duration: 'random(4, 6)',
-          repeat: -1,
-          yoyo: true,
-          ease: 'sine.inOut'
-        });
-      });
 
       // How It Works
       gsap.fromTo('.hiw-header', { x: -50, opacity: 0 }, { x: 0, opacity: 1, duration: 1, scrollTrigger: { trigger: '#how-it-works', start: 'top 80%' } });
@@ -486,11 +468,7 @@ export default function LandingPage() {
       </div>
 
       {/* Section 2: How It Works */}
-      <section id="how-it-works" className="py-32 px-4 md:px-8 lg:px-12 max-w-[1440px] mx-auto relative">
-        {/* Animated Vignette */}
-        <svg className="vignette-float absolute bottom-0 left-10 w-48 h-48 text-gray-200 opacity-50 pointer-events-none" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-          <path fill="currentColor" d="M39.9,-65.7C54.1,-60.5,69.6,-53.8,79.5,-41.8C89.4,-29.8,93.7,-12.5,91.3,4.1C88.9,20.7,79.8,36.6,67.6,48.8C55.4,61,40.1,69.5,23.9,75.1C7.7,80.7,-9.4,83.4,-25.2,79.5C-41,75.6,-55.5,65.1,-66.1,51.6C-76.7,38.1,-83.4,21.6,-84.9,4.7C-86.4,-12.2,-82.7,-29.5,-73.2,-43.6C-63.7,-57.7,-48.4,-68.6,-33.4,-73.3C-18.4,-78,-3.7,-76.5,10.2,-73.7C24.1,-70.9,37.3,-66.8,39.9,-65.7Z" transform="translate(100 100)" />
-        </svg>
+      <section id="how-it-works" className="py-32 px-4 md:px-8 lg:px-12 max-w-[1440px] mx-auto relative overflow-hidden">
 
         <div className="hiw-header mb-20 text-center relative z-10">
           <span className="text-xs font-bold tracking-[0.3em] uppercase text-[#7C3AED] mb-4 block">How It Works</span>
@@ -954,26 +932,42 @@ export default function LandingPage() {
       </section>
 
       {/* Section 3: The Agitation (Dark Mode Trigger) */}
-      <section ref={darkSectionRef} className="py-32 px-8 md:px-24 min-h-screen flex flex-col justify-center relative overflow-hidden">
-        {/* Animated Vignette */}
-        <svg className="vignette-float absolute top-1/3 right-10 w-96 h-96 text-[#7C3AED] opacity-10 pointer-events-none" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-          <path fill="currentColor" d="M51.8,-72.5C65.5,-61.5,73.8,-43.3,79.3,-24.1C84.8,-4.9,87.5,15.3,79.9,31.8C72.3,48.3,54.4,61.1,35.6,69.5C16.8,77.9,-2.9,81.9,-21.5,78.2C-40.1,74.5,-57.6,63.1,-69.5,47.4C-81.4,31.7,-87.7,11.7,-84.8,-7.1C-81.9,-25.9,-69.8,-43.5,-54.1,-55.1C-38.4,-66.7,-19.2,-72.3,0.8,-73.4C20.8,-74.5,41.6,-71.1,51.8,-72.5Z" transform="translate(100 100)" />
-        </svg>
+      <section ref={darkSectionRef} className="py-32 px-8 md:px-16 lg:px-24 min-h-screen flex flex-col justify-center relative overflow-hidden">
+        <div className="max-w-7xl w-full mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-12 lg:gap-8">
+          <div className="lg:col-span-7 relative z-10">
+            <span className="agitation-text text-sm font-bold tracking-widest uppercase text-[#7C3AED] mb-4 block">The Hidden Tax</span>
+            <h2 className="agitation-text text-5xl md:text-7xl font-bold tracking-tighter mb-12">You are flying blind.</h2>
+            
+            <div className="space-y-8 text-xl md:text-2xl text-gray-400 leading-relaxed font-light max-w-2xl">
+              <p className="agitation-text">
+                You are working hard. You are putting in the hours. You are trying to say the right things in the right meetings.
+              </p>
+              <p className="agitation-text">
+                But you keep hitting a ceiling. You watch people with half your talent get the promotions, the funding, and the relationships you want. You do not understand your own psychological wiring, which means you cannot control how others perceive you.
+              </p>
+              <p className="agitation-text text-[#F5F0EB] font-medium">
+                Unexamined habits shape your spending, your influence, and your calm under pressure.
+              </p>
+            </div>
+          </div>
 
-        <div className="max-w-4xl mx-auto relative z-10">
-          <span className="agitation-text text-sm font-bold tracking-widest uppercase text-[#7C3AED] mb-4 block">The Hidden Tax</span>
-          <h2 className="agitation-text text-5xl md:text-7xl font-bold tracking-tighter mb-12">You are flying blind.</h2>
-          
-          <div className="space-y-8 text-xl md:text-2xl text-gray-400 leading-relaxed font-light">
-            <p className="agitation-text">
-              You are working hard. You are putting in the hours. You are trying to say the right things in the right meetings.
-            </p>
-            <p className="agitation-text">
-              But you keep hitting a ceiling. You watch people with half your talent get the promotions, the funding, and the relationships you want. You do not understand your own psychological wiring, which means you cannot control how others perceive you.
-            </p>
-            <p className="agitation-text text-[#F5F0EB] font-medium">
-              Unexamined habits shape your spending, your influence, and your calm under pressure.
-            </p>
+          {/* Showcase CrystalizedBall Orb (Dark Theme) */}
+          <div
+            aria-hidden="true"
+            className="lg:col-span-5 flex items-center justify-center pointer-events-none"
+          >
+            <div className="w-[340px] h-[340px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] xl:w-[600px] xl:h-[600px] shrink-0">
+              <CrystalizedBall
+                preset="plasma"
+                theme="dark"
+                color="#7c3aed"
+                size={0.7}
+                crackle={0}
+                fill={0.5}
+                interactive
+                hoverStrength={0.7}
+              />
+            </div>
           </div>
         </div>
       </section>
