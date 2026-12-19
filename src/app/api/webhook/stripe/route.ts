@@ -1,12 +1,35 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
-import { stripe } from "@/lib/stripe/client";
-import { supabaseAdmin } from "@/lib/supabase/admin";
-import { generateClearanceCode } from "@/lib/security/keys";
+import { isStripeConfigured, stripe } from "@/lib/stripe/client";
+import { isSupabaseAdminConfigured, supabaseAdmin } from "@/lib/supabase/admin";
+import {
+  generateAccessToken,
+  generateClearanceCode,
+} from "@/lib/security/keys";
+import { DEFAULT_PAID_TIER, resolvePricingTier } from "@/config/pricing";
+import { sendDossierMagicLinkEmail } from "@/lib/email/resend";
 
 export async function POST(req: Request) {
+  if (!isStripeConfigured() || !process.env.STRIPE_WEBHOOK_SECRET) {
+    return NextResponse.json(
+      { error: "Stripe webhook secret is not configured." },
+      { status: 503 }
+    );
+  }
+
+  if (!isSupabaseAdminConfigured()) {
+    return NextResponse.json(
+      { error: "Database service is not configured." },
+      { status: 503 }
+    );
+  }
+
   const body = await req.text();
-  const signature = (await headers()).get("stripe-signature") as string;
+  const signature = (await headers()).get("stripe-signature");
+
+  if (!signature) {
+    return new Response("Missing stripe-signature header", { status: 400 });
+  }
 
   let event;
 
@@ -14,37 +37,64 @@ export async function POST(req: Request) {
     event = stripe.webhooks.constructEvent(
       body,
       signature,
-      process.env.STRIPE_WEBHOOK_SECRET!
+      process.env.STRIPE_WEBHOOK_SECRET
     );
-  } catch (err: any) {
-    console.error(`Webhook Error: ${err.message}`);
-    return new Response(`Webhook Error: ${err.message}`, { status: 400 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Invalid signature";
+    console.error(`Webhook Error: ${message}`);
+    return new Response(`Webhook Error: ${message}`, { status: 400 });
   }
 
-  // Handle the event
   if (event.type === "checkout.session.completed") {
     const session = event.data.object;
-    const assessmentId = session.client_reference_id;
-    const stripeEmail = session.customer_details?.email;
-    const paymentIntentId = session.payment_intent as string;
+
+    if (session.payment_status !== "paid") {
+      console.warn(
+        `[Webhook] Skipping unpaid session ${session.id} (status=${session.payment_status})`
+      );
+      return NextResponse.json({ received: true, fulfilled: false });
+    }
+
+    const assessmentId =
+      session.client_reference_id || session.metadata?.assessmentId;
+    const stripeEmail =
+      session.customer_details?.email || session.customer_email || null;
+    const paymentIntentId =
+      typeof session.payment_intent === "string"
+        ? session.payment_intent
+        : session.payment_intent?.id || null;
+    const resolvedTier =
+      resolvePricingTier(session.metadata?.tier) ||
+      resolvePricingTier(DEFAULT_PAID_TIER)!;
 
     if (assessmentId) {
-      // 1. Mint a unique Clearance Code
-      const clearanceCode = generateClearanceCode();
+      // Idempotently fetch existing identifiers so retries never rotate live tokens
+      const { data: existing } = await supabaseAdmin
+        .from("assessments")
+        .select("clearance_code, access_token, expires_at, email_sent_at")
+        .eq("id", assessmentId)
+        .maybeSingle();
 
-      // 2. Set the 30-Day Expiry (Ghost Protocol)
-      const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 30);
+      const clearanceCode = existing?.clearance_code || generateClearanceCode();
+      const accessToken = existing?.access_token || generateAccessToken();
+      const expiresAt =
+        existing?.expires_at ||
+        (() => {
+          const d = new Date();
+          d.setDate(d.getDate() + 30);
+          return d.toISOString();
+        })();
 
-      // 3. Update the Assessment Record
       const { error } = await supabaseAdmin
         .from("assessments")
         .update({
           status: "completed",
+          tier: resolvedTier.id,
           stripe_email: stripeEmail,
           stripe_payment_intent_id: paymentIntentId,
           clearance_code: clearanceCode,
-          expires_at: expiresAt.toISOString(),
+          access_token: accessToken,
+          expires_at: expiresAt,
           completed_at: new Date().toISOString(),
         })
         .eq("id", assessmentId);
@@ -54,7 +104,29 @@ export async function POST(req: Request) {
         return new Response("Database Update Failed", { status: 500 });
       }
 
-      console.log(`[CLEARANCE MINTED] ID: ${assessmentId} | CODE: ${clearanceCode}`);
+      if (stripeEmail && !existing?.email_sent_at) {
+        const origin =
+          process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
+          new URL(req.url).origin;
+        const reportUrl = `${origin}/report?token=${encodeURIComponent(accessToken)}`;
+        const mailRes = await sendDossierMagicLinkEmail({
+          to: stripeEmail,
+          reportUrl,
+          clearanceCode,
+          tierName: resolvedTier.name,
+          expiresAt,
+        });
+        if (mailRes.sent) {
+          await supabaseAdmin
+            .from("assessments")
+            .update({ email_sent_at: new Date().toISOString() })
+            .eq("id", assessmentId);
+        }
+      }
+
+      console.log(
+        `[DOSSIER FULFILLED] ID: ${assessmentId} | TIER: ${resolvedTier.id} | REF: ${clearanceCode}`
+      );
     }
   }
 

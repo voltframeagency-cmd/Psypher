@@ -6,6 +6,7 @@ import TextSampleInput from "@/components/assessment/TextSampleInput";
 import { QUICK_SCAN_QUESTIONS } from "@/config/questions";
 import { PsychologyEngine, HybridReport } from "@/lib/psychology/scoring";
 import { cn } from "@/lib/utils";
+import { PRICING_TIERS } from "@/config/pricing";
 import { Loader2, Brain, Fingerprint, Shield } from "lucide-react";
 
 type AssessmentStatus = "questionnaire" | "text-sample" | "calculating" | "preview";
@@ -18,6 +19,9 @@ export default function QuickScanPage() {
   // Step 1: Questionnaire completed
   const handleQuestionnaireComplete = (responses: Record<number, number>) => {
     setQuestionnaireData(responses);
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("psypher_answers", JSON.stringify(responses));
+    }
     setStatus("text-sample"); // Advance to Step 2
   };
 
@@ -71,7 +75,7 @@ export default function QuickScanPage() {
         {/* Analysis steps */}
         <div className="space-y-3 mt-8">
           <AnalysisStep icon={Brain} label="Scoring questionnaire dimensions" delay={0} />
-          <AnalysisStep icon={Fingerprint} label="Analyzing linguistic fingerprint" delay={800} />
+          <AnalysisStep icon={Fingerprint} label="Mapping response framing profile" delay={800} />
           <AnalysisStep icon={Shield} label="Computing congruency index" delay={1600} />
         </div>
       </div>
@@ -169,11 +173,30 @@ export default function QuickScanPage() {
                     Dark Triad markers, Attachment maps, and full Congruency breakdown inside.</>
                   ) : (
                     <>Dark Triad markers, Attachment style, Cognitive mechanics, 
-                    and 4 more clinical-grade frameworks — all from your assessment.</>
+                    and 4 more research-grade frameworks — all from your assessment.</>
                   )}
                 </p>
-                <button className="w-full py-4 bg-accent hover:bg-accent-hover text-white font-black uppercase tracking-widest text-sm transition-all shadow-lg active:scale-95 mb-4">
-                  Decode This Person — $29
+                <button
+                  onClick={async () => {
+                    try {
+                      const res = await fetch("/api/assessment/save", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ answers: questionnaireData, tier: "dossier" }),
+                      });
+                      const data = await res.json();
+                      if (data.id) {
+                        window.location.href = `/checkout?assessmentId=${encodeURIComponent(data.id)}&tier=dossier`;
+                        return;
+                      }
+                    } catch {
+                      // Fall back to /checkout which reads sessionStorage
+                    }
+                    window.location.href = "/checkout?tier=dossier";
+                  }}
+                  className="w-full py-4 bg-accent hover:bg-accent-hover text-white font-black uppercase tracking-widest text-sm transition-all shadow-lg active:scale-95 mb-4"
+                >
+                  Unlock Personal Dossier — {PRICING_TIERS.dossier.priceLabel}
                 </button>
                 <p className="text-[10px] uppercase font-bold text-foreground-light/30">
                   One-time payment · 30-day money-back guarantee · Secure via Stripe

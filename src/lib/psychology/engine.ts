@@ -6,7 +6,7 @@ import { HybridReport } from './scoring';
 /**
  * PSYPHER ANALYTICAL ENGINE: REPORT_SYNTHESIS
  * 
- * Clinical synthesis layer that assembles psychological bricks based on 
+ * Analytical synthesis layer that assembles psychological bricks based on 
  * hybrid scoring (Self-Report + Linguistic).
  */
 
@@ -55,7 +55,7 @@ export class ReportEngine {
     const traitName = highest[0].toLowerCase();
     
     const totalShadow = Object.values(darkTriad).reduce((a, b) => a + b, 0) / 3;
-    const category = totalShadow > 66 ? "High_Clinical_Saliency" : totalShadow > 33 ? "Balanced_Strategic_Risk" : "Minimal_Latency";
+    const category = totalShadow > 66 ? "High_Strategic_Saliency" : totalShadow > 33 ? "Balanced_Strategic_Risk" : "Minimal_Latency";
     const options = (bricks as any).shadow?.["The Uncomfortable Truth"] || [];
     const randomIndex = Math.floor(Math.random() * options.length);
     const template = options[randomIndex];
@@ -143,7 +143,7 @@ export class ReportEngine {
         : "BIAS ALERT: A defensive self-presentation pattern has been detected (high desirability or low disclosure). Results may be altered.")
       : (locale === "es"
         ? "PERFIL CONVALIDADO: El análisis estadístico muestra un perfil íntegro, libre de manipulación extrema o fingimiento positivo."
-        : "VALIDATION PASS: Statistical analysis confirms a highly valid profile, free from extreme manipulation or faking-good biases.");
+        : "VALIDATION PASS: Reference-based statistical analysis confirms a consistent response profile without extreme desirability bias.");
 
     const disclosureText = locale === "es"
       ? `Revelación (${validity.disclosure}%): Mide su nivel de transparencia y voluntad para expresar rasgos extremos.`
@@ -183,8 +183,8 @@ export class ReportEngine {
       connection_blueprint: (bricks as any).attachment[style]?.[0] || "Attachment profile pending deep scan.",
       
       clicinal_edge: locale === "es" 
-        ? "Análisis Operativo: Su hardware psicológico presenta un perfil estratégico único. La integración de alto orden de los marcadores clínicos sugiere una capacidad para un enfoque táctico extremo en entornos de baja confianza."
-        : "Operational Analysis: Your psychological hardware presents a unique strategic profile. High-order integration of clinical markers suggests a capacity for extreme tactical focus in low-trust environments.",
+        ? "Análisis Operativo: Su arquitectura psicológica presenta un perfil estratégico único. La integración de alto orden de los indicadores conductuales sugiere una capacidad para un enfoque táctico extremo en entornos de baja confianza."
+        : "Operational Analysis: Your psychological architecture presents a unique strategic profile. High-order integration of behavioral indicators suggests a capacity for extreme tactical focus in low-trust environments.",
       
       cognitive_wiring: cognitiveWiringText,
       core_drivers: coreDriversText,

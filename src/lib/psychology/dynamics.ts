@@ -2,7 +2,7 @@
  * PSYPHER PSYCHOMETRIC DYNAMICS
  * 
  * Dynamically computes strengths, weaknesses, superpowers, pitfalls, 
- * and vocational styles based on the subject's clinical scores.
+ * and vocational styles based on the subject's psychometric scores.
  * All text strictly adheres to copy blacklist rules (no "and", "but", "or", ";", "y", "pero", "o").
  */
 

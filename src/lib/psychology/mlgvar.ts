@@ -99,7 +99,7 @@ export class LongitudinalNetworkEngine {
 
     variables.forEach(predictorVar => {
       variables.forEach(targetVar => {
-        // Exclude Narcissism predicting Psychopathy directly if not clinically useful
+        // Exclude Narcissism predicting Psychopathy directly if not analytically informative
         let sumX = 0;
         let sumY = 0;
         const pairs: [number, number][] = [];

@@ -12,7 +12,7 @@
     "ESTJ": { "title": "Executive Administrator", "desc": "You excel in logistical execution, enforcing standard operating procedures, and organizing capital and human resources for maximum output." },
     "ISFJ": { "title": "Support Anchor", "desc": "You secure institutional memory and stabilize team dynamics, protecting workflows from disruption through systematic service." },
     "ESFJ": { "title": "Corporate Liaison", "desc": "You manage partner relationships, coordinate cross-team logistics, and ensure high-status interpersonal alignment in corporate networks." },
-    "ISTP": { "title": "Tactical Mechanic", "desc": "You resolve immediate technical emergencies, optimizing mechanical or code bottlenecks with hands-on diagnostic precision." },
+    "ISTP": { "title": "Tactical Mechanic", "desc": "You resolve immediate technical emergencies, optimizing mechanical or code bottlenecks with hands-on analytical precision." },
     "ESTP": { "title": "Crisis Arbitrageur", "desc": "You navigate high-stakes negotiations, arbitrating volatile deals, and converting sudden market fluctuations into tactical wins." },
     "ISFP": { "title": "Creative Synthesizer", "desc": "You translate conceptual values into aesthetic and user experience design, building immersive interfaces and brand identities." },
     "ESFP": { "title": "Engagement Specialist", "desc": "You drive brand presence and consumer relations, translating operational capability into high-energy customer experiences." }
@@ -30,7 +30,7 @@
     "ESTJ": { "title": "Administrador Ejecutivo", "desc": "Destaca en la ejecución logística, la aplicación de procedimientos operativos estándar y la organización de recursos para el máximo rendimiento." },
     "ISFJ": { "title": "Ancla de Soporte", "desc": "Asegura la memoria institucional y estabiliza la dinámica del equipo, protegiendo los flujos de trabajo mediante un servicio sistemático." },
     "ESFJ": { "title": "Enlace Corporativo", "desc": "Gestiona las relaciones con socios, coordina la logística interdepartamental y asegura una alineación interpersonal óptima en redes corporativas." },
-    "ISTP": { "title": "Mecánico Táctico", "desc": "Resuelve emergencias técnicas inmediatas, optimizando cuellos de botella con precisión diagnóstica práctica." },
+    "ISTP": { "title": "Mecánico Táctico", "desc": "Resuelve emergencias técnicas inmediatas, optimizando cuellos de botella con precisión analítica práctica." },
     "ESTP": { "title": "Arbitrajista de Crisis", "desc": "Navega por negociaciones de alto riesgo, arbitrando acuerdos volátiles y convirtiendo las fluctuaciones del mercado en victorias tácticas." },
     "ISFP": { "title": "Sintetizador Creativo", "desc": "Traduce valores conceptuales en diseño estético y de experiencia de usuario, construyendo interfaces inmersivas e identidades de marca." },
     "ESFP": { "title": "Especialista en Compromiso", "desc": "Impulsa la presencia de marca y las relaciones con los clientes, traduciendo la capacidad operativa en experiencias de cliente de alta energía." }

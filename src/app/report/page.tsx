@@ -182,7 +182,7 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(CustomEase, ScrollTrigger);
 }
 
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { PRICING_TIERS, toReportViewMode } from "@/config/pricing";
 
 // Elite Motion Constants (Cubic-Bezier)
 const EASE_STANDARD = "cubic-bezier(0.2, 0.0, 0, 1.0)";
@@ -580,7 +580,7 @@ function CognitiveSpectrum({
         return (
           <div 
             className="relative w-full h-4 flex items-center cursor-help group/spectrum"
-            title={`95% CI: [${Math.max(0, Math.round(value - 1.96 * sem))}%, ${Math.min(100, Math.round(value + 1.96 * sem))}%] | SEM: ±${sem}`}
+            title={`Reference-Based Uncertainty Band: [${Math.max(0, Math.round(value - 1.96 * sem))}% – ${Math.min(100, Math.round(value + 1.96 * sem))}%] | SEM: ±${sem}`}
           >
             {/* Notched track background */}
             <div className="absolute inset-x-0 h-1.5 bg-zinc-950 border border-zinc-900 rounded-full flex justify-between overflow-hidden">
@@ -775,7 +775,7 @@ function activeTraitsKey(trait: string, primary: boolean) {
 /**
  * AnalyticalSection: Immersive vertical section with extreme white space.
  */
-function AnalyticalSection({ num, title, description, children, accentColor = "text-[#6D28D9]", illustration, variant = "clinical", id, fastReveal = false }: { num: number, title: string, description: string, children: React.ReactNode, accentColor?: string, illustration?: string, variant?: "default" | "clinical" | "grid" | "heroic" | "centered" | "flipped", id?: string, fastReveal?: boolean }) {
+function AnalyticalSection({ num, title, description, children, accentColor = "text-[#6D28D9]", illustration, variant = "analytical", id, fastReveal = false }: { num: number, title: string, description: string, children: React.ReactNode, accentColor?: string, illustration?: string, variant?: "default" | "analytical" | "grid" | "heroic" | "centered" | "flipped", id?: string, fastReveal?: boolean }) {
   const sectionRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const imageRef = useRef<HTMLDivElement>(null);
@@ -845,7 +845,7 @@ function AnalyticalSection({ num, title, description, children, accentColor = "t
 }
 
 const MOCK_EXECUTIVE_SUMMARY = `# Executive Summary: The Architect Map
-Your profile reflects a rare alignment between objective logic and long-term vision. Most professionals struggle with the "noise" of social momentum or emotional reactive cycles, but you operate with clinical precision. You do not merely participate in the market; you design the systems that define its boundaries.
+Your profile reflects a rare alignment between objective logic and long-term vision. Most professionals struggle with the "noise" of social momentum or emotional reactive cycles, but you operate with analytical precision. You do not merely participate in the market; you design the systems that define its boundaries.
 # STRATEGIC_BRIEF
 Your navigate high-stakes environments via a "Strategic Edge." You process social data not as emotional cues, but as variables in a logic-based equation. This allows for unmatched clarity in negotiation, but it can create an "Analytical Isolation" effect. You are building a framework in a vacuum.
 
@@ -929,6 +929,8 @@ function ReportContent() {
   const [loading, setLoading] = useState(true);
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [clearanceCode, setClearanceCode] = useState<string | null>(null);
+  const [assessmentId, setAssessmentId] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [tier, setTier] = useState<"basic" | "deep" | "compatibility">("deep");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -1025,56 +1027,80 @@ function ReportContent() {
   };
 
   useEffect(() => {
-    const isDevMode = process.env.NODE_ENV === "development" || searchParams.get("dev") === "true";
+    const isDevMode = process.env.NODE_ENV === "development";
     setShowDevTools(isDevMode);
-  }, [searchParams]);
+  }, []);
 
   useEffect(() => {
-    const isDevMode = process.env.NODE_ENV === "development" || searchParams.get("dev") === "true";
+    const isDevMode = process.env.NODE_ENV === "development";
     const fetchReport = async () => {
-      const assessmentId = searchParams.get("id");
+      const tokenParam = searchParams.get("token");
+      const sessionIdParam = searchParams.get("session_id");
+      const idParam = searchParams.get("id");
       const isDemo = searchParams.get("demo") === "true";
-      const tierParam = searchParams.get("tier") as any;
-      if (tierParam && ["basic", "deep", "compatibility"].includes(tierParam)) setTier(tierParam);
-      
+      const tierParam = searchParams.get("tier");
+      if (tierParam) setTier(toReportViewMode(tierParam));
+
       const locale = searchParams.get("lang") || searchParams.get("locale") || "en";
-      
+
       try {
-        if (assessmentId) {
-          const { data: assessment, error } = await supabaseAdmin
-            .from("assessments")
-            .select(`
-              *,
-              reports (*)
-            `)
-            .eq("id", assessmentId)
-            .single();
+        if (tokenParam || sessionIdParam) {
+          const query = tokenParam
+            ? `token=${encodeURIComponent(tokenParam)}`
+            : `session_id=${encodeURIComponent(sessionIdParam!)}`;
+          const res = await fetch(`/api/report?${query}`);
+          const data = await res.json();
 
-          if (assessment && !error) {
-            setIsUnlocked(assessment.status === "completed" || isDevMode);
-            setClearanceCode(assessment.clearance_code);
-            setExpiresAt(assessment.expires_at);
-            
-            let finalScores = assessment.reports?.[0]?.scores || assessment.raw_answers;
-            if (finalScores) {
-              // Fallback: If it's a flat raw answers object, convert it to a full HybridReport
-              if (finalScores && !finalScores.selfReport && typeof finalScores === "object") {
-                const textSample = assessment.reports?.[0]?.text_sample || "";
-                finalScores = PsychologyEngine.generateHybridReport(finalScores, textSample, locale);
-              }
-              
-              const summaryText = assessment.reports?.[0]?.content_text || ReportEngine.generateDeterministicExecutiveSummary(finalScores, locale);
-              setReport(summaryText);
-
-              const hybridData = await ReportEngine.assembleHybridReport(finalScores, locale);
-              setHybridDossier(hybridData);
-
-              setScores(PsychologyEngine.normalizeReport(finalScores));
-            }
-            
+          if (!res.ok || !data.authorized) {
+            setAuthError(
+              data.error ||
+                "Unauthorized access. Please open your private magic link or sign in at /unlock."
+            );
+            setIsUnlocked(false);
             setLoading(false);
             return;
           }
+
+          setAuthError(null);
+          setIsUnlocked(true);
+          setAssessmentId(data.assessmentId || null);
+          setClearanceCode(data.clearanceCode || null);
+          setExpiresAt(data.expiresAt || null);
+          if (data.tier) setTier(toReportViewMode(data.tier));
+
+          let finalScores = data.storedScores || data.rawAnswers;
+          if (finalScores) {
+            if (finalScores && !finalScores.selfReport && typeof finalScores === "object") {
+              finalScores = PsychologyEngine.generateHybridReport(
+                finalScores,
+                data.textSample || "",
+                locale
+              );
+            }
+
+            const summaryText =
+              data.reportContent ||
+              ReportEngine.generateDeterministicExecutiveSummary(finalScores, locale);
+            setReport(summaryText);
+
+            const hybridData = await ReportEngine.assembleHybridReport(finalScores, locale);
+            setHybridDossier(hybridData);
+
+            setScores(PsychologyEngine.normalizeReport(finalScores));
+          }
+
+          setLoading(false);
+          return;
+        }
+
+        // Refuse direct ?id= access without a high-entropy bearer token
+        if (idParam && !isDevMode && !isDemo) {
+          setAuthError(
+            "Direct ID access is disabled for security. Use your private magic-link token or restore access at /restore."
+          );
+          setIsUnlocked(false);
+          setLoading(false);
+          return;
         }
 
         if (isDemo) {
@@ -1292,6 +1318,39 @@ function ReportContent() {
       }
     }, 80);
   };
+
+  if (authError && !scores) {
+    return (
+      <main className="min-h-screen bg-[#07070A] text-white flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-[#0D0D14] border border-white/10 rounded-3xl p-10 text-center space-y-6 shadow-2xl">
+          <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-purple-300">
+            Access Authorization Required
+          </p>
+          <h1
+            className="text-3xl font-normal tracking-tight text-white"
+            style={{ fontFamily: "var(--font-eb-garamond), Georgia, serif" }}
+          >
+            Private Dossier Protected
+          </h1>
+          <p className="text-sm text-zinc-400 leading-relaxed">{authError}</p>
+          <div className="flex flex-col gap-3 pt-2">
+            <button
+              onClick={() => router.push("/unlock")}
+              className="w-full py-3.5 rounded-full bg-[#6D28D9] hover:bg-[#5B21B6] text-white font-mono text-xs uppercase tracking-widest font-bold transition-colors"
+            >
+              Open Access Portal
+            </button>
+            <button
+              onClick={() => router.push("/restore")}
+              className="w-full py-3.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 font-mono text-xs uppercase tracking-widest transition-colors"
+            >
+              Request Magic-Link Restoration
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <>
@@ -1559,10 +1618,10 @@ function ReportContent() {
 
                     {tier === "basic" && (
                       <div className="p-10 rounded-[2.5rem] bg-zinc-950 border border-zinc-900 text-center space-y-6 relative overflow-hidden">
-                        <span className="text-[9px] font-mono text-purple-500 tracking-[0.4em] uppercase font-bold">Tier clearance gate</span>
-                        <h3 className="text-4xl font-light tracking-tighter text-white">Decryption Required</h3>
-                        <p className="text-sm text-zinc-400 max-w-md mx-auto">Access the remaining 6 analytical segments (Shadow Profile, Relational Resonance, Cognitive Wiring) to complete the profile.</p>
-                        <button onClick={() => { setIsUnlocked(true); setTier("deep"); }} className="bg-purple-600 text-white px-12 py-4 rounded-full font-mono text-xs uppercase tracking-widest hover:bg-purple-700 transition-colors shadow-lg shadow-purple-900/30">Purchase Deep scan — $29</button>
+                        <span className="text-[9px] font-mono text-purple-500 tracking-[0.4em] uppercase font-bold">Tier upgrade gate</span>
+                        <h3 className="text-4xl font-light tracking-tighter text-white">Unlock Full Dossier</h3>
+                        <p className="text-sm text-zinc-400 max-w-md mx-auto">Access the remaining 6 analytical segments (Shadow Profile, Relational Matrix, Cognitive Wiring, Response Framing, and Playbook).</p>
+                        <button onClick={() => router.push(assessmentId ? `/checkout?assessmentId=${encodeURIComponent(assessmentId)}&tier=dossier` : "/checkout?tier=dossier")} className="bg-purple-600 text-white px-12 py-4 rounded-full font-mono text-xs uppercase tracking-widest hover:bg-purple-700 transition-colors shadow-lg shadow-purple-900/30">Unlock Personal Dossier — {PRICING_TIERS.dossier.priceLabel}</button>
                       </div>
                     )}
                   </section>
@@ -1781,7 +1840,10 @@ function ReportContent() {
                   {(!isUnlocked || tier === "basic") ? (
                     <>
                       <div id="lock-gate" className="scroll-mt-28 w-full">
-                        <LockedStateGate onUnlock={() => { setIsUnlocked(true); setTier("deep"); }} />
+                        <LockedStateGate
+                          priceLabel={PRICING_TIERS.dossier.priceLabel}
+                          onUnlock={() => router.push(assessmentId ? `/checkout?assessmentId=${encodeURIComponent(assessmentId)}&tier=dossier` : "/checkout?tier=dossier")}
+                        />
                       </div>
 
                       <div className="blur-[40px] opacity-10 pointer-events-none select-none max-h-[450px] overflow-hidden space-y-24 border border-zinc-900/30 p-8 rounded-[2.5rem] bg-zinc-950/10">
@@ -1980,7 +2042,15 @@ function ReportContent() {
                                 {scores && (
                                   <ShareableSnippet 
                                     clearanceCode={clearanceCode || "SYN-88"}
-                                    summary={report?.split('\n')[0] || "Psychological profile synthesized. Analysis suggests high cognitive resilience."}
+                                    patternName={`${userRole.title} (${scores.selfReport.cognitiveWiring || "INTJ"})`}
+                                    signatureSentence={report?.split('\n').find((l: string) => l.trim().length > 20 && !l.trim().startsWith('#')) || "Psychometric architecture mapped across seven integrated frameworks."}
+                                    paradox="Balances analytical composure with high-stakes relational sensitivity under pressure."
+                                    strengths={[
+                                      `Analytical Thinking (${scores.linguistic?.analyticalThinking ?? 50}%)`,
+                                      `Strategic Focus (${scores.selfReport.darkTriad.Machiavellianism ?? 50}%)`,
+                                      `Status Awareness (${scores.linguistic?.powerLanguage ?? 50}%)`
+                                    ]}
+                                    summary={report?.split('\n')[0] || "Psychological profile synthesized."}
                                     traits={[
                                       { label: "Machiavellianism", value: scores.selfReport.darkTriad.Machiavellianism || 50 },
                                       { label: "Strategic_Action", value: scores.linguistic?.analyticalThinking || 50 },
@@ -2007,7 +2077,10 @@ function ReportContent() {
                   {(!isUnlocked || tier === "basic") ? (
                     <>
                       <div id="lock-gate" className="scroll-mt-28 w-full">
-                        <LockedStateGate onUnlock={() => { setIsUnlocked(true); setTier("deep"); }} />
+                        <LockedStateGate
+                          priceLabel={PRICING_TIERS.dossier.priceLabel}
+                          onUnlock={() => router.push(assessmentId ? `/checkout?assessmentId=${encodeURIComponent(assessmentId)}&tier=dossier` : "/checkout?tier=dossier")}
+                        />
                       </div>
 
                       <div className="blur-[40px] opacity-10 pointer-events-none select-none max-h-[450px] overflow-hidden space-y-24 border border-zinc-900/30 p-8 rounded-[2.5rem] bg-zinc-950/10">
@@ -2160,8 +2233,8 @@ function ReportContent() {
                           <div className="space-y-12">
                             <div className="border-b border-zinc-900 pb-8 flex justify-between items-end">
                               <div className="space-y-4">
-                                <span className="text-[8px] font-mono text-purple-400 tracking-[0.4em] uppercase font-black">DIMENSION_06 // LINGUISTIC_BIOMARKERS</span>
-                                <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">Linguistic Markers</h1>
+                                <span className="text-[8px] font-mono text-purple-400 tracking-[0.4em] uppercase font-black">DIMENSION_06 // RESPONSE_FRAMING_INDICATORS</span>
+                                <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">Response Framing Indicators</h1>
                               </div>
                             </div>
 
@@ -2176,7 +2249,7 @@ function ReportContent() {
                                     color="text-purple-500"
                                     variant="card"
                                     icon={getIcon("language", "default")}
-                                    description="Identified linguistic variance within clinical sample."
+                                    description="Identified response-framing variance within reference sample."
                                   />
                                 ))
                               }
@@ -2218,7 +2291,7 @@ function ReportContent() {
                   <span>Ref: PS-SYN-8821</span>
                 </div>
                 <p className="text-[8px] font-mono leading-relaxed uppercase tracking-[0.2em] max-w-xs">
-                  For clinical evaluation only. Internal synthesis of subject-level data.
+                  For personal psychometric profile interpretation only — not a medical or psychiatric evaluation.
                 </p>
               </div>
               <div className="w-full md:w-auto flex justify-center md:justify-end opacity-60">

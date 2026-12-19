@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Image from "next/image";
 import { ShieldAlert, Activity, Radio } from "lucide-react";
 import BklitGauge from "@/components/report/BklitGauge";
 import ConfidenceBand from "@/components/report/ConfidenceBand";
@@ -119,9 +120,11 @@ export default function ResonanceVector({ style, security, color = "#60A5FA", th
               <div className={`relative w-48 h-48 md:w-56 md:h-56 rounded-[2rem] flex items-center justify-center transition-colors overflow-hidden border ${
                 isLight ? "bg-blue-50/20 border-zinc-200/80" : "bg-white/[0.01] border-zinc-900"
               }`}>
-                <img 
-                  src={`/assets/report/Attachment style SVG/${style}.svg`} 
-                  alt={meta.label} 
+                <Image
+                  src={`/assets/report/Attachment style SVG/${style}.svg`}
+                  alt={meta.label}
+                  width={192}
+                  height={192}
                   className={`relative z-10 w-40 h-40 md:w-48 md:h-48 object-contain transition-all duration-700 hover:scale-105 ${
                     isLight ? "drop-shadow-sm" : "filter brightness-110"
                   }`}

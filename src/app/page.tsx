@@ -1510,7 +1510,7 @@ export default function LandingPage() {
                     Strategic Machiavellianism markers are effectively utilized for project optimization while maintaining baseline professional trust and organizational velocity...
                   </p>
                   <p className="text-[11px] leading-relaxed text-gray-600 opacity-20 blur-[4px] select-none">
-                    Core personality architecture remains stable under stress, however secondary DSM-5 cluster traits may emerge in isolation...
+                    Core personality architecture remains stable under pressure, however secondary behavioral friction patterns may emerge in isolation...
                   </p>
                 </div>
               </div>
@@ -1542,6 +1542,38 @@ export default function LandingPage() {
       {/* Section 5: Social Proof (Light Mode Trigger) */}
       <section ref={lightSectionRef} className="py-32 px-8 md:px-24 bg-[#FAFAF8] text-[#111111]">
         <div className="max-w-7xl mx-auto">
+          {/* Prestige Editorial Moment: Before Assessment (Authority, Curiosity, Trust) */}
+          <div className="grid md:grid-cols-12 gap-12 items-center mb-24 p-8 md:p-12 rounded-3xl bg-[#0A0A0A] text-white border border-white/10 shadow-2xl">
+            <div className="md:col-span-5 relative aspect-[4/3] rounded-2xl overflow-hidden border border-white/10">
+              <Image
+                src="/assets/prestige/moment-authority-monolith.jpg"
+                alt="Smoked obsidian glass prism representing psychometric analytical clarity"
+                fill
+                sizes="(max-width: 768px) 100vw, 420px"
+                className="object-cover"
+              />
+            </div>
+            <div className="md:col-span-7 space-y-5">
+              <span className="text-[10px] font-mono tracking-[0.4em] uppercase text-purple-300 font-bold block">
+                Psychometric Intelligence Platform
+              </span>
+              <h3
+                className="text-3xl md:text-5xl font-normal tracking-tight leading-tight text-white"
+                style={{ fontFamily: "var(--font-eb-garamond), Georgia, serif" }}
+              >
+                Your Personal Intelligence Dossier — built on behavioral evidence, not vague labels.
+              </h3>
+              <p className="text-sm text-zinc-400 leading-relaxed max-w-xl">
+                Seven established psychometric frameworks paired with Reference-Based Uncertainty Bands, Response Framing Congruency, and simulated Pressure Response Contrast.
+              </p>
+              <Link
+                href="/assessment?tier=dossier"
+                className="inline-flex items-center gap-3 px-8 py-4 rounded-full bg-[#6D28D9] hover:bg-[#5B21B6] text-white font-mono text-xs font-bold uppercase tracking-[0.2em] transition-colors"
+              >
+                Begin Assessment
+              </Link>
+            </div>
+          </div>
           <div className="text-center mb-20">
             <span className="text-sm font-bold tracking-widest uppercase text-[#7C3AED] mb-4 block reveal-text">What They Discovered</span>
             <h2 className="text-4xl md:text-6xl font-bold tracking-tighter reveal-text">Real people. Real reports. Real change.</h2>

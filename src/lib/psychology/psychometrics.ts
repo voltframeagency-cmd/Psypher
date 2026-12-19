@@ -10,7 +10,7 @@
  * IMPORTANT: SEM values are derived from published instrument reliability coefficients
  * and normative variability data from external reference samples. They estimate
  * measurement uncertainty under reference conditions, NOT validated Psypher internal
- * clinical norms. These are Reference-Based Uncertainty Bands, not confidence intervals
+ * norms. These are Reference-Based Uncertainty Bands, not confidence intervals
  * from internally validated datasets.
  * 
  * Sources:
@@ -87,7 +87,7 @@ export function calculateSEM(alpha: number, sd: number = 15): number {
  * Calculate confidence interval around a score
  * @param score - Point estimate (0–100)
  * @param sem - Standard Error of Measurement
- * @param z - Z-score for desired confidence level (default: 1.96 for 95% CI)
+ * @param z - Z-score for desired band width (default: 1.96 for standard reference band)
  * @returns [lowerBound, upperBound] clamped to [0, 100]
  */
 export function confidenceInterval(

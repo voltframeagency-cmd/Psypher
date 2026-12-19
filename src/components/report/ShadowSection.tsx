@@ -3,6 +3,7 @@
 import { useRef, useEffect } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Image from "next/image";
 import { ShieldAlert, EyeOff, Activity, Fingerprint } from "lucide-react";
 import NarrativeBlock from "@/components/ui/NarrativeBlock";
 import SpotlightCard from "@/components/ui/SpotlightCard";
@@ -38,10 +39,10 @@ const TRAIT_MAPPING = {
 } as const;
 
 const TRAIT_DESCRIPTIONS = {
-  Psychopathy: "Lowered emotional reactivity and clinical detachment in high-stakes environments.",
+  Psychopathy: "Lowered emotional reactivity and analytical detachment in high-stakes environments.",
   Machiavellianism: "Propensity for strategic long-term social management and indirect influence.",
   Narcissism: "Strategic self-positioning and baseline requirement for status maintenance.",
-  PSYCHOPATHY: "Lowered emotional reactivity and clinical detachment in high-stakes environments.",
+  PSYCHOPATHY: "Lowered emotional reactivity and analytical detachment in high-stakes environments.",
   MACHIAVELLIANISM: "Propensity for strategic long-term social management and indirect influence.",
   NARCISSISM: "Strategic self-positioning and baseline requirement for status maintenance.",
 } as const;
@@ -107,9 +108,11 @@ export default function ShadowSection({ scores, partnerScores, narrative, theme 
             >
               <div className="w-full flex flex-col items-center">
                 <div className="w-full flex justify-between items-center mb-6">
-                  <img 
-                    src={`/assets/report/THE Dark triad SVG/${trait}.svg`} 
-                    alt="" 
+                  <Image
+                    src={`/assets/report/THE Dark triad SVG/${trait}.svg`}
+                    alt=""
+                    width={32}
+                    height={32}
                     className={`w-8 h-8 object-contain transition-all duration-700 ${
                       theme === "light" 
                         ? "brightness-0 opacity-40 group-hover:opacity-90" 
@@ -181,7 +184,7 @@ export default function ShadowSection({ scores, partnerScores, narrative, theme 
           <h3 className={`text-3xl font-thin tracking-tighter ${
             theme === "light" ? "text-zinc-950" : "text-white"
           }`}>
-            {partnerScores ? "Divergence Analysis: Conflict Matrix" : "Synthesized Clinical Risk Assessment"}
+            {partnerScores ? "Divergence Analysis: Conflict Matrix" : "Synthesized Behavioral Risk Profile"}
           </h3>
         </div>
         
@@ -199,7 +202,7 @@ The primary friction point in this partnership lies in the **Gap_Variable**. You
 ## Competitive Advantage: Strategic Detachment
 With a weighted Shadow Score of ${selfAvg}%, you possess a rare immunity to "Social Friction." Most subjects are slowed down by the need for universal consensus—you are not.
 
-**Strategic Insight:** You are best deployed in "Turnaround" scenarios or high-stakes negotiations where analytical logic must override traditional social norms. Your clinical detachment is not a character flaw; it is a proprietary asset that provides strong analytical resilience.
+**Strategic Insight:** You are best deployed in "Turnaround" scenarios or high-stakes negotiations where analytical logic must override traditional social norms. Your analytical detachment is not a character flaw; it is a strategic asset that provides strong analytical resilience.
 
 **Critical Vulnerability:** Without a curated "Social Adaptation," your strategic directness will inevitably be perceived as aggression, triggering retaliatory social friction. You must master the **Social Intelligence Layer** to protect your long-term influence.
 `}

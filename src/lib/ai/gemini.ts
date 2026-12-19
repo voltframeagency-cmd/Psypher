@@ -35,7 +35,7 @@ Social Influence: ${scores.frameworks.socialInfluence}
 REPORT STRUCTURE:
 1. THE UNCOMFORTABLE TRUTH: State their core contradiction (e.g., "High conscientiousness masking deep insecurity").
 2. STRATEGIC FRAMEWORK: Explain their behavior in conflict and status situations based on their BFI + Attachment scores.
-3. SUB-INDICES STRATEGY: Why their clinical sub-indices (Dark Triad) are their greatest strategic advantage. De-stigmatize it.
+3. SUB-INDICES STRATEGY: Why their behavioral sub-indices (Dark Triad) are their greatest strategic advantage. De-stigmatize it.
 4. RELATIONAL DYNAMICS: Why their past relationships followed a specific pattern. State what they must fix.
 5. THE PSYPHER FRAMEWORK: Give 3 specific, uncomfortable actions to take this week. (No fluff).
 

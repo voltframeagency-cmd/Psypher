@@ -281,7 +281,7 @@ export default function BklitGauge({
   const semUpperNotch = sem !== undefined ? Math.round((maxSem / 100) * totalNotches) : 0;
 
   const tooltipText = sem !== undefined
-    ? `95% CI: [${Math.max(0, Math.round(value - 1.96 * sem))}${suffix}, ${Math.min(100, Math.round(value + 1.96 * sem))}${suffix}]`
+    ? `Reference-Based Uncertainty Band: [${Math.max(0, Math.round(value - 1.96 * sem))}${suffix} – ${Math.min(100, Math.round(value + 1.96 * sem))}${suffix}]`
     : undefined;
 
   return (

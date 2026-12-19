@@ -9,8 +9,8 @@ const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrai
 const ebGaramond = EB_Garamond({ subsets: ["latin"], variable: "--font-eb-garamond" });
 
 export const metadata: Metadata = {
-  title: "PSYPHER | The Intelligence Layer for Human Communication",
-  description: "Transform fragmented communication into actionable psychological intelligence. Advanced human intelligence parsing for executive decision-making.",
+  title: "PSYPHER | Psychometric Intelligence Platform",
+  description: "Receive your Personal Intelligence Dossier — seven integrated psychometric frameworks, response-framing congruency, and reference-based uncertainty bands.",
 };
 
 export default function RootLayout({

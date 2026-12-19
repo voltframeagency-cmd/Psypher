@@ -4,7 +4,12 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 
 interface ArchitectureRadarProps {
-  data: Record<string, number>; // BFI traits
+  /** Legacy BFI trait map */
+  data?: Record<string, number>;
+  /** Prestige Refactor alias for baseline self-report traits */
+  baseline?: Record<string, number>;
+  /** Prestige Refactor alias for simulated pressure traits */
+  pressure?: Record<string, number>;
   color?: string;
   hoveredTrait?: string | null;
   onHoverTrait?: (trait: string | null) => void;
@@ -18,6 +23,8 @@ interface ArchitectureRadarProps {
 
 export default function ArchitectureRadar({ 
   data, 
+  baseline,
+  pressure,
   color = "#6D28D9",
   hoveredTrait = null,
   onHoverTrait,
@@ -28,6 +35,8 @@ export default function ArchitectureRadar({
   showPressureContrast = false,
   theme = "dark",
 }: ArchitectureRadarProps) {
+  const effectiveData = baseline || data || {};
+  const effectivePressureData = pressure || pressureData;
   const svgRef = useRef<SVGSVGElement>(null);
   const polygonRef = useRef<SVGPolygonElement>(null);
 
@@ -117,7 +126,14 @@ export default function ArchitectureRadar({
              style={{ backgroundImage: `radial-gradient(circle at 2px 2px, ${gridStroke} 1px, transparent 0)`, backgroundSize: "20px 20px" }} />
       )}
       
-      <svg ref={svgRef} viewBox="0 0 400 400" className="w-full h-full relative z-10 drop-shadow-2xl">
+      <svg
+        ref={svgRef}
+        viewBox="0 0 400 400"
+        className="w-full h-full relative z-10 drop-shadow-2xl"
+        role="img"
+        aria-label="Personality Architecture Radar with optional Pressure Response Contrast overlay representing simulated situational pressure estimates based on published BFI-2-S trait-stress sensitivity norms."
+      >
+        <title>Personality Architecture Radar — Baseline vs. Pressure Response Contrast (simulated situational pressure estimates)</title>
         <defs>
           <radialGradient id="radar-gradient-report" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor={color} stopOpacity={0.25} />
@@ -179,7 +195,7 @@ export default function ArchitectureRadar({
           <>
             {/* Outer envelope */}
             <polygon
-              points={calculateSemPoints(data, semData, 160, "outer")}
+              points={calculateSemPoints(effectiveData, semData, 160, "outer")}
               fill="none"
               stroke={color}
               strokeWidth="0.8"
@@ -189,7 +205,7 @@ export default function ArchitectureRadar({
             />
             {/* Inner envelope */}
             <polygon
-              points={calculateSemPoints(data, semData, 160, "inner")}
+              points={calculateSemPoints(effectiveData, semData, 160, "inner")}
               fill="none"
               stroke={color}
               strokeWidth="0.8"
@@ -201,25 +217,28 @@ export default function ArchitectureRadar({
         )}
 
         {/* Pressure Response Contrast curve */}
-        {showPressureContrast && pressureData && (
+        {showPressureContrast && effectivePressureData && (
           <polygon
-            points={calculatePoints(pressureData, 160)}
-            fill="rgba(239, 68, 68, 0.03)"
-            stroke="#ef4444"
-            strokeWidth="1.8"
-            strokeDasharray="3 3"
-            opacity="0.75"
-            className="transition-all duration-1000 ease-in-out"
-          />
+            points={calculatePoints(effectivePressureData, 160)}
+            fill="rgba(139, 92, 246, 0.08)"
+            stroke="#8B5CF6"
+            strokeWidth="2"
+            strokeDasharray="4 3"
+            opacity="0.9"
+            className="transition-all duration-1000 ease-in-out animate-pulse"
+          >
+            <title>Pressure Response Contrast — simulated situational pressure estimates based on published trait-stress sensitivity norms (BFI-2-S)</title>
+          </polygon>
         )}
 
-        {/* Data Shape */}
+        {/* Data Shape (Baseline Self-Report) */}
         <polygon
           ref={polygonRef}
-          points={calculatePoints(data, 160)}
+          points={calculatePoints(effectiveData, 160)}
           fill="url(#radar-gradient-report)"
           stroke={color}
-          strokeWidth="2"
+          strokeOpacity="0.65"
+          strokeWidth="1.8"
           className="transition-all duration-1000 ease-in-out"
         />
 
@@ -227,13 +246,13 @@ export default function ArchitectureRadar({
         {traits.map((trait, i) => {
           const angle = (i / traits.length) * 2 * Math.PI - Math.PI / 2;
           const scoreKey = traitKeyMapping[trait] || trait;
-          const score = data[scoreKey] || 50;
+          const score = effectiveData[scoreKey] || 50;
           const r = (score / 100) * 160;
           const x = 200 + r * Math.cos(angle);
           const y = 200 + r * Math.sin(angle);
           const isHighlighted = hoveredTrait === scoreKey;
 
-          const stressScore = pressureData?.[scoreKey];
+          const stressScore = effectivePressureData?.[scoreKey];
           const showPressureIndicator = showPressureContrast && stressScore !== undefined;
           const stressR = showPressureIndicator ? (stressScore / 100) * 160 : 0;
           const stressX = 200 + stressR * Math.cos(angle);
@@ -272,7 +291,7 @@ export default function ArchitectureRadar({
                   cx={stressX}
                   cy={stressY}
                   r={isHighlighted ? "6" : "3.5"}
-                  fill="#ef4444"
+                  fill="#8B5CF6"
                   stroke="white"
                   strokeWidth="1.5"
                   className="transition-all duration-1000 ease-in-out"
@@ -342,7 +361,7 @@ export default function ArchitectureRadar({
         <div className="absolute bottom-5 left-5 flex flex-col gap-1">
           <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-[0.2em]">Architecture_Density</span>
           <span className={`text-xl font-bold tracking-tighter ${theme === "light" ? "text-zinc-900" : "text-white"}`}>
-            {Math.round(traits.reduce((sum, trait) => sum + (data[traitKeyMapping[trait] || trait] || 50), 0) / traits.length)}%
+            {Math.round(traits.reduce((sum, trait) => sum + (effectiveData[traitKeyMapping[trait] || trait] || 50), 0) / traits.length)}%
           </span>
         </div>
       )}

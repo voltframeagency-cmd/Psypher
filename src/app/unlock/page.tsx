@@ -2,42 +2,32 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ShieldCheck, Command, Loader2, ArrowRight, Lock } from "lucide-react";
-import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { ShieldCheck, Loader2, ArrowRight, Lock } from "lucide-react";
 
 /**
- * PSYPHER UNLOCK: TERMINAL ACCESS PORTAL
- * Dual-Mode entry for Clearance Codes and Stripe IDs.
- * Stockholm Minimalist (Clinical/High-Status Logic).
+ * PSYPHER UNLOCK: SECURE REPORT ACCESS PORTAL
+ * Accepts high-entropy magic-link access tokens or Stripe receipt IDs (pi_... / cs_...).
+ * Human-readable clearance codes (e.g. VRTX-88) are display identifiers only.
  */
 function UnlockPortalContent() {
-  const [inputCode, setInputCode] = useState("");
+  const searchParams = useSearchParams();
+  const [inputCode, setInputCode] = useState(() => searchParams.get("token") || "");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
-  const [vRef, setVRef] = useState<string | null>(null);
   const router = useRouter();
-  const searchParams = useSearchParams();
 
-  // 1. Auto-fill from localStorage on load
   useEffect(() => {
-    setVRef(`${Math.floor(1000 + Math.random() * 9000)}-ALPHA`);
-    
-    const savedCode = localStorage.getItem("psypher_clearance_code");
-    if (savedCode && !inputCode) {
-      setInputCode(savedCode);
-    }
-
-    // Handle session_id from checkout redirect (if redirect logic set it)
     const sessionId = searchParams.get("session_id");
-    if (sessionId) {
-      // In production, we'd fetch the session details to get the intent ID
-      // For now, we'll wait for the user to enter their receipt ID or code.
+    if (sessionId && sessionId.startsWith("cs_")) {
+      router.replace(`/checkout?session_id=${encodeURIComponent(sessionId)}`);
     }
-  }, [searchParams]);
+  }, [searchParams, router]);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputCode) return;
+    const key = inputCode.trim();
+    if (!key) return;
 
     setStatus("loading");
     setMessage("");
@@ -46,57 +36,62 @@ function UnlockPortalContent() {
       const res = await fetch("/api/unlock", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: inputCode }),
+        body: JSON.stringify({ key }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
         setStatus("error");
-        setMessage(data.error || "Clearance Denied.");
+        setMessage(data.error || "Access denied.");
         return;
       }
 
-      // Success Logic
       setStatus("success");
-      // Persist the code for "Invisible Discovery"
       if (data.clearanceCode) {
         localStorage.setItem("psypher_clearance_code", data.clearanceCode);
       }
 
       setTimeout(() => {
         router.push(data.url);
-      }, 1500);
-
-    } catch (err) {
+      }, 900);
+    } catch {
       setStatus("error");
-      setMessage("System Failure. Try again.");
+      setMessage("System failure. Please try again.");
     }
   };
 
   return (
     <main className="min-h-screen bg-[#FDFDFD] text-[#0A0A0A] flex flex-col items-center justify-center p-6 relative">
-      {/* Precision Background Grid */}
-      <div className="fixed inset-0 pointer-events-none opacity-[0.03]" 
-           style={{ backgroundImage: "linear-gradient(rgba(0,0,0,1) 0.5px, transparent 0.5px), linear-gradient(90deg, rgba(0,0,0,1) 0.5px, transparent 0.5px)", backgroundSize: "40px 40px" }} />
-      
-      <div className="w-full max-w-sm space-y-12 relative z-10">
+      <div
+        className="fixed inset-0 pointer-events-none opacity-[0.03]"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(0,0,0,1) 0.5px, transparent 0.5px), linear-gradient(90deg, rgba(0,0,0,1) 0.5px, transparent 0.5px)",
+          backgroundSize: "40px 40px",
+        }}
+      />
+
+      <div className="w-full max-w-md space-y-10 relative z-10">
         <div className="space-y-4 text-center">
-          <div className="w-16 h-16 bg-black/5 rounded-2xl flex items-center justify-center mx-auto mb-8 border border-black/5">
+          <div className="w-16 h-16 bg-black/5 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-black/5">
             <Lock className="w-6 h-6 text-[#6D28D9]" />
           </div>
-          
-          <h1 className="text-[10px] tracking-[0.6em] font-black uppercase text-[#6D28D9] mb-4">
-            Intelligence_Vault
+
+          <h1 className="text-[10px] tracking-[0.55em] font-black uppercase text-[#6D28D9]">
+            Dossier_Access_Portal
           </h1>
-          
-          <p className="text-3xl font-black tracking-tight text-balance leading-none mb-2">
-            Enter Clearance Key
+
+          <p className="text-3xl font-black tracking-tight text-balance leading-none">
+            Open Your Dossier
           </p>
-          
-          <p className="text-[10px] text-black/40 font-mono tracking-tight leading-relaxed max-w-[280px] mx-auto uppercase py-2 border-y border-black/5">
-            MODE: [ CLEARANCE CODE ] || [ STRIPE RECEIPT ] <br />
-            STATUS: SECURE ENCRYPTED ACCESS
+
+          <p className="text-[11px] text-black/50 font-mono tracking-tight leading-relaxed max-w-xs mx-auto py-3 border-y border-black/5">
+            Enter your private access token from your email or your Stripe receipt ID (pi_...).
+            <br />
+            <span className="text-black/35">
+              Short reference codes (e.g. VRTX-88) are display identifiers only.
+            </span>
           </p>
         </div>
 
@@ -105,17 +100,19 @@ function UnlockPortalContent() {
             <input
               type="text"
               value={inputCode}
-              onChange={(e) => setInputCode(e.target.value.toUpperCase())}
-              placeholder="VRTX-88 OR pi_..."
+              onChange={(e) => setInputCode(e.target.value)}
+              placeholder="Access token or Stripe receipt ID (pi_...)"
+              autoComplete="off"
+              spellCheck={false}
               required
-              className="w-full h-16 bg-black/[0.02] border-b-2 border-black/10 px-6 font-mono text-sm placeholder:text-black/10 focus:outline-none focus:border-[#6D28D9] transition-all group-hover:bg-black/[0.04] text-center tracking-[0.2em]"
+              className="w-full h-16 bg-black/[0.02] border-b-2 border-black/10 px-5 pr-12 font-mono text-xs placeholder:text-black/30 focus:outline-none focus:border-[#6D28D9] transition-all group-hover:bg-black/[0.04] text-center tracking-wider"
             />
-            <div className="absolute top-1/2 -translate-y-1/2 right-6">
+            <div className="absolute top-1/2 -translate-y-1/2 right-4">
               {status === "loading" && (
                 <Loader2 className="w-5 h-5 animate-spin text-[#6D28D9]" />
               )}
               {status === "success" && (
-                <ShieldCheck className="w-5 h-5 text-emerald-500 animate-bounce" />
+                <ShieldCheck className="w-5 h-5 text-emerald-500" />
               )}
             </div>
           </div>
@@ -123,33 +120,33 @@ function UnlockPortalContent() {
           <button
             type="submit"
             disabled={status === "loading" || status === "success"}
-            className="w-full h-16 bg-black text-white hover:bg-zinc-900 transition-colors font-mono text-xs uppercase tracking-widest font-black rounded-xl flex items-center justify-center gap-3 disabled:opacity-50"
+            className="w-full h-14 bg-black text-white hover:bg-[#6D28D9] transition-colors font-mono text-xs uppercase tracking-widest font-black rounded-xl flex items-center justify-center gap-3 disabled:opacity-50"
           >
-            <span>Decrypt Dossier</span>
+            <span>Verify &amp; Open Dossier</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
         {status === "error" && (
-          <div className="p-4 bg-red-50 border border-red-100 rounded-xl animate-in fade-in slide-in-from-top-1">
-            <p className="text-[10px] font-mono text-red-500 text-center uppercase tracking-widest font-black">
+          <div className="p-4 bg-red-50 border border-red-100 rounded-xl">
+            <p className="text-[11px] font-mono text-red-600 text-center leading-relaxed">
               {message}
             </p>
           </div>
         )}
 
-        <div className="flex justify-between items-center px-4">
-          <div className="text-[8px] tracking-[0.2em] text-black/20 uppercase font-mono">
-            ENC: AES-256-GCM
-          </div>
-          <div className="text-[8px] tracking-[0.2em] text-black/20 uppercase font-mono">
-            V-REF: {vRef || "1000-ALPHA"}
-          </div>
+        <div className="text-center space-y-2">
+          <Link
+            href="/restore"
+            className="text-[10px] font-mono uppercase tracking-[0.25em] text-[#6D28D9] hover:underline"
+          >
+            Lost your link? Request magic-link restoration →
+          </Link>
         </div>
       </div>
 
-      <div className="absolute bottom-12 text-[8px] tracking-[0.4em] text-black/10 uppercase font-mono">
-        Psypher Intelligence Protocol // V1.4.0
+      <div className="absolute bottom-10 text-[8px] tracking-[0.4em] text-black/20 uppercase font-mono">
+        Psypher Psychometric Intelligence Platform
       </div>
     </main>
   );
@@ -157,11 +154,13 @@ function UnlockPortalContent() {
 
 export default function UnlockPortal() {
   return (
-    <Suspense fallback={
-      <main className="min-h-screen bg-[#FDFDFD] text-[#0A0A0A] flex flex-col items-center justify-center p-6">
-        <Loader2 className="w-8 h-8 animate-spin text-[#6D28D9]" />
-      </main>
-    }>
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#FDFDFD] text-[#0A0A0A] flex flex-col items-center justify-center p-6">
+          <Loader2 className="w-8 h-8 animate-spin text-[#6D28D9]" />
+        </main>
+      }
+    >
       <UnlockPortalContent />
     </Suspense>
   );

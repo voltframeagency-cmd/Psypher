@@ -1,51 +1,93 @@
 import { NextResponse } from "next/server";
-import { stripe } from "@/lib/stripe/client";
+import { isStripeConfigured, stripe } from "@/lib/stripe/client";
+import { resolvePricingTier } from "@/config/pricing";
+import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: Request) {
+  const ip = getClientIp(req);
+  const limit = checkRateLimit(`checkout:ip:${ip}`, 15, 15 * 60 * 1000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many checkout requests. Please wait before retrying." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+    );
+  }
+
   try {
-    const { assessmentId, tier, price } = await req.json();
+    const body = (await req.json()) as {
+      assessmentId?: string;
+      tier?: string;
+      email?: string;
+    };
 
-    if (!assessmentId || !tier) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    const assessmentId = body.assessmentId?.trim();
+    const resolvedTier = resolvePricingTier(body.tier);
+    const email = body.email?.trim();
+
+    if (!assessmentId || !resolvedTier) {
+      return NextResponse.json(
+        { error: "Missing assessmentId or valid pricing tier." },
+        { status: 400 }
+      );
     }
 
-    // Map tier to Stripe Price ID or Amount
-    // For MVP, we use hardcoded amounts if Prices aren't set up yet
-    // Price points: Basic ($0), Deep ($29), Full ($39)
-    const unitAmount = tier === "deep" ? 2900 : tier === "full_decode" ? 3900 : 0;
-
-    if (unitAmount === 0 && tier !== "quick") {
-      return NextResponse.json({ error: "Invalid tier for payment" }, { status: 400 });
+    if (email && !EMAIL_REGEX.test(email)) {
+      return NextResponse.json(
+        { error: "Please provide a valid email address for magic-link delivery." },
+        { status: 400 }
+      );
     }
+
+    if (!isStripeConfigured()) {
+      return NextResponse.json(
+        { error: "Payment processor is not configured in this environment." },
+        { status: 503 }
+      );
+    }
+
+    const origin =
+      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
+      new URL(req.url).origin;
 
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
+      ...(email ? { customer_email: email } : {}),
       line_items: [
         {
           price_data: {
             currency: "usd",
             product_data: {
-              name: `Psypher Intelligence Report - ${tier.toUpperCase()}`,
-              description: "High-fidelity psychological dossier and operational playbook.",
+              name: `Psypher — ${resolvedTier.name}`,
+              description: resolvedTier.description,
             },
-            unit_amount: unitAmount,
+            unit_amount: resolvedTier.unitAmountCents,
           },
           quantity: 1,
         },
       ],
       mode: "payment",
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/unlock?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/assessment?id=${assessmentId}`,
+      success_url: `${origin}/checkout?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/checkout?assessmentId=${encodeURIComponent(assessmentId)}&tier=${encodeURIComponent(resolvedTier.id)}&canceled=true`,
       client_reference_id: assessmentId,
       metadata: {
         assessmentId,
-        tier,
+        tier: resolvedTier.id,
       },
     });
 
-    return NextResponse.json({ url: session.url });
-  } catch (err: any) {
+    return NextResponse.json({
+      url: session.url,
+      sessionId: session.id,
+      tier: resolvedTier.id,
+      unitAmountCents: resolvedTier.unitAmountCents,
+    });
+  } catch (err: unknown) {
     console.error("Stripe Checkout Error:", err);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Unable to initialize payment session." },
+      { status: 500 }
+    );
   }
 }

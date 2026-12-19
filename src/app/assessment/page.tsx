@@ -7,6 +7,7 @@ import TextSampleInput from "@/components/assessment/TextSampleInput";
 import { QUICK_SCAN_QUESTIONS } from "@/config/questions";
 import { PsychologyEngine, HybridReport } from "@/lib/psychology/scoring";
 import { cn } from "@/lib/utils";
+import { PRICING_TIERS, resolvePricingTier } from "@/config/pricing";
 import { Loader2, Brain, Fingerprint, Shield, Check, Lock, Activity, Search, Database } from "lucide-react";
 import { useEffect } from "react";
 
@@ -127,8 +128,9 @@ function AssessmentContent() {
           : "Significant Shadow Patterns"
       : null;
 
-    const price = tier === "deep" ? "$29" : tier === "compatibility" ? "$49" : "$19";
-    const tierTitle = tier === "deep" ? "Deep Intelligence Dossier" : tier === "compatibility" ? "Compatibility Protocol" : "Basic Blueprint";
+    const resolvedTier = resolvePricingTier(tier) || PRICING_TIERS.dossier;
+    const price = resolvedTier.priceLabel;
+    const tierTitle = resolvedTier.name;
 
     return (
       <div className="min-h-screen bg-[#FDFDFD] text-zinc-900 py-20 px-6 font-outfit">
@@ -212,34 +214,23 @@ function AssessmentContent() {
                     </span> where your conscious self-image diverges from your behavioral reality.</>
                   ) : (
                     <>Dark Triad markers, Attachment geography, Cognitive mechanics, 
-                    and 4 more clinical-grade frameworks ready for extraction.</>
+                    and 4 more research-grade frameworks ready for extraction.</>
                   )}
                 </p>
                 <button 
                   onClick={async () => {
-                    if (!assessmentId) return;
                     setIsProcessingCheckout(true);
-                    try {
-                      const res = await fetch("/api/checkout", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ assessmentId, tier, price }),
-                      });
-                      const data = await res.json();
-                      if (data.url) window.location.href = data.url;
-                    } catch (err) {
-                      console.error("Checkout failed:", err);
-                    } finally {
-                      setIsProcessingCheckout(false);
-                    }
+                    const params = new URLSearchParams({ tier: resolvedTier.id });
+                    if (assessmentId) params.set("assessmentId", assessmentId);
+                    window.location.href = `/checkout?${params.toString()}`;
                   }}
-                  disabled={isProcessingCheckout || !assessmentId}
+                  disabled={isProcessingCheckout}
                   className="w-full py-5 bg-zinc-900 border-b-4 border-zinc-700 hover:bg-[#6D28D9] hover:border-[#4C1D95] text-white font-black uppercase tracking-[0.2em] text-xs transition-all shadow-xl active:translate-y-1 active:border-b-0 mb-6 rounded-full flex items-center justify-center gap-3 disabled:opacity-50"
                 >
                   {isProcessingCheckout ? (
                     <Loader2 size={16} className="animate-spin" />
                   ) : (
-                    <>ACCESS REPORT — {price}</>
+                    <>PROCEED TO CHECKOUT — {price}</>
                   )}
                 </button>
                 {(process.env.NODE_ENV === "development") && (

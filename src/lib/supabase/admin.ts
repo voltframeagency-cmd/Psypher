@@ -1,13 +1,22 @@
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co";
-const supabaseRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.dummy";
+const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const rawRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-  console.warn("⚠️ [Psypher] Missing Supabase environment variables. Using placeholder for UI rendering.");
+export function isSupabaseAdminConfigured(): boolean {
+  return Boolean(
+    rawUrl &&
+      rawRoleKey &&
+      !rawUrl.includes("placeholder.supabase.co") &&
+      !rawRoleKey.endsWith(".dummy")
+  );
 }
 
-export const supabaseAdmin = createClient(
-  supabaseUrl,
-  supabaseRoleKey
-);
+const supabaseUrl = rawUrl || "https://placeholder.supabase.co";
+const supabaseRoleKey = rawRoleKey || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.dummy";
+
+if (!isSupabaseAdminConfigured()) {
+  console.warn("[Psypher] Missing Supabase service role environment variables. Server persistence disabled.");
+}
+
+export const supabaseAdmin = createClient(supabaseUrl, supabaseRoleKey);
