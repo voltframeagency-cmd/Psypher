@@ -1162,7 +1162,7 @@ export default function LandingPage() {
 
       {/* Section 6: Pricing */}
       <section id="pricing" className="relative py-32 px-8 md:px-24 bg-[#FAFAF8] text-[#111111] overflow-hidden">
-        <div aria-hidden="true" className="absolute inset-0 z-0 pointer-events-none opacity-85">
+        <div aria-hidden="true" className="absolute inset-0 z-0 pointer-events-none opacity-90">
           <GlassCoins
             colors={['#937cc4', '#bb00ce']}
             backgroundColor="#fafaf8"
@@ -1183,7 +1183,7 @@ export default function LandingPage() {
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             {/* Tier 1 */}
-            <div className="parallax-card p-8 bg-white/88 backdrop-blur-md rounded-2xl border border-gray-200/90 flex flex-col shadow-sm">
+            <div className="parallax-card p-8 bg-white/[0.94] rounded-2xl border border-gray-200/90 flex flex-col shadow-sm">
               <h3 className="text-2xl font-bold mb-2">Basic Report</h3>
               <div className="text-4xl font-bold mb-6">Free</div>
               <p className="text-gray-600 mb-8 flex-1">See the surface. Your Big Five personality at a glance.</p>
@@ -1219,7 +1219,7 @@ export default function LandingPage() {
             </div>
             
             {/* Tier 3 */}
-            <div className="parallax-card p-8 bg-white/88 backdrop-blur-md rounded-2xl border border-gray-200/90 flex flex-col shadow-sm">
+            <div className="parallax-card p-8 bg-white/[0.94] rounded-2xl border border-gray-200/90 flex flex-col shadow-sm">
               <h3 className="text-2xl font-bold mb-2">Compatibility Report</h3>
               <div className="text-4xl font-bold mb-6">$39</div>
               <p className="text-gray-600 mb-8 flex-1">Two minds. One verdict. See what happens when two personalities collide.</p>
