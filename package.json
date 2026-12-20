@@ -6,7 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "tsx src/tests/scoring-validation.ts && tsx src/tests/security-pricing-validation.ts && tsx src/tests/checkout-recovery-integration.ts && tsx src/tests/personalization-matrix.ts && tsx src/tests/marketing-preview-consistency.ts && tsx src/tests/provenance-fallbacks-validation.ts && tsx src/tests/modular-psychometrics-validation.ts && tsx src/tests/wave3c-hardening-validation.ts && tsx src/tests/report-intelligence-validation.ts",
+    "qa:runtime": "node scripts/qa-runtime-behaviors.mjs",
+    "qa:cls": "node scripts/qa-cls-matrix.mjs",
+    "qa:journey": "node scripts/qa-wave3b-journey.mjs",
+    "bench:custom": "node scripts/bench-perf.mjs",
+    "bench:lighthouse": "node scripts/bench-lighthouse.mjs"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
@@ -33,7 +40,9 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.2",
+    "playwright": "^1.66.1",
     "tailwindcss": "^4",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   }
 }

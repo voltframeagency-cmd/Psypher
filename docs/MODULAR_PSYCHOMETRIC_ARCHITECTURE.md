@@ -40,3 +40,16 @@
 - **Quick Scan (`IPIP-50`, ~7 min):** Low friction for organic acquisition, zero commercial licensing dependency, honest domain-level preview.
 - **Deep Profile (`IPIP-NEO-120`, ~16 min):** Substantially richer 30-facet dossier justifying paid conversion, best offered as an upgrade or resumed multi-stage flow after the free preview.
 - **Optional Modules:** Avoid forcing every user through 158+ items upfront while keeping every displayed construct backed by directly administered items.
+
+## 5. Completion Burden & Abandonment Risk Comparison (Wave 3D)
+
+| Module Track | Total Items | Est. Completion Time | Expected Drop-Off Risk | Recommended Funnel Placement |
+|---|---:|---:|---|---|
+| `ipip-50-v1` (Quick Scan) | 50 | ~6–8 min | **Low** | Free acquisition lead magnet |
+| `ipip-neo-120-v1` (Deep Profile) | 120 | ~14–18 min | **Moderate–High** (single sitting) | Paid upgrade / save-and-resume multi-step |
+| `attachment-mod-v1` | 12 | ~2–3 min | **Very Low** | Optional add-on post-core |
+| `shadow-mod-v1` | 16 | ~3–4 min | **Low** | Optional add-on post-core |
+| `values-mod-v1` | 10 | ~2–3 min | **Very Low** | Optional add-on post-core |
+| `scenarios-mod-v1` | 5 | ~2–3 min | **Very Low** | Optional framing enhancer |
+| `IPIP-50 + All Optional` | 93 | ~14–17 min | **Moderate** | Progressive unlock (saves progress per module) |
+| `IPIP-NEO-120 + All Optional` | 163 | ~24–30 min | **High** (never force upfront!) | Phased sessions with `saveModuleProgress` |

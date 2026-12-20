@@ -20,6 +20,7 @@ export interface PsychometricModuleDefinition {
     | "attachment-mod-v1"
     | "shadow-mod-v1"
     | "values-mod-v1"
+    | "scenarios-mod-v1"
     | "compatibility-mod-v1";
   title: string;
   purpose: string;
@@ -158,6 +159,24 @@ export const MODULAR_REGISTRY: Record<
     dimensions: [
       { id: "AUTONOMY_GROWTH", label: "Autonomy & Growth", plusItems: makeSeq("val_ag", 1, 5), minusItems: [], minCompletionRatio: 0.8 },
       { id: "STABILITY_SECURITY", label: "Stability & Security", plusItems: makeSeq("val_ss", 1, 5), minusItems: [], minCompletionRatio: 0.8 },
+    ],
+  },
+  "scenarios-mod-v1": {
+    id: "scenarios-mod-v1",
+    title: "Optional Response Framing Scenarios",
+    purpose: "Proprietary communication scenario choices measuring framing style directly.",
+    version: "1.0.0",
+    scoringKeyVersion: "psypher-scenarios-1.0.0",
+    licenseStatus: "original_beta_non_pvq",
+    citation: "Psypher original scenario framing prompts (non-clinical).",
+    itemCount: 5,
+    estimatedMinutes: 3,
+    scaleMin: 1,
+    scaleMax: 3,
+    provenanceClass: "directly_assessed",
+    itemReusePolicy: { canReuseFrom: [], rationale: "Scenario preferences are standalone optional framing inputs." },
+    dimensions: [
+      { id: "FRAMING_PREFERENCE", label: "Framing Preference", plusItems: makeSeq("sc", 1, 5), minusItems: [], minCompletionRatio: 0.6 },
     ],
   },
   "compatibility-mod-v1": {

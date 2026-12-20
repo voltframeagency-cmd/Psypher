@@ -1,7 +1,4 @@
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-const { firefox } = require("C:/Users/mahdi/.gemini/antigravity-ide/scratch/filekit/node_modules/playwright");
+import { firefox } from "playwright";
 
 async function testConfig(label, options) {
   const t0 = Date.now();

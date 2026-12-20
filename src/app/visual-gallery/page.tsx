@@ -67,8 +67,8 @@ const LOCK_CONCEPTS = [
     id: "lock-l1",
     title: "L1 — Obsidian Clearance Lock",
     file: "/assets/prestige/locks/lock-l1-obsidian-alpha.webp",
-    note: "Provisionally approved for Section 4. Matte veined obsidian, brushed titanium bevels, recessed #6D28D9 violet crystal keyhole.",
-    badge: "Provisionally Approved",
+    note: "Approved for Section 4. Matte veined obsidian, brushed titanium bevels, recessed #6D28D9 violet crystal keyhole.",
+    badge: "Approved · Section 4",
     posClass: "-left-10 -bottom-6 w-24 h-auto",
   },
   {
@@ -76,7 +76,7 @@ const LOCK_CONCEPTS = [
     title: "L2 — Cognitive Vault",
     file: "/assets/prestige/locks/lock-l2-vault-alpha.webp",
     note: "Swiss-horology concentric obsidian & titanium rings surrounding a recessed luminous violet cube.",
-    badge: "Alternative",
+    badge: "Reserved · Checkout Eval",
     posClass: "-left-10 -bottom-6 w-28 h-auto",
   },
   {
@@ -84,7 +84,7 @@ const LOCK_CONCEPTS = [
     title: "L3 — Optical Seal",
     file: "/assets/prestige/locks/lock-l3-optical-seal-alpha.webp",
     note: "Smoked-crystal octagonal security seal with suspended violet refractive core.",
-    badge: "Alternative",
+    badge: "Reserved · Identity/Report",
     posClass: "-left-10 -bottom-6 w-28 h-auto",
   },
 ];

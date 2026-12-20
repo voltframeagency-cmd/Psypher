@@ -2,6 +2,7 @@ import bricksEN from "../data/bricks.json";
 import bricksES from "../data/locales/es/bricks.json";
 import rolesData from "../data/roles.json";
 import { HybridReport } from "./scoring";
+import { generateTraitInteractions } from "./interactions";
 
 /**
  * PSYPHER ANALYTICAL ENGINE: DETERMINISTIC REPORT SYNTHESIS
@@ -349,6 +350,19 @@ export class ReportEngine {
         : `Your primary relational pattern reflects a ${style} tendency.`);
 
     const synthesis = this.buildEvidenceSynthesis(report, locale);
+    const interactions = generateTraitInteractions(report, locale);
+    const interactionSummary = interactions
+      .map(
+        (i) =>
+          `### ${i.title} (${i.evidenceCitation})\n${i.observation}\n- ${
+            locale === "es" ? "Ventaja" : "Advantage"
+          }: ${i.advantage}\n- ${
+            locale === "es" ? "Punto ciego" : "Blind spot"
+          }: ${i.blindSpot}\n- ${
+            locale === "es" ? "Experimento (7 días)" : "7-day experiment"
+          }: ${i.experiment}`
+      )
+      .join("\n\n");
 
     return {
       personality_architecture: [
@@ -362,7 +376,8 @@ export class ReportEngine {
       shadow_profile: this.getShadowBrick(dt, locale),
       connection_blueprint: attachmentContent,
       clicinal_edge: synthesis,
-      strategic_synthesis: synthesis,
+      strategic_synthesis: `${synthesis}\n\n${interactionSummary}`,
+      trait_interactions: interactionSummary,
       cognitive_wiring: cognitiveWiringText,
       core_drivers: coreDriversText,
       validity_audit: validityAuditText,
@@ -496,12 +511,20 @@ export class ReportEngine {
       ? "Defina expectativas explícitas de respuesta para reducir ambigüedad innecesaria"
       : "Set explicit response expectations up front to reduce unnecessary ambiguity";
 
+    const interactions = generateTraitInteractions(report, locale);
+    const primaryInteraction = interactions[0];
+    const interactionBlock = primaryInteraction
+      ? isEs
+        ? `\n\n## INTERACCIÓN CLAVE (${primaryInteraction.evidenceCitation})\n**${primaryInteraction.title}:** ${primaryInteraction.observation}`
+        : `\n\n## KEY INTERACTION (${primaryInteraction.evidenceCitation})\n**${primaryInteraction.title}:** ${primaryInteraction.observation}`
+      : "";
+
     return isEs
       ? `## LA VERDAD INCÓMODA
 ${uncomfortableTruth}
 
 ## MARCO ESTRATÉGICO
-${strategicFramework}
+${strategicFramework}${interactionBlock}
 
 ## ESTRATEGIA DE SUBÍNDICES
 ${subIndicesStrategy}
@@ -517,7 +540,7 @@ ${relationalDynamics}
 ${uncomfortableTruth}
 
 ## STRATEGIC FRAMEWORK
-${strategicFramework}
+${strategicFramework}${interactionBlock}
 
 ## SUB-INDICES STRATEGY
 ${subIndicesStrategy}

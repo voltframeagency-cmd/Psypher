@@ -59,3 +59,12 @@
 - **Expired Report (`HTTP 410 REPORT_EXPIRED`):** Both `?token=` and `HttpOnly` cookie session paths return/handle `410` cleanly, displaying `Report Access Expired` with `Request New Magic Link` (`/restore`) CTA and support policy link (`wave3c_report_expired_state.png`).
 - **Mobile Cold Network Audit:** `mp4Requests: []`, `neuralRequests: []` (`0 B` video & animation on mobile).
 - **Firefox Control Diagnostic (`scripts/qa-firefox-diag.mjs`):** `firefox.launch()` completes in `1,024 ms`, then **both** `default_headless` and `software_webrender_no_webgl` time out at `12,000 ms` during `newContext()`/`newPage()`. Root cause is **Playwright `firefox-1532` Windows headless IPC** (not WebGL or application code). Classified honestly as **Environment-Blocked on Windows Headless — validate in isolated Linux CI**.
+
+## Wave 3D — Repository Independence, Linux CI & Runtime QA (2026-12-20)
+- **Repository Independence:** Installed `playwright` & `tsx` directly in Psypher `devDependencies`; removed ALL hardcoded `filekit` and `C:/Users/mahdi` references across all 8 scripts; verified clean **`npm ci`** succeeded; installed Psypher's own Chromium (`1260`) & WebKit (`2413`).
+- **GitHub Actions CI (`.github/workflows/ci.yml`):** Implemented (NOT yet executed on GitHub Actions until pushed) — covers `quality-and-unit` (`npm ci`, lint, typecheck, `test:unit`, build) and `browser-qa` matrix (`[chromium, firefox, webkit]` on `ubuntu-latest` with OS deps + artifact upload).
+- **Automated Unit/Integration Suites (9 suites):** **372 passed, 0 failed** (`scoring` 66, `security-pricing` 152, `checkout-recovery` 13, `personalization` 114, `marketing-preview` 6, `provenance-fallbacks` 5, `modular-psychometrics` 5, `wave3c-hardening` 5, `report-intelligence` 6).
+- **Portable Runtime Behavioral QA (`npm run qa:runtime`):**
+  - **Chromium:** **9/9 passed** (below-fold deferral, mobile 0 MP4/neural, reduced-motion 0 MP4/neural, HTTP 410 expiry on token+cookie, direct `?id=` refusal, sample consistency, provenance expansion + ES parity, `/internal/report-comparator`, `/assessment` + `/restore`).
+  - **WebKit:** **9/9 passed**.
+  - **Firefox:** Queued for Linux CI (`ubuntu-latest`) due to Windows Playwright headless IPC hang.

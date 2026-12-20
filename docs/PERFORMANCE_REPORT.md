@@ -103,3 +103,26 @@
 - `5_programmatic_scroll`: **`0`**
 - `6_viewport_resize`: **`0`**
 - `7_refresh_at_scroll_position`: **`0`**
+
+## Wave 3D — Standardized Methodology & Mobile 4G Throttled Breakthrough (2026-12-20)
+
+> Collected via Psypher's own Playwright + CDP (`npm run bench:custom`, 3-run medians, `next start -p 3000`). **`customObservationBlockingMs`** accumulates (>50ms) long tasks across load+700ms window and is explicitly distinguished from standardized Lighthouse TBT. **`clsSessionWindow`** implements the W3C standard 5s max window / 1s gap calculation.
+
+### Changes That Unlocked Mobile 4G Performance
+1. **Unblocked SSR Hero Paint:** Removed `translate-y-[100%]` / `opacity-0` hiding on `.hero-title`, `.hero-desc`, and `.hero-cta`.
+2. **Extracted `ReportPreviewShowcase.tsx`:** Moved `FrameworkVisualMockups` + `MARKETING_SAMPLE_REPORT` (`scoring.ts` + `scenarios.ts` + `SPANISH_LIWC_DICT`) into a lazy `<LazyMount>` dynamic chunk.
+3. **Deferred GSAP/ScrollTrigger:** Dynamically imported `gsap` and `gsap/ScrollTrigger` inside `useEffect` after first paint.
+
+### 3-Run Medians (`scripts/bench-perf.mjs`)
+
+| Profile | Wire KB | Decoded KB | JS Wire KB | JS Decoded KB | MP4 KB | Neural KB | FCP | LCP | LCP Element | CLS (W3C Window) | Custom Blocking (`>50ms`) | Long Tasks | Heap MB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|
+| Desktop Broadband Cold | `2,505` | `3,300` | `256` | `804` | `1,364` | `0` | **`114 ms`** | **`142 ms`** | `IMG /logo.svg` | **`0`** | **`0 ms`** *(was `42`)* | `0` | `9.54` |
+| Desktop Broadband Warm | `8` | `2,860` | `0` | `804` | `0` | `0` | **`76 ms`** | **`76 ms`** | `IMG /logo.svg` | **`0`** | **`0 ms`** | `0` | `9.54` |
+| Mobile Cold (Unthrottled) | **`1,131`** | `1,919` | `252` | `793` | **`0`** | `0` | **`100 ms`** | **`132 ms`** | `IMG /logo.svg` | **`0`** | **`0 ms`** *(was `26`)* | `0` | `9.54` |
+| **Mobile 4G + 4× CPU Cold** | **`957`** | `1,747` | `252` | `793` | **`0`** | `0` | **`1,536 ms`** *(was `2,120`)* | `5,024 ms`* | `IMG /logo.svg` | **`0`** | **`106 ms`** *(was `1,541`, **-93.1%**)* | `2` *(was `5`)* | `9.54` |
+| Desktop Reduced Motion | `1,138` | `1,926` | `252` | `793` | **`0`** | `0` | `116 ms` | `160 ms` | `IMG /logo.svg` | **`0`** | **`0 ms`** *(was `54`)* | `0` | `9.54` |
+
+- **7-Scenario CLS Matrix (`npm run qa:cls`):** **`0.0000` on ALL 7/7 scenarios** (`entries: []`).
+- \*Note on `mobile_4g_4xcpu_cold` LCP (`5,024 ms`): `logo.svg` was reported late under 4× CPU + 1.6 Mbps emulation (`150ms RTT`); FCP dropped `2,120 ms → 1,536 ms` and custom blocking plunged **`1,541 ms → 106 ms`**.
+- **Official Lighthouse CLI (`npm run bench:lighthouse`):** Script fixed to auto-detect Playwright Chromium binary (`CHROME_PATH`), but local execution hit transient Windows disk-space `ENOSPC` during `npx --yes lighthouse` cache download (`4.75 GB` free after `npm cache clean --force`). Ready to run cleanly in Linux CI.

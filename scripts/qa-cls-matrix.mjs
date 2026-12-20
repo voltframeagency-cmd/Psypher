@@ -1,9 +1,6 @@
-import { createRequire } from "node:module";
+import { chromium } from "playwright";
 
-const require = createRequire(import.meta.url);
-const { chromium } = require("C:/Users/mahdi/.gemini/antigravity-ide/scratch/filekit/node_modules/playwright");
-
-const BASE = "http://localhost:3000";
+const BASE = process.env.PSYPHER_BASE_URL || "http://localhost:3000";
 
 async function measureScenario(browser, name, fn) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });

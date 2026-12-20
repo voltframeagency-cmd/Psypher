@@ -1,10 +1,7 @@
-import { createRequire } from "node:module";
+import { chromium } from "playwright";
 
-const require = createRequire(import.meta.url);
-const { chromium } = require("C:/Users/mahdi/.gemini/antigravity-ide/scratch/filekit/node_modules/playwright");
-
-const BASE = "http://localhost:3000";
-const ART_DIR = "C:/Users/mahdi/.gemini/antigravity/brain/a4226b75-bae0-4692-8408-3050158f0a3d";
+const BASE = process.env.PSYPHER_BASE_URL || "http://localhost:3000";
+const ART_DIR = process.env.PSYPHER_ARTIFACT_DIR || `${process.cwd()}/test-results`;
 
 (async () => {
   const browser = await chromium.launch({ headless: true });

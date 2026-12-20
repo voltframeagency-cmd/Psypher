@@ -40,3 +40,10 @@ The 54-item Quick Scan **directly administers** BFI-2-S (30 items), DTDD (12 ite
 - Removed ALL unsafe `|| 50`, `|| 78`, and `|| "INTJ"` fallbacks in `report/page.tsx`, `ArchitectureRadar.tsx`, `SchwartzCircumplex.tsx`, and `engine.ts`.
 - Added experimental modular architecture scaffold (`IPIP-50` vs `IPIP-NEO-120`) behind dev-only flag; see `docs/MODULAR_PSYCHOMETRIC_ARCHITECTURE.md`.
 - Regression suites: `provenance-fallbacks-validation.ts` (5/5), `modular-psychometrics-validation.ts` (5/5), `marketing-preview-consistency.ts` (6/6).
+
+## Wave 3D — Evidence-Traceable Trait Interactions & Comparator (2026-12-20)
+- Created `src/lib/psychology/interactions.ts` (11+ deterministic EN/ES interaction rules spanning Big Five pairs, Dark Triad contrasts, and Attachment interactions; every insight cites exact numeric percentages and includes advantage, blind spot, and a 7-day experiment).
+- Wired `generateTraitInteractions` into `ReportEngine.assembleHybridReport` and `ReportEngine.generateDeterministicExecutiveSummary`.
+- Built internal synthetic comparator `/internal/report-comparator` (`noindex`, 8 fixed synthetic profiles, score deltas, provenance, identical-sentence audit, contradiction flags, missing-data flags).
+- First comparator audit (`Divergent Explorer` vs `Vigilant Builder`) showed **`7` distinct interactions, `0` contradictions, and `1` identical playbook sentence** (*"Share one uncertain assumption with a trusted peer and invite a specific counter-argument."* — queued for parameterization).
+- Expanded experimental dev-only modular track (`/assessments/modular`, 7 modules, full 50-item Goldberg IPIP-50 bank, 30-facet IPIP-NEO-120 spec, completion burden & abandonment risk table).

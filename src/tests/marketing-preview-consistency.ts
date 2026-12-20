@@ -85,10 +85,14 @@ check("Framing preview matches live scenario linguistic scores and omits invente
 
 check("Landing page no longer makes unclarified 7-framework claim", () => {
   const pageSrc = fs.readFileSync(path.join(process.cwd(), "src/app/page.tsx"), "utf8");
+  const previewSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/components/landing/ReportPreviewShowcase.tsx"),
+    "utf8"
+  );
   assert.doesNotMatch(pageSrc, /Seven established psychometric frameworks/i);
   assert.doesNotMatch(pageSrc, /54 items · ~10 min · 7 frameworks/i);
-  assert.doesNotMatch(pageSrc, /3D Lock\.svg/);
-  assert.match(pageSrc, /lock-l1-obsidian-alpha\.webp/);
+  assert.doesNotMatch(pageSrc + previewSrc, /3D Lock\.svg/);
+  assert.match(previewSrc, /lock-l1-obsidian-alpha\.webp/);
 });
 
 console.log(`\nMarketing preview consistency passed: ${passed} assertions.`);

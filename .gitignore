@@ -43,8 +43,10 @@ next-env.d.ts
 # temp
 lint_report.json
 
-# Temporary Playwright QA screenshots
+# Temporary Playwright QA screenshots & artifacts
 public/qa-screenshots/
+test-results/
+playwright-report/
 
 # Local-only raw source master backups (preserved on disk, excluded from git)
 assets-masters/landing/

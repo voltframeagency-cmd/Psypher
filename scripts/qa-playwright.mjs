@@ -1,16 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-const { chromium, firefox, webkit } = require(
-  "C:/Users/mahdi/.gemini/antigravity-ide/scratch/filekit/node_modules/playwright"
-);
+import { chromium, firefox, webkit } from "playwright";
 
 const BASE_URL = process.env.QA_BASE_URL || "http://127.0.0.1:3100";
-const OUT_DIR = "C:/Users/mahdi/Downloads/psypher/public/qa-screenshots";
+const OUT_DIR = process.env.PSYPHER_OUT_DIR || `${process.cwd()}/test-results`;
 const ARTIFACT_DIR =
-  "C:/Users/mahdi/.gemini/antigravity/brain/a4226b75-bae0-4692-8408-3050158f0a3d";
+  "./test-results";
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 

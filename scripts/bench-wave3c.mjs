@@ -1,9 +1,6 @@
-import { createRequire } from "node:module";
+import { chromium } from "playwright";
 
-const require = createRequire(import.meta.url);
-const { chromium } = require("C:/Users/mahdi/.gemini/antigravity-ide/scratch/filekit/node_modules/playwright");
-
-const BASE = "http://localhost:3000";
+const BASE = process.env.PSYPHER_BASE_URL || "http://localhost:3000";
 const RUNS = 3;
 
 function median(arr) {

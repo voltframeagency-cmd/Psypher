@@ -1,24 +1,28 @@
-# Psypher — Next Session Handoff (Post-Wave 3C)
+# Psypher — Next Session Handoff (Post-Wave 3D)
 
 - **Date:** 2026-12-20
 - **Repository:** `C:\Users\mahdi\Downloads\psypher`
-- **Active Branch:** `feat/wave2-prestige-hardening` (pushed to `origin` for independent review; **`master` untouched at `31ec6e3`**)
+- **Active Branch:** `feat/wave2-prestige-hardening` (pushed to `origin`; **`master` untouched at `31ec6e3`**)
 - **Payments / Pricing:** Live Stripe strictly disabled (`sk_live_` blocked). Final commercial pricing remains undecided.
 
-## Wave 3C Verified Achievements
-- **Main-Thread TBT:** Desktop cold **`2,566 ms` → `42 ms` (-98.4%)**, desktop warm **`601 ms` → `0 ms`**, mobile cold unthrottled **`1,574 ms` → `26 ms` (-98.3%)**, reduced-motion **`54 ms`**.
-- **CLS Stability:** Desktop cold **`1.3811` → `0.000`** (`0` on 6/7 scenarios, `0.001` on gradual scroll) after replacing GSAP `pin: true` with pure CSS `position: sticky`.
-- **Mobile Media Delivery:** **`0 KB` `hero-bg.mp4`** and **`0 KB` `neural_sequence`** on mobile cold load; mobile cold initial wire transfer **`1,146 KB` (`1.12 MB`, under `< 1.5 MB` target!)**.
-- **Throttled Mobile 4G + 4× CPU Baseline Recorded:** Wire `971 KB`, FCP `2,120 ms`, LCP `3,928 ms`, CLS `0`, TBT `1,541 ms` (5 long tasks — honest priority for Wave 4 optimization).
-- **L1 Lock & Side-by-Side Comparison:** L1 alpha fringe tightened (`24 KB`), Section 4 teaser overlap resolved, and `/visual-gallery` Section `03B` compares **L1**, **L2**, and **L3** side-by-side inside actual `#PZ-8274` cards.
-- **Expired Report (`HTTP 410 REPORT_EXPIRED`):** Implemented in `api/report/route.ts` + handled on both `?token=` and cookie paths in `report/page.tsx` with clear `/restore` CTA.
-- **Firefox Control Diagnostic:** Proven Windows Playwright `firefox-1532` headless IPC stall (both default and software/no-WebGL timeout at `12s`); requires Linux CI for Firefox certification.
-- **Archival Policy:** Added `assets-masters/README.md`; local raw backups (`landing/`, `prestige/`) preserved on disk and `.gitignore`d.
-- **Static & Test Gate:** `eslint src` **0/0**, `tsc` **Exit 0**, `next build` **26/26** (top chunk `222.0 KB`), **8 suites = 366/366 assertions passed**.
+## Wave 3D Verified Achievements
+1. **100% Repository Independence:** Removed ALL `filekit` and `C:/Users/mahdi` references across all scripts; installed `playwright` & `tsx` directly in Psypher `devDependencies`; clean **`npm ci`** verified; portable `npm run {typecheck,test:unit,qa:runtime,qa:cls,bench:custom,bench:lighthouse}` commands added.
+2. **GitHub Actions Linux CI (`.github/workflows/ci.yml`):** Implemented (pending first remote run on push) with `quality-and-unit` + `[chromium, firefox, webkit]` matrix on `ubuntu-latest`.
+3. **Performance Breakthrough (`scripts/bench-perf.mjs`, W3C CLS session-window + `customObservationBlockingMs`):**
+   - Desktop Cold/Warm, Mobile Cold Unthrottled, Reduced Motion: **`0 ms` blocking (`0` long tasks)**.
+   - **Mobile 4G + 4× CPU Cold:** custom blocking plunged **`1,541 ms` → `106 ms` (-93.1%)**; FCP **`2,120 ms` → `1,536 ms`**; wire **`957 KB`**, **`0 KB` MP4**, **`0 KB` neural**.
+   - **7-Scenario CLS Matrix:** **`0.0000` on ALL 7/7 scenarios** (`entries: []`).
+4. **Runtime Behavioral QA (`npm run qa:runtime`):** **Chromium `9/9` passed**, **WebKit `9/9` passed** (Firefox pending Linux CI run).
+5. **Report Intelligence & Synthetic Comparator:**
+   - Added `src/lib/psychology/interactions.ts` (EN/ES evidence-cited trait interactions) wired into `ReportEngine`.
+   - Built `/internal/report-comparator` (`noindex`, 8 synthetic profiles, identical-sentence & contradiction audit — caught 1 shared `playbook2` sentence for next refinement).
+6. **Experimental Modular Track (`/assessments/modular`):** Strictly gated behind dev-only flag; full 50-item Goldberg IPIP-50 public-domain bank + 30-facet IPIP-NEO-120 spec + completion burden & abandonment risk table (`docs/MODULAR_PSYCHOMETRIC_ARCHITECTURE.md`).
+7. **Commercial Research Protocol & Visual Gallery:** Created `docs/COMMERCIAL_RESEARCH_PROTOCOL.md`; updated lock badges (`L1: Approved · Section 4`, `L2: Reserved · Checkout Eval`, `L3: Reserved · Identity/Report`).
+8. **Static & Test Gate:** `eslint src` **0/0**, `typecheck` **Exit 0**, `next build` **28/28** (top chunk `222.0 KB`), **9 suites = 372/372 assertions passed**.
 
-## Remaining Blockers & Wave 4 Priorities
-1. **Mobile 4G + 4× CPU Cold TBT (`1,541 ms`) & LCP (`3,928 ms`):** Next performance win is slimming the initial JS hydration payload (`828 KB` decoded / `264 KB` wire — split GSAP/below-the-fold sections out of `src/app/page.tsx` client bundle).
-2. **Linux CI Firefox Validation:** Add GitHub Actions Playwright job on `ubuntu-latest` to certify Firefox independently of Windows headless IPC.
-3. **Founder Decisions:** Final lock selection (`L1` provisionally approved vs `L2`/`L3`), final pricing model, and public-domain instrument migration (`IPIP-50` + `IPIP-NEO-120`).
-4. **Connected Staging Wave 4:** Apply Supabase migrations, configure Stripe test-mode keys/webhook secret, Resend API key, and `PSYPHER_SESSION_SECRET`; run connected E2E + physical-device testing.
-5. **Legal & Commercial Licensing:** Counsel review of `/privacy`, `/terms`, `/refunds` and commercial instrument licensing clearance.
+## Remaining Blockers & Next Priorities
+1. **Verify First GitHub Actions Linux CI Run** (especially Linux `firefox` matrix result & `test-results/` artifact upload).
+2. **Official Lighthouse CLI Run:** Execute `npm run bench:lighthouse` in Linux CI or after clearing additional local disk space (hit Windows `ENOSPC` downloading `lighthouse` cache; `scripts/bench-lighthouse.mjs` is ready).
+3. **Parameterize Remaining Shared Playbook Sentence:** `/internal/report-comparator` flagged `playbook2` in `src/lib/psychology/engine.ts` as shared across contrasting profiles.
+4. **Mobile 4G LCP Investigation (`5,024 ms`):** Check why `/logo.svg` finished late under 4× CPU + 1.6 Mbps emulation.
+5. **Commercial / Legal / Connected Staging (Wave 4):** Final pricing decision, organic usability sessions (`COMMERCIAL_RESEARCH_PROTOCOL.md`), commercial instrument licensing clearance, legal review of `/privacy`, `/terms`, `/refunds`, and staging Supabase/Stripe-test/Resend credentials.

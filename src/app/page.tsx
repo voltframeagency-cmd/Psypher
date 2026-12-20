@@ -1,25 +1,25 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import LazyMount from "@/components/ui/LazyMount";
 
 const CrystalizedBall = dynamic(() => import('@/components/ui/CrystalizedBall'), { ssr: false });
 const LaserFlow = dynamic(() => import('@/components/ui/LaserFlow'), { ssr: false });
 const GlassCoins = dynamic(() => import('@/components/ui/GlassCoins'), { ssr: false });
+const ReportPreviewShowcase = dynamic(
+  () => import('@/components/landing/ReportPreviewShowcase'),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex-1 w-full aspect-[4/5] bg-[#141418] rounded-2xl border border-white/10" />
+    ),
+  }
+);
 
-if (typeof window !== 'undefined') {
-  gsap.registerPlugin(ScrollTrigger);
-}
-
-import { MOCKUP_LAYERS, RadarChartSection, RingChartSection, ProgressBarSection } from "@/components/landing/FrameworkVisualMockups";
-import { MARKETING_SAMPLE_META } from "@/lib/psychology/marketing-sample";
-import LazyMount from "@/components/ui/LazyMount";
 export default function LandingPage() {
   const containerRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
@@ -31,22 +31,6 @@ export default function LandingPage() {
   const neuralSectionRef = useRef<HTMLDivElement>(null);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
   const reportCardRef = useRef<HTMLDivElement>(null);
-
-  const [activeLayerIndex, setActiveLayerIndex] = useState(0);
-
-  useEffect(() => {
-    const handleResize = () => undefined;
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setActiveLayerIndex((prev) => (prev + 1) % MOCKUP_LAYERS.length);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, []);
 
   useEffect(() => {
     const video = heroVideoRef.current;
@@ -84,7 +68,19 @@ export default function LandingPage() {
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const ctx = gsap.context(() => {
+    let cancelled = false;
+    let cleanupFns: Array<() => void> = [];
+    let gsapRevert: (() => void) | null = null;
+
+    const initAnimations = async () => {
+      const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
+        import('gsap'),
+        import('gsap/ScrollTrigger'),
+      ]);
+      if (cancelled || !containerRef.current) return;
+      gsap.registerPlugin(ScrollTrigger);
+
+      const ctx = gsap.context(() => {
       // Initialize states with safety checks (preserve white logo & violet dot on dark mobile hero)
       if (logoRef.current) {
         const isDesktop = window.matchMedia('(min-width: 768px)').matches;
@@ -100,32 +96,19 @@ export default function LandingPage() {
       // Moved color shift ScrollTriggers to the bottom of the GSAP ctx scope 
       // to ensure they calculate their positions after the pin-spacers are injected.
 
-      // Hero Entrance Sequence
+      // Hero Entrance Sequence (never hides LCP headline/desc/CTA at opacity:0 on SSR)
       const heroTl = gsap.timeline();
       heroTl
         .fromTo('#hero-reveal-circle', 
           { attr: { r: 0 } },
           { 
             attr: { r: 1.5 },
-            duration: 1.8,
+            duration: 1.4,
             ease: 'power3.inOut'
           },
           0
         )
-        .fromTo('.hero-clip-notched',
-          { opacity: 0 },
-          { opacity: 1, duration: 1.0, ease: 'power2.out' },
-          0
-        )
-        .to('.hero-video', { opacity: prefersReducedMotion ? 0.55 : 0.78, duration: 1.4, ease: 'power2.out' }, 0.1)
-        .to('.hero-title span span', { 
-          y: 0, 
-          duration: 1.4, 
-          stagger: 0.1, 
-          ease: 'expo.out' 
-        }, 0.2)
-        .to('.hero-desc', { y: 0, opacity: 1, duration: 1, ease: 'power3.out' }, 0.8)
-        .to('.hero-cta', { y: 0, opacity: 1, duration: 1, ease: 'power3.out' }, 0.8);
+        .to('.hero-video', { opacity: prefersReducedMotion ? 0.55 : 0.78, duration: 1.2, ease: 'power2.out' }, 0.1);
       
       // Hero Mouse Parallax
       const handleMouseMove = (e: MouseEvent) => {
@@ -430,13 +413,26 @@ export default function LandingPage() {
         },
       });
 
-      return () => {
+      cleanupFns.push(() => {
         neuralObserver?.disconnect();
         window.removeEventListener('mousemove', handleMouseMove);
-      };
+      });
     }, containerRef);
 
-    return () => ctx.revert();
+      gsapRevert = () => ctx.revert();
+    };
+
+    const startTimer = window.setTimeout(() => {
+      void initAnimations();
+    }, 60);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(startTimer);
+      cleanupFns.forEach((fn) => fn());
+      cleanupFns = [];
+      gsapRevert?.();
+    };
   }, []);
 
   return (
@@ -553,15 +549,15 @@ export default function LandingPage() {
               <div className="max-w-4xl hero-content">
                 <h1 className="hero-title text-5xl sm:text-6xl md:text-8xl font-bold tracking-tighter leading-[1.1] mb-8 flex flex-wrap gap-x-4">
                   {["What", "is", "your", "personality", "costing", "you?"].map((word, i) => (
-                    <span key={i} className="inline-block overflow-hidden">
-                      <span className="inline-block translate-y-[100%]">{word}</span>
+                    <span key={i} className="inline-block">
+                      <span className="inline-block">{word}</span>
                     </span>
                   ))}
                 </h1>
-                <p className="hero-desc text-xl md:text-2xl text-[#F5F0EB]/85 font-light max-w-2xl mb-12 leading-relaxed opacity-0">
+                <p className="hero-desc text-xl md:text-2xl text-[#F5F0EB]/85 font-light max-w-2xl mb-12 leading-relaxed">
                   A structured psychometric assessment covering Big Five traits, Dark Triad indicators, attachment patterns, and personal values. Complete in about 10 minutes.
                 </p>
-                <div className="hero-cta flex flex-col items-start gap-4 opacity-0">
+                <div className="hero-cta flex flex-col items-start gap-4">
                   <Link 
                     href="/assessment" 
                     className="inline-flex items-center justify-center px-8 py-4 bg-[#6D28D9] text-white text-base font-medium rounded-full hover:bg-[#5B21B6] active:scale-[0.98] transition-colors duration-300 group border border-white/10"
@@ -1157,91 +1153,15 @@ export default function LandingPage() {
               Read your full report
             </Link>
           </div>
-          <div className="flex-1 w-full report-card relative">
-            <div 
-              ref={reportCardRef}
-              className="relative w-full aspect-[4/5] bg-[#141418] rounded-2xl border border-white/10 p-7 sm:p-8 shadow-2xl overflow-hidden flex flex-col"
-            >
-              <div className="flex justify-between items-center gap-3 mb-6 relative z-20">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="text-[11px] font-mono tracking-[0.16em] text-[#C4B5FD] font-semibold truncate">
-                    {MARKETING_SAMPLE_META.reportId}
-                  </div>
-                  <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[9px] font-mono uppercase tracking-wider text-zinc-300 whitespace-nowrap">
-                    {MOCKUP_LAYERS[activeLayerIndex].provenanceLabel}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-full px-2 py-1 select-none pointer-events-auto shrink-0">
-                  {MOCKUP_LAYERS.map((layer, idx) => (
-                    <button
-                      key={layer.id}
-                      type="button"
-                      aria-label={`Show ${layer.title}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveLayerIndex(idx);
-                      }}
-                      className={cn(
-                        "w-4 h-1.5 rounded-full transition-all duration-300 cursor-pointer",
-                        activeLayerIndex === idx ? "bg-[#8B5CF6]" : "bg-zinc-600 hover:bg-zinc-400"
-                      )}
-                      title={layer.title}
-                    />
-                  ))}
-                </div>
-              </div>
-              
-              <div className="mb-6 h-[215px] relative">
-                <RadarChartSection isActive={activeLayerIndex === 0} />
-                <RingChartSection isActive={activeLayerIndex === 1} />
-                <ProgressBarSection isActive={activeLayerIndex === 2} />
-              </div>
-
-              <div className="flex-1 relative overflow-hidden">
-                <h4 className="text-[11px] font-bold tracking-[0.18em] text-[#A78BFA] mb-2 uppercase" key={`title-${activeLayerIndex}`}>
-                  {MOCKUP_LAYERS[activeLayerIndex].title}
-                </h4>
-                <div className="space-y-3">
-                  <p className="text-[13px] leading-relaxed text-zinc-100 font-medium" key={`desc-${activeLayerIndex}`}>
-                    {MOCKUP_LAYERS[activeLayerIndex].desc}
-                  </p>
-                  <p className="text-[11px] font-mono text-zinc-400">
-                    {MOCKUP_LAYERS[activeLayerIndex].note}
-                  </p>
-                  <div className="pt-2 pb-10 sm:pl-24 space-y-2 opacity-60 blur-[1.2px] select-none border-t border-white/10">
-                    <p className="text-[11px] leading-relaxed text-zinc-300">
-                      Unlocked dossier includes: Relational Attachment Blueprint, Value Orientation Estimate, Pressure Response Contrast, and Practical Weekly Experiments.
-                    </p>
-                    <p className="text-[11px] leading-relaxed text-zinc-400">
-                      Every section carries published reliability bounds and explicit measurement provenance.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-[#141418] via-[#141418]/75 to-transparent pointer-events-none flex items-end justify-end pb-7 pr-7">
-                <Link
-                  href="/report?demo=true"
-                  className="relative group pointer-events-auto cursor-pointer z-30"
-                >
-                  <span className="relative flex items-center gap-2.5 px-5 py-2 bg-[#0A0A0D]/90 border border-white/15 rounded-full text-[11px] font-semibold tracking-[0.14em] uppercase text-[#C4B5FD] shadow-2xl transition-colors duration-200 group-hover:border-[#8B5CF6]/60 group-hover:text-white">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6]" />
-                    Inspect Sample Dossier
-                  </span>
-                </Link>
-              </div>
-            </div>
-            
-            {/* Nano Banana 3 — L1 Obsidian Clearance Lock (anchored clear of teaser copy) */}
-            <Image 
-              src="/assets/prestige/locks/lock-l1-obsidian-alpha.webp" 
-              alt="Obsidian clearance lock sculpture"
-              width={172}
-              height={272}
-              className="hidden sm:block absolute -left-20 -bottom-14 w-[144px] md:w-[168px] h-auto object-contain pointer-events-none z-30 floating-lock transition-transform duration-500"
-              style={{ filter: 'drop-shadow(0 22px 32px rgba(0,0,0,0.82)) drop-shadow(0 0 18px rgba(109,40,217,0.24))' }}
-            />
-          </div>
+          <LazyMount
+            rootMargin="700px 0px"
+            className="flex-1 w-full"
+            fallback={
+              <div className="w-full aspect-[4/5] bg-[#141418] rounded-2xl border border-white/10" />
+            }
+          >
+            <ReportPreviewShowcase cardRef={reportCardRef} />
+          </LazyMount>
         </div>
       </section>
 
