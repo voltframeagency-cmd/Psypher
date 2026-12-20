@@ -80,3 +80,10 @@
 - **Primary-Source Traceability:** `120/120` exact text + facet + key verification against `https://ipip.ori.org/30FacetNEO-PI-RItems.htm` (`docs/IPIP_NEO_120_TRACEABILITY_MATRIX.md`).
 - **Runtime Behavioral QA (`scripts/qa-runtime-behaviors.mjs`, 12 checks):** Adds Check 12 verifying `/report/deep-preview` renders Person A & B (both `79%` E, distinct facet narratives), Stockholm/Obsidian theme toggle, `0px` desktop/360px overflow, and captures 3 synthetic dossier screenshots.
 - **Static & Build Gate:** `npm run lint` (`0` errors, `0` warnings), `npm run typecheck` (Exit 0), `npm run build` (Exit 0, `27` routes with `ƒ /internal/report-comparator` dynamic).
+
+## Wave 4B — Precision, Real Route Integration & Quality Lab V2 (2026-12-20)
+- **Automated Unit/Integration Suites (15 suites):** Adds `neo120-precision-localization.ts` (`5/5`), `application-integration.ts` (`15/15` **`APPLICATION_INTEGRATION_TESTED`** against real handlers), and `neo120-quality-lab.ts` (`6/6`, **`1,000` 120-item profiles, `31,577` tokens, `9/9` mutations caught**).
+- **Verification Taxonomy:** Strictly separates `SPECIFICATION_TESTED` (`staging-e2e-scenarios.ts` 12/12), `APPLICATION_INTEGRATION_TESTED` (`application-integration.ts` 15/15), and `VERIFIED_STAGING` (pending external staging credentials).
+- **Runtime Behavioral QA (`scripts/qa-runtime-behaviors.mjs`, 12 checks):** Chromium **12/12 passed** including Spanish executive leak check and Compare 2 Personas mode.
+- **7-Persona Export Bundle (`scripts/export-7-persona-dossiers.mjs`):** Exported `desktop-1440.png`, `mobile-390.png`, `full-page.png`, `report.pdf`, and `narrative-{en,es}.txt` for all 7 synthetic editorial personas (untracked under `test-results/dossiers-wave4b/`).
+- **Static & Build Gate:** `npm run lint` (`0/0`), `npm run typecheck` (`0`), `npm run build` (`28` routes), `npm run staging:preflight` (clean JSON, zero secrets printed).

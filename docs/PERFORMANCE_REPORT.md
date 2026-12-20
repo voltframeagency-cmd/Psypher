@@ -167,3 +167,31 @@
 | Desktop Reduced Motion | `941` | `253` | `160 ms` | `184 ms` → **`160 ms`** | `hero-bg-poster.jpg` (`w=1920`) | **`0`** | **`0 ms`** |
 
 *(Linux CI Official Lighthouse 12 results with non-null `lcpElement` verified separately post-push in GitHub Actions.)*
+
+## Wave 4B — Mobile Render Delay & Card Asset Optimization (2026-12-20)
+
+- **Wave 4A Official Lighthouse Baseline (Run `#50610588429` — 5/5 GREEN):**
+  - Desktop: Perf **`99`**, A11y **`96`**, BP **`96`**, SEO **`100`**, FCP `290 ms`, LCP `1,030 ms`, TBT `0 ms`, CLS `0`
+  - Mobile: Perf **`86`**, A11y **`96`**, BP **`100`**, SEO **`100`**, FCP `1,059 ms`, LCP `4,132 ms` (`ttfb: 455`, `load_delay: 134`, `load_time: 265`, **`render_delay: 3,278 ms`**), TBT `17 ms`, CLS `0`
+- **Diagnosed Mobile Bottlenecks:**
+  1. 8 raw `3 MB` PNG cards (`21.46 MB` on disk, `1,141 KiB` on mobile wire = `70%` of total page weight!).
+  2. All 4 Google Fonts (`167 KB`) preloaded with `High` priority before first paint.
+  3. Above-the-fold SVG `<feTurbulence>` `.noise-overlay` filter over the hero + `transition-all duration-500` on hero `<section>`.
+  4. Runtime `/_next/image` transform latency on mobile hero poster + early `60ms` GSAP boot.
+- **Wave 4B Fixes Applied:**
+  1. Converted all 8 card PNGs via `sharp` to `480px` transparent WebP under `public/assets/cards/*.webp` (**`21.46 MB` → `676.3 KB`, `-96.9%`**) with explicit `sizes="(max-width: 768px) 160px, 240px"` and `loading="lazy"`.
+  2. Generated pre-sized `/assets/hero-bg-poster-mobile.webp` (**`19 KB`**) & `/assets/hero-bg-poster-desktop.webp` (**`26 KB`**) served directly via `<picture>` with `fetchPriority="high"` & `decoding="sync"`.
+  3. Set `display: "swap"` on all 4 fonts, `preload: false` on non-hero fonts (`outfit`, `jetbrains`, `ebGaramond`), and removed obsolete `js-ready` `<head>` script.
+  4. Replaced SVG `<feTurbulence>` filter with zero-CPU pure CSS grain, removed `transition-all` from hero `<section>`, deferred GSAP boot to `280ms`.
+
+### Custom Local CDP Benchmarks (`scripts/bench-perf.mjs`, 3-Run Medians)
+
+| Profile | Wire KB (4A → 4B) | JS Wire KB | FCP | LCP (4A → 4B) | Median LCP Resource | CLS |
+|---|---:|---:|---:|---:|---|---:|
+| Desktop Broadband Cold | `2,309` → **`2,033`** | `258` | `244 ms` | `244 ms` | `hero-bg-poster-desktop.webp` | **`0`** |
+| Desktop Broadband Warm | `7` | `0` | `204 ms` | `204 ms` | `hero-bg-poster-desktop.webp` | **`0`** |
+| Mobile Cold (Unthrottled) | `935` → **`658`** (`-29.6%`) | `254` | `184 ms` | `184 ms` | `hero-bg-poster-mobile.webp` | **`0`** |
+| **Mobile 4G + 4× CPU Cold** | `761` → **`581`** (**`-23.7%`**) | `254` | **`1,736 ms`** | **`1,736 ms`** *(was `1,808`)* | `hero-bg-poster-mobile.webp` | **`0.0008`** |
+| Desktop Reduced Motion | `941` → **`665`** | `254` | `248 ms` | `248 ms` | `hero-bg-poster-desktop.webp` | **`0`** |
+
+*(Linux CI Official Lighthouse 12 delta verified post-push in Wave 4B GitHub Actions run.)*

@@ -572,6 +572,31 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
             await page.screenshot({ path: path.join(ART_DIR, "wave4a_dossier_persona_c_stockholm.png"), fullPage: false });
           }
 
+          // Switch to Spanish locale and verify zero English executive leaks
+          await page.locator('[data-testid="locale-toggle-btn"]').click();
+          await page.waitForFunction(
+            () => /Síntesis Ejecutiva/i.test(document.body.innerText),
+            undefined,
+            { timeout: 6000 }
+          );
+          const esText = await page.evaluate(() => document.body.innerText);
+          assert.doesNotMatch(esText, /Your highest domain|Insufficient information/i, "English leak in ES /report/deep-preview");
+          await page.waitForTimeout(200);
+          if (ENGINE === "chromium") {
+            await page.screenshot({ path: path.join(ART_DIR, "wave4b_persona_es_spanish.png"), fullPage: false });
+          }
+
+          // Toggle back to EN + Compare 2 Personas mode (Warm Connector vs Assertive Driver)
+          await page.locator('[data-testid="locale-toggle-btn"]').click();
+          await page.locator('[data-testid="compare-mode-btn"]').click();
+          await page.locator('[data-testid="compare-mode-panel"]').waitFor({ state: "visible", timeout: 6000 });
+          if (ENGINE === "chromium") {
+            await page.locator('[data-testid="theme-toggle-btn"]').click();
+            await page.waitForTimeout(250);
+            await waitForPainted();
+            await page.screenshot({ path: path.join(ART_DIR, "wave4b_compare_warm_vs_driver.png"), fullPage: false });
+          }
+
           const overflowDesktop = await page.evaluate(
             () => document.documentElement.scrollWidth - window.innerWidth
           );

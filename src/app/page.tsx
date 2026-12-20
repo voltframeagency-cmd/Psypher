@@ -417,7 +417,7 @@ export default function LandingPage() {
 
     const startTimer = window.setTimeout(() => {
       void initAnimations();
-    }, 60);
+    }, 280);
 
     return () => {
       cancelled = true;
@@ -508,19 +508,29 @@ export default function LandingPage() {
         {/* Section 1: Hero (Clipped) */}
         <div className="flex-1 flex flex-col items-stretch justify-stretch hero-reveal-wrap">
           <section 
-            className="relative flex-1 flex flex-col justify-center overflow-hidden bg-[#0F0F0F] text-[#F5F0EB] z-10 transition-all duration-500 hero-clip-notched"
+            className="relative flex-1 flex flex-col justify-center overflow-hidden bg-[#0F0F0F] text-[#F5F0EB] z-10 hero-clip-notched"
           >
             <div className="noise-overlay" />
-            <Image
-              src="/assets/hero-bg-poster.jpg"
-              alt=""
-              fill
-              priority
-              fetchPriority="high"
-              sizes="100vw"
-              aria-hidden="true"
-              className="object-cover object-right saturate-[0.72] contrast-[1.06] pointer-events-none z-0 opacity-75"
-            />
+            <picture className="pointer-events-none">
+              <source
+                media="(max-width: 767px)"
+                srcSet="/assets/hero-bg-poster-mobile.webp"
+                type="image/webp"
+              />
+              <source
+                media="(min-width: 768px)"
+                srcSet="/assets/hero-bg-poster-desktop.webp"
+                type="image/webp"
+              />
+              <img
+                src="/assets/hero-bg-poster.jpg"
+                alt=""
+                fetchPriority="high"
+                decoding="sync"
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover object-right saturate-[0.72] contrast-[1.06] pointer-events-none z-0 opacity-75"
+              />
+            </picture>
             <video
               ref={heroVideoRef}
               loop
@@ -644,12 +654,14 @@ export default function LandingPage() {
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
               <Image 
-                src="/assets/card-01-transparent.png" 
+                src="/assets/cards/card-01.webp" 
                 className="absolute top-1/2 left-1/2 h-[160%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 25px), -50%)' }}
                 alt="Trait Map Graphic" 
                 width={300}
                 height={300}
+                sizes="(max-width: 768px) 160px, 240px"
+                loading="lazy"
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -693,12 +705,14 @@ export default function LandingPage() {
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
               <Image 
-                src="/assets/card-02-transparent.png" 
+                src="/assets/cards/card-02.webp" 
                 className="absolute top-1/2 left-1/2 h-[160%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 22px), -48%)' }}
                 alt="Shadow Signals Graphic" 
                 width={300}
                 height={300}
+                sizes="(max-width: 768px) 160px, 240px"
+                loading="lazy"
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -746,12 +760,14 @@ export default function LandingPage() {
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
               <Image 
-                src="/assets/card-03-transparent.png" 
+                src="/assets/cards/card-03.webp" 
                 className="absolute top-1/2 left-1/2 h-[165%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 22px), -50%)' }}
                 alt="Trust Pattern Graphic" 
                 width={300}
                 height={300}
+                sizes="(max-width: 768px) 160px, 240px"
+                loading="lazy"
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -801,12 +817,14 @@ export default function LandingPage() {
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
               <Image 
-                src="/assets/card-04-transparent.png" 
+                src="/assets/cards/card-04.webp" 
                 className="absolute top-1/2 left-1/2 h-[170%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 15px), -46%)' }}
                 alt="Decision Style Graphic" 
                 width={300}
                 height={300}
+                sizes="(max-width: 768px) 160px, 240px"
+                loading="lazy"
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -856,12 +874,14 @@ export default function LandingPage() {
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
               <Image 
-                src="/assets/core-drivers-transparent.png" 
+                src="/assets/cards/core-drivers.webp" 
                 className="absolute top-1/2 left-1/2 h-[165%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 30px), -50%)' }}
                 alt="Value Drivers Graphic" 
                 width={300}
                 height={300}
+                sizes="(max-width: 768px) 160px, 240px"
+                loading="lazy"
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -910,12 +930,14 @@ export default function LandingPage() {
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
               <Image 
-                src="/assets/card-05-transparent.png" 
+                src="/assets/cards/card-05.webp" 
                 className="absolute top-1/2 left-1/2 h-[165%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 30px), -50%)' }}
                 alt="Language Signals Graphic" 
                 width={300}
                 height={300}
+                sizes="(max-width: 768px) 160px, 240px"
+                loading="lazy"
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -961,12 +983,14 @@ export default function LandingPage() {
               <div className="absolute w-24 h-24 rounded-full bg-[#7C3AED]/5 blur-[20px] pointer-events-none z-0" />
               {/* 3D Image */}
               <Image 
-                src="/assets/card-06-transparent.png" 
+                src="/assets/cards/card-06.webp" 
                 className="absolute top-1/2 left-1/2 h-[165%] w-auto max-w-none object-contain z-10 hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 28px), -50%)' }}
                 alt="Stress Response Graphic" 
                 width={300}
                 height={300}
+                sizes="(max-width: 768px) 160px, 240px"
+                loading="lazy"
               />
               {/* Label */}
               <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-white/80 backdrop-blur-sm border border-black/[0.08] rounded-full text-[9px] font-semibold text-black/60 tracking-normal font-sans z-20 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
@@ -1013,12 +1037,14 @@ export default function LandingPage() {
               {/* Glow effect */}
               <div className="absolute w-28 h-28 rounded-full bg-[#7C3AED]/5 blur-[25px] pointer-events-none z-0" />
               <Image 
-                src="/assets/card-07-transparent.png" 
+                src="/assets/cards/card-07.webp" 
                 className="absolute top-1/2 left-1/2 h-[170%] w-auto max-w-none object-contain z-10 group-hover:scale-105 transition-transform duration-500" 
                 style={{ transform: 'translate(calc(-50% + 20px), -48%)' }}
                 alt="Report Dossier Graphic" 
                 width={300}
                 height={300}
+                sizes="(max-width: 768px) 160px, 240px"
+                loading="lazy"
               />
             </div>
           </Link>

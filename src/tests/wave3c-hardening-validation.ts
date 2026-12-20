@@ -15,7 +15,7 @@ const smoothSrc = fs.readFileSync(
   "utf8"
 );
 const reportApiSrc = fs.readFileSync(
-  path.join(process.cwd(), "src/app/api/report/route.ts"),
+  path.join(process.cwd(), "src/lib/api/report-handler.ts"),
   "utf8"
 );
 const reportPageSrc = fs.readFileSync(

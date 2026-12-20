@@ -12,296 +12,20 @@ import {
   type EvidenceReference,
   type StructuredExperiment,
 } from "@/lib/psychology/experiments";
+import {
+  DOMAIN_LABELS,
+  FACET_COPY_EN,
+  FACET_COPY_ES,
+  LOCALE_STRINGS,
+  NEO120_LOCALIZATION_STATUS,
+  NEO120_THRESHOLD_CONVENTIONS,
+  UNCERTAINTY_NOTES,
+  formatDomainSummary,
+  formatExecutiveSummary,
+  type Neo120Locale,
+} from "@/lib/psychology/modular/neo120-locales";
 
-export const NEO120_REPORT_VERSION = "neo120-exp-1.0.0";
-
-const UNCERTAINTY_NOTE_EN =
-  "Raw linear 0–100 scale transformation from self-report items (non-normative; not a population percentile or clinical score).";
-const UNCERTAINTY_NOTE_ES =
-  "Transformación lineal 0–100 de autoinforme (no normativa; no representa percentil poblacional ni diagnóstico clínico).";
-
-interface FacetCopy {
-  high: string;
-  balanced: string;
-  low: string;
-  strengthHigh: string;
-  strengthLow: string;
-  blindSpotHigh: string;
-  blindSpotLow: string;
-}
-
-const FACET_COPY_EN: Record<string, FacetCopy> = {
-  N1: {
-    high: "You scan ahead for potential pitfalls and anticipate risks earlier than peers.",
-    balanced: "You register realistic risks without persistent anticipatory tension.",
-    low: "You stay remarkably steady when outcomes remain uncertain.",
-    strengthHigh: "Thorough risk anticipation and early contingency planning.",
-    strengthLow: "Calm composure during ambiguous rollouts.",
-    blindSpotHigh: "Treating low-probability worries as urgent threats.",
-    blindSpotLow: "Underestimating legitimate early warning signals.",
-  },
-  N2: {
-    high: "Frustration and perceived unfairness register quickly and strongly.",
-    balanced: "You notice irritation when standards slip but regulate expression reasonably well.",
-    low: "You rarely flare up even when others push back or miss expectations.",
-    strengthHigh: "Fast signal when boundaries or promises are broken.",
-    strengthLow: "Steady tone in heated negotiations.",
-    blindSpotHigh: "Escalating tension before checking intent.",
-    blindSpotLow: "Suppressing warranted pushback until resentment builds.",
-  },
-  N3: {
-    high: "Setbacks and heavy workloads can pull your baseline optimism down noticeably.",
-    balanced: "Your mood dips transiently after losses and recovers with context.",
-    low: "You bounce back from disappointment with relatively stable optimism.",
-    strengthHigh: "Realistic appraisal of weight and human cost.",
-    strengthLow: "Consistent emotional endurance across tough cycles.",
-    blindSpotHigh: "Discounting small wins during prolonged sprints.",
-    blindSpotLow: "Moving past team fatigue too rapidly.",
-  },
-  N4: {
-    high: "You monitor how others evaluate your words and presence closely.",
-    balanced: "You care about social perception without being immobilized by it.",
-    low: "You speak and act comfortably even under unfamiliar scrutiny.",
-    strengthHigh: "Tactful awareness of audience sensitivity.",
-    strengthLow: "Confident composure in public or high-visibility moments.",
-    blindSpotHigh: "Over-rehearsing or holding back valuable drafts.",
-    blindSpotLow: "Missing subtle signs that an audience felt uncomfortable.",
-  },
-  N5: {
-    high: "Immediate rewards and urges feel vivid, making delayed gratification harder under fatigue.",
-    balanced: "You indulge selectively while keeping core commitments intact.",
-    low: "You resist short-term temptations and keep steady self-regulation.",
-    strengthHigh: "Responsive appetite for momentum and rewarding experiences.",
-    strengthLow: "Reliable discipline when stakes demand patience.",
-    blindSpotHigh: "Saying yes to short-term distractions over long-term priorities.",
-    blindSpotLow: "Becoming overly austere when spontaneity would help.",
-  },
-  N6: {
-    high: "Compounding deadlines or unexpected shocks feel taxing without recovery buffers.",
-    balanced: "You handle moderate pressure well and feel load during stacked crises.",
-    low: "You hold cognitive clarity even when timelines compress sharply.",
-    strengthHigh: "Attentiveness to sustainable pacing and buffer planning.",
-    strengthLow: "Reliable crisis poise when teams need calm triage.",
-    blindSpotHigh: "Feeling overwhelmed before offloading reversible tasks.",
-    blindSpotLow: "Normalizing unsustainable workloads for yourself or others.",
-  },
-  E1: {
-    high: "You radiate approachability and build warm personal rapport quickly.",
-    balanced: "You are cordial and open once context feels mutual.",
-    low: "You keep interpersonal warmth reserved and selective.",
-    strengthHigh: "Natural trust-building and psychological ease in rooms.",
-    strengthLow: "Clear professional boundaries with minimal emotional spillover.",
-    blindSpotHigh: "Avoiding firm feedback to protect warmth.",
-    blindSpotLow: "Coming across as distant before colleagues know you.",
-  },
-  E2: {
-    high: "Group energy fuels you; you naturally gravitate toward lively collaborative settings.",
-    balanced: "You enjoy group work in proportion to quiet solo time.",
-    low: "Solitude restores your energy far more effectively than crowds.",
-    strengthHigh: "Energizing group momentum and broad network reach.",
-    strengthLow: "Sustained independent focus without social distraction.",
-    blindSpotHigh: "Under-allocating quiet time for deep synthesis.",
-    blindSpotLow: "Missing informal alignment happening in group settings.",
-  },
-  E3: {
-    high: "You step forward naturally to take charge, set direction, and voice preferences.",
-    balanced: "You lead when needed and share the floor comfortably otherwise.",
-    low: "You prefer influence by preparation and consensus rather than directing the room.",
-    strengthHigh: "Decisive leadership and clear ownership during stalemates.",
-    strengthLow: "Space-creating listening that draws out quieter peers.",
-    blindSpotHigh: "Dominating discussions before others finish framing.",
-    blindSpotLow: "Deferring clear calls that need someone to commit.",
-  },
-  E4: {
-    high: "You maintain a brisk tempo and thrive with packed, energetic schedules.",
-    balanced: "You toggle effectively between brisk bursts and deliberate pacing.",
-    low: "You prefer a measured, unhurried cadence with room to think.",
-    strengthHigh: "High throughput and visible forward momentum.",
-    strengthLow: "Calm sustainability that reduces rushed mistakes.",
-    blindSpotHigh: "Confusing motion with strategic leverage.",
-    blindSpotLow: "Appearing slow to pivot in fast-moving environments.",
-  },
-  E5: {
-    high: "Novelty, bold stakes, and dynamic stimulation actively energize you.",
-    balanced: "You appreciate occasional adventure alongside reliable routines.",
-    low: "Steady, low-drama environments keep you sharpest.",
-    strengthHigh: "Appetite for breakthrough opportunities and calculated risk.",
-    strengthLow: "Consistency in precision-heavy, low-error operations.",
-    blindSpotHigh: "Getting bored with vital maintenance work.",
-    blindSpotLow: "Hesitating on high-upside moves that lack guarantees.",
-  },
-  E6: {
-    high: "You bring visible optimism and buoyancy that lift group morale.",
-    balanced: "Your outlook stays measured — encouraging without glossing over facts.",
-    low: "Your demeanor leans sober, understated, and matter-of-fact.",
-    strengthHigh: "Contagious morale during uncertain stretches.",
-    strengthLow: "Grounded realism that avoids forced positivity.",
-    blindSpotHigh: "Smoothing over sober warnings with optimism.",
-    blindSpotLow: "Being read as discouraged when simply neutral.",
-  },
-  O1: {
-    high: "You generate vivid mental models, concepts, and unconventional scenarios easily.",
-    balanced: "You combine practical thinking with occasional imaginative leaps.",
-    low: "You stay anchored in tangible, concrete realities rather than abstraction.",
-    strengthHigh: "Original vision and reframing complex problems.",
-    strengthLow: "Pragmatic grounding free of speculative detours.",
-    blindSpotHigh: "Drifting into possibilities past execution deadlines.",
-    blindSpotLow: "Missing novel options outside existing templates.",
-  },
-  O2: {
-    high: "Visual craft, design harmony, and sensory nuance matter deeply to you.",
-    balanced: "You notice quality presentation without letting form override utility.",
-    low: "Pure functionality outweighs aesthetic flourish in your choices.",
-    strengthHigh: "Sharp taste and elevated product or communication craft.",
-    strengthLow: "Fast focus on utility without over-polishing.",
-    blindSpotHigh: "Spending extra cycles perfecting aesthetics prematurely.",
-    blindSpotLow: "Undervaluing how presentation shapes user trust.",
-  },
-  O3: {
-    high: "Emotional texture and inner nuance inform how you read people and choices.",
-    balanced: "You register emotions alongside objective evidence.",
-    low: "You prioritize detached logic over subjective mood cues.",
-    strengthHigh: "Rich empathy and sensitivity to subtle relational shifts.",
-    strengthLow: "Analytical neutrality during emotionally charged calls.",
-    blindSpotHigh: "Over-weighting mood fluctuations in long-term plans.",
-    blindSpotLow: "Missing emotional buy-in required for adoption.",
-  },
-  O4: {
-    high: "You welcome unfamiliar methods, cultures, and experiments eagerly.",
-    balanced: "You blend familiar anchors with selective exploration.",
-    low: "You value proven routines and predictable transitions.",
-    strengthHigh: "Fast adaptation across changing contexts.",
-    strengthLow: "Operational continuity and low switching cost.",
-    blindSpotHigh: "Chasing novelty before milking working systems.",
-    blindSpotLow: "Resisting improvements simply because they disrupt habit.",
-  },
-  O5: {
-    high: "Abstract ideas, complex frameworks, and intellectual debate genuinely energize you.",
-    balanced: "You engage theory selectively when it illuminates practical outcomes.",
-    low: "You prefer direct, actionable guidance over abstract discussion.",
-    strengthHigh: "Deep conceptual mastery and first-principles problem solving.",
-    strengthLow: "Clarity and impatience with needless theorizing.",
-    blindSpotHigh: "Over-intellectualizing decisions that need plain action.",
-    blindSpotLow: "Skipping root-cause frameworks when symptoms repeat.",
-  },
-  O6: {
-    high: "You readily question legacy norms and re-examine conventional assumptions.",
-    balanced: "You weigh tradition and reform pragmatically case by case.",
-    low: "You respect established rules, standards, and tested structures.",
-    strengthHigh: "Independent reform mindset when legacy rules stagnate.",
-    strengthLow: "Stewardship of institutional consistency and order.",
-    blindSpotHigh: "Discarding conventions that quietly prevent failures.",
-    blindSpotLow: "Holding onto outdated rules past their usefulness.",
-  },
-  A1: {
-    high: "You tend to assume good intent until evidence suggests otherwise.",
-    balanced: "You combine openness with pragmatic verification.",
-    low: "You look for proof of reliability and verify motives before opening up.",
-    strengthHigh: "Frictionless initial collaboration and rapid rapport.",
-    strengthLow: "Healthy due diligence against misaligned incentives.",
-    blindSpotHigh: "Missing early red flags in high-stakes commitments.",
-    blindSpotLow: "Creating guardedness that slows honest exchange.",
-  },
-  A2: {
-    high: "Direct honesty and principled straightforwardness guide your dealings.",
-    balanced: "You value integrity while adapting phrasing diplomatically.",
-    low: "You are comfortable with tactical framing and selective disclosure.",
-    strengthHigh: "High credibility and unambiguous agreements.",
-    strengthLow: "Tactical poise in competitive, zero-sum arenas.",
-    blindSpotHigh: "Revealing leverage needlessly in tough negotiations.",
-    blindSpotLow: "Eroding long-term trust when maneuvers feel opaque.",
-  },
-  A3: {
-    high: "Supporting others' progress comes naturally and feels rewarding.",
-    balanced: "You help willingly while keeping personal bandwidth visible.",
-    low: "You guard your own objectives closely and help selectively.",
-    strengthHigh: "Strong mentorship and dependable team backing.",
-    strengthLow: "Clear focus on core individual deliverables.",
-    blindSpotHigh: "Over-committing time to solve others' solvable problems.",
-    blindSpotLow: "Being read as overly transactional in shared efforts.",
-  },
-  A4: {
-    high: "You naturally de-escalate friction and look for win-win resolution.",
-    balanced: "You collaborate smoothly yet hold firm when principles matter.",
-    low: "You stay comfortable with blunt debate and direct confrontation.",
-    strengthHigh: "Durable coalitions and constructive conflict repair.",
-    strengthLow: "Willingness to surface hard truths without softening.",
-    blindSpotHigh: "Conceding too quickly to preserve short-term harmony.",
-    blindSpotLow: "Escalating solvable differences into needless standoffs.",
-  },
-  A5: {
-    high: "You let results speak and rarely seek personal spotlight.",
-    balanced: "You share credit naturally while owning clear accomplishments.",
-    low: "You advocate for your own impact and visibility decisively.",
-    strengthHigh: "Ego-free collaboration and receptive learning posture.",
-    strengthLow: "Strong self-advocacy in competitive reviews.",
-    blindSpotHigh: "Under-selling contributions that deserve recognition.",
-    blindSpotLow: "Over-claiming credit in joint wins.",
-  },
-  A6: {
-    high: "Human impact weighs heavily in how you evaluate policies and outcomes.",
-    balanced: "You weigh compassion alongside practical trade-offs.",
-    low: "You prioritize objective metrics over emotional hardship cues.",
-    strengthHigh: "People-centered judgment that protects long-term trust.",
-    strengthLow: "Tough-minded objectivity during hard resource cuts.",
-    blindSpotHigh: "Delaying painful but fair decisions too long.",
-    blindSpotLow: "Implementing technically sound choices in harsh ways.",
-  },
-  C1: {
-    high: "You back your own competence and expect to figure out tough challenges.",
-    balanced: "Your confidence scales realistically with domain familiarity.",
-    low: "You question readiness until skills are thoroughly rehearsed.",
-    strengthHigh: "Resourceful ownership under ambiguity.",
-    strengthLow: "Thorough preparation before making promises.",
-    blindSpotHigh: "Assuming you can improvise past genuine skill gaps.",
-    blindSpotLow: "Hesitating on stretch roles you could already grow into.",
-  },
-  C2: {
-    high: "Order, clean systems, and structured tracking keep you operating clearly.",
-    balanced: "You maintain core structure while tolerating some creative clutter.",
-    low: "You operate comfortably amidst flexible, lightly structured setups.",
-    strengthHigh: "Low operational friction and crisp handoffs.",
-    strengthLow: "Agility in messy, early-stage environments.",
-    blindSpotHigh: "Over-tidying systems instead of shipping outputs.",
-    blindSpotLow: "Losing track of details as complexity scales.",
-  },
-  C3: {
-    high: "Keeping commitments and honoring explicit obligations matters deeply.",
-    balanced: "You follow core rules reliably while applying judgment on edge cases.",
-    low: "You favor flexibility over strict adherence to formal rules.",
-    strengthHigh: "Unquestioned dependability on promises made.",
-    strengthLow: "Pragmatic bypassing of stale bureaucracy.",
-    blindSpotHigh: "Honoring outdated commitments past strategic value.",
-    blindSpotLow: "Undermining trust by bending shared agreements.",
-  },
-  C4: {
-    high: "You set ambitious targets and push steadily toward visible mastery.",
-    balanced: "You pursue clear goals while preserving broader life balance.",
-    low: "You value contentment and sufficiency over relentless escalation.",
-    strengthHigh: "Sustained drive toward demanding benchmarks.",
-    strengthLow: "Protection against hollow goal chasing.",
-    blindSpotHigh: "Moving goalposts before recognizing progress.",
-    blindSpotLow: "Under-targeting capacity when stakes reward stretch.",
-  },
-  C5: {
-    high: "You initiate demanding tasks promptly and carry them across the finish line.",
-    balanced: "You push through important work once momentum or deadlines engage.",
-    low: "Starting tedious work requires deliberate cues and smaller steps.",
-    strengthHigh: "Consistent execution independent of mood.",
-    strengthLow: "Acute sensitivity to boring or low-value busywork.",
-    blindSpotHigh: "Grinding through low-leverage work out of grit.",
-    blindSpotLow: "Deferring foundational tasks until urgency peaks.",
-  },
-  C6: {
-    high: "You think two moves ahead and weigh consequences carefully before acting.",
-    balanced: "You match analysis depth to how reversible the decision is.",
-    low: "You move swiftly and iterate based on real-world feedback.",
-    strengthHigh: "Low rate of avoidable unforced errors.",
-    strengthLow: "Fast iteration speed when timing wins.",
-    blindSpotHigh: "Analysis delays in fast, reversible windows.",
-    blindSpotLow: "Acting before basic downside checks are run.",
-  },
-};
+export const NEO120_REPORT_VERSION = "neo120-exp-2.0.0";
 
 export interface Neo120FacetInsight {
   facetCode: string;
@@ -343,9 +67,11 @@ export interface Neo120InteractionInsight {
 export interface Neo120Report {
   instrumentId: typeof IPIP_NEO_120_METADATA.instrumentId;
   reportVersion: typeof NEO120_REPORT_VERSION;
-  locale: "en" | "es";
+  locale: Neo120Locale;
   overallStatus: IpipNeo120FacetSnapshot["overallStatus"];
   scaleDisclaimer: string;
+  thresholdDisclosure: string;
+  localizationStatus: typeof NEO120_LOCALIZATION_STATUS;
   reproducibilityDigest: string;
   executiveSummary: string;
   domainAnalyses: Neo120DomainAnalysis[];
@@ -362,7 +88,7 @@ function makeEvidence(
   domain: string,
   score: number | null,
   ruleId: string,
-  locale: "en" | "es",
+  locale: Neo120Locale,
   facet?: string,
   provenance: EvidenceReference["provenance"] = score === null
     ? "insufficient_information"
@@ -378,14 +104,16 @@ function makeEvidence(
     provenance,
     locale,
     reportVersion: NEO120_REPORT_VERSION,
-    uncertaintyNote: locale === "es" ? UNCERTAINTY_NOTE_ES : UNCERTAINTY_NOTE_EN,
+    uncertaintyNote: UNCERTAINTY_NOTES[locale],
   };
 }
 
-function bandOf(score: number | null): "high" | "balanced" | "low" | "insufficient_information" {
+export function neo120BandOf(
+  score: number | null
+): "high" | "balanced" | "low" | "insufficient_information" {
   if (score === null) return "insufficient_information";
-  if (score >= 65) return "high";
-  if (score <= 35) return "low";
+  if (score >= NEO120_THRESHOLD_CONVENTIONS.highMinInclusive) return "high";
+  if (score <= NEO120_THRESHOLD_CONVENTIONS.lowMaxInclusive) return "low";
   return "balanced";
 }
 
@@ -395,44 +123,76 @@ function getFacetScore(snapshot: IpipNeo120FacetSnapshot, code: string): number 
 
 export function buildIpipNeo120Report(
   snapshot: IpipNeo120FacetSnapshot,
-  locale: "en" | "es" = "en"
+  locale: Neo120Locale = "en"
 ): Neo120Report {
+  const dict = locale === "es" ? FACET_COPY_ES : FACET_COPY_EN;
+  const strings = LOCALE_STRINGS[locale];
+  const domainLabels = DOMAIN_LABELS[locale];
+
   const facetAnalyses: Neo120FacetInsight[] = snapshot.facets.map((f) => {
-    const band = bandOf(f.score);
-    const copy = FACET_COPY_EN[f.facetCode];
+    const band = neo120BandOf(f.score);
+    const copy = dict[f.facetCode];
+    const facetLabel = copy?.label ?? f.facetLabel;
+
     if (band === "insufficient_information" || !copy) {
       return {
         facetCode: f.facetCode,
-        facetLabel: f.facetLabel,
+        facetLabel,
         domain: f.domain,
         score: null,
         rawMean: null,
         band: "insufficient_information",
-        interpretation:
-          locale === "es"
-            ? "Datos insuficientes (se requieren al menos 3 de 4 ítems)."
-            : "Insufficient information (at least 3 of 4 facet items are required).",
-        strength: "Unavailable until sufficient items are answered.",
-        blindSpot: "Unavailable until sufficient items are answered.",
-        evidence: makeEvidence(f.domain, null, `facet_${f.facetCode.toLowerCase()}`, locale, f.facetCode),
+        interpretation: strings.insufficientFacet,
+        strength: strings.unavailableStrength,
+        blindSpot: strings.unavailableBlindSpot,
+        evidence: makeEvidence(
+          f.domain,
+          null,
+          `facet_${f.facetCode.toLowerCase()}_insufficient`,
+          locale,
+          f.facetCode,
+          "insufficient_information"
+        ),
       };
     }
+
+    const interpretation =
+      band === "high" ? copy.high : band === "low" ? copy.low : copy.balanced;
+    const strength =
+      band === "high"
+        ? copy.strengthHigh
+        : band === "low"
+          ? copy.strengthLow
+          : copy.strengthBalanced;
+    const blindSpot =
+      band === "high"
+        ? copy.blindSpotHigh
+        : band === "low"
+          ? copy.blindSpotLow
+          : copy.blindSpotBalanced;
+
     return {
       facetCode: f.facetCode,
-      facetLabel: f.facetLabel,
+      facetLabel,
       domain: f.domain,
       score: f.score,
       rawMean: f.rawMean,
       band,
-      interpretation:
-        band === "high" ? copy.high : band === "low" ? copy.low : copy.balanced,
-      strength: band === "low" ? copy.strengthLow : copy.strengthHigh,
-      blindSpot: band === "low" ? copy.blindSpotLow : copy.blindSpotHigh,
-      evidence: makeEvidence(f.domain, f.score, `facet_${f.facetCode.toLowerCase()}_${band}`, locale, f.facetCode),
+      interpretation,
+      strength,
+      blindSpot,
+      evidence: makeEvidence(
+        f.domain,
+        f.score,
+        `facet_${f.facetCode.toLowerCase()}_${band}`,
+        locale,
+        f.facetCode
+      ),
     };
   });
 
   const domainAnalyses: Neo120DomainAnalysis[] = snapshot.domains.map((d) => {
+    const domainLabel = domainLabels[d.id] ?? d.label;
     const rawFacets = snapshot.facets.filter((f) => f.domain === d.id);
     const scoredFacets = rawFacets.filter((f) => f.score !== null) as Array<
       IpipNeo120FacetResult & { score: number }
@@ -444,18 +204,30 @@ export function buildIpipNeo120Report(
       highestFacet && lowestFacet ? highestFacet.score - lowestFacet.score : null;
     const isDivergentWithinDomain = spread !== null && spread >= 25;
 
-    let summary: string;
-    if (d.score === null || !highestFacet || !lowestFacet) {
-      summary = `${d.label}: insufficient responses to interpret this domain reliably.`;
-    } else if (isDivergentWithinDomain) {
-      summary = `${d.label} averages ${d.score}% overall, but masks a ${spread}-point internal split: elevated ${highestFacet.facetLabel} (${highestFacet.facetCode} ${highestFacet.score}%) contrasted against restrained ${lowestFacet.facetLabel} (${lowestFacet.facetCode} ${lowestFacet.score}%). Broad domain labels alone would flatten this profile.`;
-    } else {
-      summary = `${d.label} reads consistently at ${d.score}% (tight ${spread}-point spread from ${lowestFacet.facetLabel} ${lowestFacet.score}% to ${highestFacet.facetLabel} ${highestFacet.score}%).`;
-    }
+    const highestLocalizedLabel = highestFacet
+      ? dict[highestFacet.facetCode]?.label ?? highestFacet.facetLabel
+      : null;
+    const lowestLocalizedLabel = lowestFacet
+      ? dict[lowestFacet.facetCode]?.label ?? lowestFacet.facetLabel
+      : null;
+
+    const summary = formatDomainSummary(
+      locale,
+      domainLabel,
+      d.score,
+      spread,
+      isDivergentWithinDomain,
+      highestLocalizedLabel,
+      highestFacet?.facetCode ?? null,
+      highestFacet?.score ?? null,
+      lowestLocalizedLabel,
+      lowestFacet?.facetCode ?? null,
+      lowestFacet?.score ?? null
+    );
 
     return {
       domainId: d.id,
-      label: d.label,
+      label: domainLabel,
       score: d.score,
       spread,
       isDivergentWithinDomain,
@@ -466,7 +238,7 @@ export function buildIpipNeo120Report(
       evidence: makeEvidence(
         d.id,
         d.score,
-        `domain_${d.id.toLowerCase()}_${isDivergentWithinDomain ? "divergent" : "consistent"}`,
+        `domain_${d.id.toLowerCase()}_${isDivergentWithinDomain ? "divergent" : d.score === null ? "insufficient" : "consistent"}`,
         locale
       ),
     };
@@ -480,6 +252,7 @@ export function buildIpipNeo120Report(
 
   const interactions: Neo120InteractionInsight[] = [];
   const g = (code: string) => getFacetScore(snapshot, code);
+  const es = locale === "es";
 
   // Within-Extraversion Split: Warmth/Gregariousness vs Assertiveness/Activity
   const e1 = g("E1"), e2 = g("E2"), e3 = g("E3"), e4 = g("E4");
@@ -489,12 +262,24 @@ export function buildIpipNeo120Report(
     if (socialWarmth - assertiveDrive >= 20) {
       interactions.push({
         id: "ext_warm_connector",
-        title: "Sociable Connector Profile (Warmth > Assertiveness)",
-        observation: `Inside Extraversion, Friendliness (${e1}%) and Gregariousness (${e2}%) substantially exceed Assertiveness (${e3}%) and Activity Level (${e4}%). You energize groups through approachability and inclusion rather than commanding the floor.`,
-        strength: "Creates immediate psychological ease and draws diverse voices into collaboration.",
-        blindSpot: "Decisions can stay soft or open-ended when a group needs a single firm directive.",
-        communicationNote: "People remember how welcome they felt in conversation; close with explicit ownership.",
-        decisionReflection: "Check whether consensus-seeking is protecting quality or simply postponing a crisp call.",
+        title: es
+          ? "Perfil de Conector Cálido (Cordialidad > Asertividad)"
+          : "Sociable Connector Profile (Warmth > Assertiveness)",
+        observation: es
+          ? `Dentro de Extraversión, Cordialidad (${e1}%) y Gregarismo (${e2}%) superan ampliamente a Asertividad (${e3}%) y Nivel de Actividad (${e4}%). Dinamizas equipos mediante cercanía e inclusión antes que dirigiendo el turno.`
+          : `Inside Extraversion, Friendliness (${e1}%) and Gregariousness (${e2}%) substantially exceed Assertiveness (${e3}%) and Activity Level (${e4}%). You energize groups through approachability and inclusion rather than commanding the floor.`,
+        strength: es
+          ? "Genera comodidad psicológica rápida e integra voces diversas."
+          : "Creates immediate psychological ease and draws diverse voices into collaboration.",
+        blindSpot: es
+          ? "Las decisiones pueden quedar abiertas cuando el grupo necesita una directriz firme."
+          : "Decisions can stay soft or open-ended when a group needs a single firm directive.",
+        communicationNote: es
+          ? "Cierra los encuentros cálidos con responsable y plazo explícitos."
+          : "People remember how welcome they felt in conversation; close with explicit ownership.",
+        decisionReflection: es
+          ? "Evalúa si buscar consenso protege la calidad o pospone una decisión nítida."
+          : "Check whether consensus-seeking is protecting quality or simply postponing a crisp call.",
         evidence: [
           makeEvidence("EXTRAVERSION", e1, "neo_int_warm_connector", locale, "E1"),
           makeEvidence("EXTRAVERSION", e2, "neo_int_warm_connector", locale, "E2"),
@@ -504,12 +289,24 @@ export function buildIpipNeo120Report(
     } else if (assertiveDrive - socialWarmth >= 20) {
       interactions.push({
         id: "ext_assertive_driver",
-        title: "Assertive Driver Profile (Directive Pace > Social Warmth)",
-        observation: `Inside Extraversion, Assertiveness (${e3}%) and Activity Level (${e4}%) strongly outpace Friendliness (${e1}%) and Gregariousness (${e2}%). Your outward energy channels into steering outcomes and maintaining tempo rather than small talk.`,
-        strength: "Breaks stalemates quickly and drives high-tempo execution in ambiguous meetings.",
-        blindSpot: "Directness and speed can unintentionally leave quieter collaborators feeling unheard.",
-        communicationNote: "Pair crisp directives with one genuine listening pause before finalizing.",
-        decisionReflection: "Ask whether the room genuinely agreed or simply yielded to your momentum.",
+        title: es
+          ? "Perfil de Impulsor Asertivo (Ritmo Directivo > Calidez Social)"
+          : "Assertive Driver Profile (Directive Pace > Social Warmth)",
+        observation: es
+          ? `Dentro de Extraversión, Asertividad (${e3}%) y Nivel de Actividad (${e4}%) superan con claridad a Cordialidad (${e1}%) y Gregarismo (${e2}%). Tu energía se canaliza hacia resultados y ritmo antes que hacia charla social.`
+          : `Inside Extraversion, Assertiveness (${e3}%) and Activity Level (${e4}%) strongly outpace Friendliness (${e1}%) and Gregariousness (${e2}%). Your outward energy channels into steering outcomes and maintaining tempo rather than small talk.`,
+        strength: es
+          ? "Rompe bloqueos con rapidez y sostiene ejecución ágil en reuniones ambiguas."
+          : "Breaks stalemates quickly and drives high-tempo execution in ambiguous meetings.",
+        blindSpot: es
+          ? "La franqueza y la velocidad pueden dejar sin espacio a colaboradores más pausados."
+          : "Directness and speed can unintentionally leave quieter collaborators feeling unheard.",
+        communicationNote: es
+          ? "Acompaña cada directriz clara con una pausa real de escucha antes de cerrar."
+          : "Pair crisp directives with one genuine listening pause before finalizing.",
+        decisionReflection: es
+          ? "Pregunta si la sala coincidió genuinamente o simplemente cedió ante tu impulso."
+          : "Ask whether the room genuinely agreed or simply yielded to your momentum.",
         evidence: [
           makeEvidence("EXTRAVERSION", e3, "neo_int_assertive_driver", locale, "E3"),
           makeEvidence("EXTRAVERSION", e4, "neo_int_assertive_driver", locale, "E4"),
@@ -519,17 +316,59 @@ export function buildIpipNeo120Report(
     }
   }
 
+  // Quiet Commander: Low overall social affiliation + high Assertiveness
+  if (e1 !== null && e2 !== null && e3 !== null && e1 <= 40 && e2 <= 40 && e3 >= 65) {
+    interactions.push({
+      id: "quiet_commander_split",
+      title: es
+        ? "Liderazgo Directo de Baja Sociabilidad (Asertividad Alta / Gregarismo Bajo)"
+        : "Selective Directive Leadership (High Assertiveness / Low Affiliation)",
+      observation: es
+        ? `Tu Asertividad (${e3}%) es elevada mientras Cordialidad (${e1}%) y Gregarismo (${e2}%) permanecen contenidos. Tomas mando con naturalidad en decisiones críticas sin necesitar interacción constante.`
+        : `Your Assertiveness (${e3}%) stands elevated while Friendliness (${e1}%) and Gregariousness (${e2}%) stay restrained. You take charge cleanly during critical calls without relying on constant group energy.`,
+      strength: es
+        ? "Autoridad serena y claridad enfocada en objetivos concretos."
+        : "Composed authority and sharply focused goal direction.",
+      blindSpot: es
+        ? "Tu reserva social puede malinterpretarse como distancia o desinterés."
+        : "Reserved warmth can be misread as detachment during informal alignment.",
+      communicationNote: es
+        ? "Explicita el contexto breve detrás de tus decisiones para quienes valoran cercanía."
+        : "Share a brief line of personal context so teams read direction as supportive.",
+      decisionReflection: es
+        ? "Comprueba si la falta de charla informal oculta objeciones silenciosas."
+        : "Check whether skipping informal check-ins hides quiet dissent.",
+      evidence: [
+        makeEvidence("EXTRAVERSION", e3, "neo_int_quiet_commander", locale, "E3"),
+        makeEvidence("EXTRAVERSION", e1, "neo_int_quiet_commander", locale, "E1"),
+        makeEvidence("EXTRAVERSION", e2, "neo_int_quiet_commander", locale, "E2"),
+      ],
+    });
+  }
+
   // O5 Intellect × C6 Cautiousness
   const o5 = g("O5"), c6 = g("C6");
   if (o5 !== null && c6 !== null && o5 >= 70 && c6 >= 70) {
     interactions.push({
       id: "intellect_cautious_analyst",
-      title: "High-Rigor Conceptual Analyst (Intellect × Cautiousness)",
-      observation: `Elevated Intellect (${o5}%) paired with Cautiousness (${c6}%) favors deep first-principles stress-testing before committing publicly.`,
-      strength: "Catches structural flaws early and builds unusually durable technical arguments.",
-      blindSpot: "Analysis cycles can run long on reversible decisions where a quick experiment costs less.",
-      communicationNote: "Share partial conclusions labeled with confidence level instead of waiting for certainty.",
-      decisionReflection: "Distinguish one-way doors that earn rigor from two-way doors that reward speed.",
+      title: es
+        ? "Analista Conceptual de Alto Rigor (Intelecto × Cautela)"
+        : "High-Rigor Conceptual Analyst (Intellect × Cautiousness)",
+      observation: es
+        ? `Intelecto elevado (${o5}%) junto con Cautela (${c6}%) favorece someter cada hipótesis a prueba desde primeros principios antes de comprometerte públicamente.`
+        : `Elevated Intellect (${o5}%) paired with Cautiousness (${c6}%) favors deep first-principles stress-testing before committing publicly.`,
+      strength: es
+        ? "Detecta fallos estructurales temprano y construye argumentos sólidos."
+        : "Catches structural flaws early and builds unusually durable technical arguments.",
+      blindSpot: es
+        ? "El análisis puede alargarse en decisiones reversibles donde probar cuesta menos."
+        : "Analysis cycles can run long on reversible decisions where a quick experiment costs less.",
+      communicationNote: es
+        ? "Comparte conclusiones parciales con tu nivel de confianza sin esperar certeza total."
+        : "Share partial conclusions labeled with confidence level instead of waiting for certainty.",
+      decisionReflection: es
+        ? "Distingue decisiones irreversibles que exigen rigor de las reversibles que premian velocidad."
+        : "Distinguish one-way doors that earn rigor from two-way doors that reward speed.",
       evidence: [
         makeEvidence("OPENNESS", o5, "neo_int_analyst", locale, "O5"),
         makeEvidence("CONSCIENTIOUSNESS", c6, "neo_int_analyst", locale, "C6"),
@@ -542,12 +381,24 @@ export function buildIpipNeo120Report(
   if (e3 !== null && a4 !== null && e3 >= 70 && a4 <= 40) {
     interactions.push({
       id: "assertive_unfiltered",
-      title: "Direct Challenge Style (Assertiveness × Low Cooperation)",
-      observation: `High Assertiveness (${e3}%) with low Cooperation (${a4}%) signals comfort with blunt disagreement and direct course-correction.`,
-      strength: "Surfaces flaws quickly without passive politeness slowing decisions.",
-      blindSpot: "Can trigger defensive reactions that bury valid substance.",
-      communicationNote: "Paraphrase the other side's core constraint once before presenting your rebuttal.",
-      decisionReflection: "Separate rigor on the problem from unnecessary friction with the person.",
+      title: es
+        ? "Estilo de Desafío Directo (Asertividad × Baja Cooperación)"
+        : "Direct Challenge Style (Assertiveness × Low Cooperation)",
+      observation: es
+        ? `Alta Asertividad (${e3}%) con baja Cooperación (${a4}%) refleja comodidad con el desacuerdo franco y la corrección directa.`
+        : `High Assertiveness (${e3}%) with low Cooperation (${a4}%) signals comfort with blunt disagreement and direct course-correction.`,
+      strength: es
+        ? "Expone fallos con rapidez sin rodeos de cortesía pasiva."
+        : "Surfaces flaws quickly without passive politeness slowing decisions.",
+      blindSpot: es
+        ? "Puede activar respuestas defensivas que opacan argumentos válidos."
+        : "Can trigger defensive reactions that bury valid substance.",
+      communicationNote: es
+        ? "Resume una vez la restricción clave del otro antes de presentar tu réplica."
+        : "Paraphrase the other side's core constraint once before presenting your rebuttal.",
+      decisionReflection: es
+        ? "Separa rigor sobre el problema de fricción innecesaria con la persona."
+        : "Separate rigor on the problem from unnecessary friction with the person.",
       evidence: [
         makeEvidence("EXTRAVERSION", e3, "neo_int_challenge", locale, "E3"),
         makeEvidence("AGREEABLENESS", a4, "neo_int_challenge", locale, "A4"),
@@ -556,12 +407,24 @@ export function buildIpipNeo120Report(
   } else if (e3 !== null && a4 !== null && e3 <= 40 && a4 >= 70) {
     interactions.push({
       id: "diplomatic_accommodator",
-      title: "Diplomatic Stabilizer (Low Assertiveness × High Cooperation)",
-      observation: `Restrained Assertiveness (${e3}%) paired with high Cooperation (${a4}%) prioritizes harmony and careful listening.`,
-      strength: "De-escalates tense rooms and preserves durable working trust.",
-      blindSpot: "Critical objections may stay unvoiced until compromises harden.",
-      communicationNote: "Put written objections on the table early before group momentum locks in.",
-      decisionReflection: "Notice when agreement feels easier than clarity.",
+      title: es
+        ? "Estabilizador Diplomático (Baja Asertividad × Alta Cooperación)"
+        : "Diplomatic Stabilizer (Low Assertiveness × High Cooperation)",
+      observation: es
+        ? `Asertividad contenida (${e3}%) junto con alta Cooperación (${a4}%) prioriza la armonía y la escucha cuidada.`
+        : `Restrained Assertiveness (${e3}%) paired with high Cooperation (${a4}%) prioritizes harmony and careful listening.`,
+      strength: es
+        ? "Desactiva salas tensas y protege la confianza operativa duradera."
+        : "De-escalates tense rooms and preserves durable working trust.",
+      blindSpot: es
+        ? "Las objeciones clave pueden callarse hasta que el acuerdo ya se cerró."
+        : "Critical objections may stay unvoiced until compromises harden.",
+      communicationNote: es
+        ? "Aporta objeciones por escrito temprano antes de que el consenso se cierre."
+        : "Put written objections on the table early before group momentum locks in.",
+      decisionReflection: es
+        ? "Observa cuándo acordar se siente más fácil que precisar."
+        : "Notice when agreement feels easier than clarity.",
       evidence: [
         makeEvidence("EXTRAVERSION", e3, "neo_int_diplomat", locale, "E3"),
         makeEvidence("AGREEABLENESS", a4, "neo_int_diplomat", locale, "A4"),
@@ -570,33 +433,57 @@ export function buildIpipNeo120Report(
   }
 
   // N1 Anxiety × C1 Self-Efficacy
-  const n1 = g("N1"), c1 = g("C1");
+  const n1 = g("N1"), n4 = g("N4"), c1 = g("C1");
   if (n1 !== null && c1 !== null && n1 >= 65 && c1 >= 65) {
     interactions.push({
       id: "vigilant_capable",
-      title: "Vigilant High-Competence Tension (Anxiety × Self-Efficacy)",
-      observation: `You pair high Anxiety (${n1}%) with strong Self-Efficacy (${c1}%), combining genuine capability with relentless threat scanning.`,
-      strength: "Anticipates edge cases while executing solutions competently.",
-      blindSpot: "Internal pressure can stay elevated even when outcomes are safely on track.",
-      communicationNote: "Define objective 'good enough' checkpoints aloud with stakeholders.",
-      decisionReflection: "Check whether worry reflects real risk or perfectionist habit.",
+      title: es
+        ? "Tensión de Alta Competencia Vigilante (Ansiedad × Autoeficacia)"
+        : "Vigilant High-Competence Tension (Anxiety × Self-Efficacy)",
+      observation: es
+        ? `Combinas alta Ansiedad (${n1}%) con fuerte Autoeficacia (${c1}%), uniendo capacidad sólida con monitoreo constante de riesgos.`
+        : `You pair high Anxiety (${n1}%) with strong Self-Efficacy (${c1}%), combining genuine capability with relentless threat scanning.`,
+      strength: es
+        ? "Anticipa casos límite mientras ejecuta soluciones con solvencia."
+        : "Anticipates edge cases while executing solutions competently.",
+      blindSpot: es
+        ? "La presión interna puede mantenerse alta incluso con resultados encaminados."
+        : "Internal pressure can stay elevated even when outcomes are safely on track.",
+      communicationNote: es
+        ? "Acuerda criterios objetivos de 'suficientemente bueno' con tus aliados."
+        : "Define objective 'good enough' checkpoints aloud with stakeholders.",
+      decisionReflection: es
+        ? "Verifica si la alerta responde a riesgo real o a hábito perfeccionista."
+        : "Check whether worry reflects real risk or perfectionist habit.",
       evidence: [
         makeEvidence("NEUROTICISM", n1, "neo_int_vigilant_capable", locale, "N1"),
         makeEvidence("CONSCIENTIOUSNESS", c1, "neo_int_vigilant_capable", locale, "C1"),
       ],
     });
-  } else if (n1 !== null && n1 >= 65 && (g("N4") ?? 0) >= 65) {
+  } else if (n1 !== null && n4 !== null && n1 >= 65 && n4 >= 65) {
     interactions.push({
       id: "cautious_scrutiny_sensitivity",
-      title: "Scrutiny-Sensitive Vigilance (Anxiety × Self-Consciousness)",
-      observation: `Elevated Anxiety (${n1}%) alongside Self-Consciousness (${g("N4")}%) heightens alertness to evaluation and unscripted exposure.`,
-      strength: "Strong preparation and sensitivity to audience expectations.",
-      blindSpot: "Delaying visibility until work feels bulletproof can forfeit timely feedback.",
-      communicationNote: "Use short written notes or smaller trusted reviews before wide broadcasts.",
-      decisionReflection: "Ask what concrete evidence supports the feared judgment.",
+      title: es
+        ? "Vigilancia Sensible al Escrutinio (Ansiedad × Autoconciencia)"
+        : "Scrutiny-Sensitive Vigilance (Anxiety × Self-Consciousness)",
+      observation: es
+        ? `Ansiedad elevada (${n1}%) junto con Autoconciencia (${n4}%) intensifica la alerta ante evaluación o exposición improvisada.`
+        : `Elevated Anxiety (${n1}%) alongside Self-Consciousness (${n4}%) heightens alertness to evaluation and unscripted exposure.`,
+      strength: es
+        ? "Preparación cuidada y sensibilidad ante expectativas de la audiencia."
+        : "Strong preparation and sensitivity to audience expectations.",
+      blindSpot: es
+        ? "Retrasar visibilidad hasta sentir blindaje total puede frenar feedback temprano."
+        : "Delaying visibility until work feels bulletproof can forfeit timely feedback.",
+      communicationNote: es
+        ? "Usa notas breves por escrito o revisiones pequeñas antes de anuncios amplios."
+        : "Use short written notes or smaller trusted reviews before wide broadcasts.",
+      decisionReflection: es
+        ? "Pregúntate qué evidencia concreta respalda el juicio temido."
+        : "Ask what concrete evidence supports the feared judgment.",
       evidence: [
         makeEvidence("NEUROTICISM", n1, "neo_int_scrutiny", locale, "N1"),
-        makeEvidence("NEUROTICISM", g("N4"), "neo_int_scrutiny", locale, "N4"),
+        makeEvidence("NEUROTICISM", n4, "neo_int_scrutiny", locale, "N4"),
       ],
     });
   }
@@ -606,12 +493,24 @@ export function buildIpipNeo120Report(
   if (o1 !== null && c2 !== null && o1 >= 70 && c2 <= 40) {
     interactions.push({
       id: "creative_divergence",
-      title: "Unconstrained Ideator (Imagination × Low Orderliness)",
-      observation: `High Imagination (${o1}%) with flexible Orderliness (${c2}%) favors broad exploration over rigid systems.`,
-      strength: "Breaks stale patterns rapidly in early conceptual stages.",
-      blindSpot: "Open loops multiply unless constrained to explicit finish lines.",
-      communicationNote: "Separate brainstorming notes from committed execution checklists.",
-      decisionReflection: "Cap active experiments before generating fresh concepts.",
+      title: es
+        ? "Ideador sin Restricciones (Imaginación × Orden Flexible)"
+        : "Unconstrained Ideator (Imagination × Low Orderliness)",
+      observation: es
+        ? `Alta Imaginación (${o1}%) con Orden flexible (${c2}%) favorece la exploración amplia sobre sistemas rígidos.`
+        : `High Imagination (${o1}%) with flexible Orderliness (${c2}%) favors broad exploration over rigid systems.`,
+      strength: es
+        ? "Rompe patrones estancados rápidamente en fases conceptuales iniciales."
+        : "Breaks stale patterns rapidly in early conceptual stages.",
+      blindSpot: es
+        ? "Los bucles abiertos se multiplican si no se fijan líneas explícitas de cierre."
+        : "Open loops multiply unless constrained to explicit finish lines.",
+      communicationNote: es
+        ? "Separa notas de ideación de listas comprometidas de ejecución."
+        : "Separate brainstorming notes from committed execution checklists.",
+      decisionReflection: es
+        ? "Limita los experimentos activos antes de abrir conceptos nuevos."
+        : "Cap active experiments before generating fresh concepts.",
       evidence: [
         makeEvidence("OPENNESS", o1, "neo_int_ideator", locale, "O1"),
         makeEvidence("CONSCIENTIOUSNESS", c2, "neo_int_ideator", locale, "C2"),
@@ -619,50 +518,73 @@ export function buildIpipNeo120Report(
     });
   }
 
-  // Pick 4 tailored 6-field experiments based on live facet triggers
-  const expIds: Array<{ id: string; facet: string; domain: string }> = [];
+  // Balanced-profile adaptive interaction when most facets sit in the balanced 36–64 band
+  const balancedCount = facetAnalyses.filter((f) => f.band === "balanced").length;
+  if (interactions.length === 0 && balancedCount >= 18 && highestFacets[0] && lowestFacets[0]) {
+    interactions.push({
+      id: "balanced_adaptive_range",
+      title: es
+        ? "Rango Adaptativo Equilibrado (Modulación Contextual)"
+        : "Adaptive Balanced Range (Context-Modulated Profile)",
+      observation: es
+        ? `${balancedCount} de las 30 facetas se sitúan en la franja equilibrada (36–64). Tus extremos relativos son ${highestFacets[0].facetLabel} (${highestFacets[0].facetCode} ${highestFacets[0].score}%) y ${lowestFacets[0].facetLabel} (${lowestFacets[0].facetCode} ${lowestFacets[0].score}%).`
+        : `${balancedCount} of 30 facets fall inside the balanced range (36–64). Your relative anchors are ${highestFacets[0].facetLabel} (${highestFacets[0].facetCode} ${highestFacets[0].score}%) and ${lowestFacets[0].facetLabel} (${lowestFacets[0].facetCode} ${lowestFacets[0].score}%).`,
+      strength: es
+        ? "Flexibilidad para modular estilo entre contextos muy distintos sin rigidez extrema."
+        : "Flexibility to modulate style across contrasting contexts without rigid extremes.",
+      blindSpot: es
+        ? "Los objetivos o prioridades poco explícitos pueden difuminar tu sello distintivo."
+        : "Implicit priorities can occasionally blur which mode you intentionally choose to lead with.",
+      communicationNote: es
+        ? "Nombra explícitamente qué papel asumes al abrir cada reunión o proyecto."
+        : "State explicitly which mode you are bringing when opening a project or meeting.",
+      decisionReflection: es
+        ? "Elige con intención si este contexto requiere velocidad o cautela."
+        : "Choose deliberately whether the context rewards speed or caution.",
+      evidence: [
+        makeEvidence(highestFacets[0].domain, highestFacets[0].score, "neo_int_balanced", locale, highestFacets[0].facetCode),
+        makeEvidence(lowestFacets[0].domain, lowestFacets[0].score, "neo_int_balanced", locale, lowestFacets[0].facetCode),
+      ],
+    });
+  }
+
+  // Pick up to 4 tailored 6-field experiments backed by real non-null evidence
+  const expCandidates: Array<{ id: string; facet: string; domain: string }> = [];
   if (interactions.some((i) => i.id === "ext_warm_connector")) {
-    expIds.push({ id: "exp_warmth_direct_ask", facet: "E1", domain: "EXTRAVERSION" });
+    expCandidates.push({ id: "exp_warmth_direct_ask", facet: "E1", domain: "EXTRAVERSION" });
   }
   if (interactions.some((i) => i.id === "ext_assertive_driver")) {
-    expIds.push({ id: "exp_quiet_voice_prompt", facet: "E3", domain: "EXTRAVERSION" });
+    expCandidates.push({ id: "exp_quiet_voice_prompt", facet: "E3", domain: "EXTRAVERSION" });
   }
-  if ((a4 ?? 50) <= 40) expIds.push({ id: "exp_paraphrase_before_objection", facet: "A4", domain: "AGREEABLENESS" });
-  if ((a4 ?? 50) >= 70) expIds.push({ id: "exp_warmth_boundary_draft", facet: "A4", domain: "AGREEABLENESS" });
-  if ((n1 ?? 50) >= 65) expIds.push({ id: "exp_written_cooldown_15m", facet: "N1", domain: "NEUROTICISM" });
-  if ((c6 ?? 50) >= 70) expIds.push({ id: "exp_reversible_timebox", facet: "C6", domain: "CONSCIENTIOUSNESS" });
-  if ((o5 ?? 50) >= 70) expIds.push({ id: "exp_assumption_stress_test", facet: "O5", domain: "OPENNESS" });
-  if ((o1 ?? 50) >= 70 && (c2 ?? 50) <= 45) expIds.push({ id: "exp_one_artifact_cap", facet: "O1", domain: "OPENNESS" });
-  if ((e2 ?? 50) <= 35) expIds.push({ id: "exp_midweek_written_note", facet: "E2", domain: "EXTRAVERSION" });
-  if ((g("N4") ?? 50) >= 65) expIds.push({ id: "exp_low_stakes_exposure", facet: "N4", domain: "NEUROTICISM" });
-  if ((g("E4") ?? 50) >= 75) expIds.push({ id: "exp_energy_audit_2x2", facet: "E4", domain: "EXTRAVERSION" });
-  if ((g("C4") ?? 50) >= 75) expIds.push({ id: "exp_values_alignment_check", facet: "C4", domain: "CONSCIENTIOUSNESS" });
+  if (a4 !== null && a4 <= 40) expCandidates.push({ id: "exp_paraphrase_before_objection", facet: "A4", domain: "AGREEABLENESS" });
+  if (a4 !== null && a4 >= 70) expCandidates.push({ id: "exp_warmth_boundary_draft", facet: "A4", domain: "AGREEABLENESS" });
+  if (n1 !== null && n1 >= 65) expCandidates.push({ id: "exp_written_cooldown_15m", facet: "N1", domain: "NEUROTICISM" });
+  if (c6 !== null && c6 >= 70) expCandidates.push({ id: "exp_reversible_timebox", facet: "C6", domain: "CONSCIENTIOUSNESS" });
+  if (o5 !== null && o5 >= 70) expCandidates.push({ id: "exp_assumption_stress_test", facet: "O5", domain: "OPENNESS" });
+  if (o1 !== null && c2 !== null && o1 >= 70 && c2 <= 45) expCandidates.push({ id: "exp_one_artifact_cap", facet: "O1", domain: "OPENNESS" });
+  if (e2 !== null && e2 <= 35) expCandidates.push({ id: "exp_midweek_written_note", facet: "E2", domain: "EXTRAVERSION" });
+  if (n4 !== null && n4 >= 65) expCandidates.push({ id: "exp_low_stakes_exposure", facet: "N4", domain: "NEUROTICISM" });
+  if (e4 !== null && e4 >= 75) expCandidates.push({ id: "exp_energy_audit_2x2", facet: "E4", domain: "EXTRAVERSION" });
+  const c4 = g("C4");
+  if (c4 !== null && c4 >= 75) expCandidates.push({ id: "exp_values_alignment_check", facet: "C4", domain: "CONSCIENTIOUSNESS" });
+  if (highestFacets[0]) {
+    expCandidates.push({ id: "exp_decision_rationale_doc", facet: highestFacets[0].facetCode, domain: highestFacets[0].domain });
+    expCandidates.push({ id: "exp_values_alignment_check", facet: highestFacets[0].facetCode, domain: highestFacets[0].domain });
+  }
 
-  // Deduplicate and pad to 4 using core evidence-linked fallbacks
   const pickedIds = new Set<string>();
   const developmentPlaybook: StructuredExperiment[] = [];
-  for (const cand of expIds) {
-    if (pickedIds.has(cand.id) || developmentPlaybook.length >= 4) continue;
+  for (const cand of expCandidates) {
+    const scoreVal = g(cand.facet);
+    if (scoreVal === null || pickedIds.has(cand.id) || developmentPlaybook.length >= 4) continue;
     pickedIds.add(cand.id);
     developmentPlaybook.push(
       instantiateExperiment(
         cand.id,
-        [makeEvidence(cand.domain, g(cand.facet), `playbook_${cand.id}`, locale, cand.facet)],
+        [makeEvidence(cand.domain, scoreVal, `playbook_${cand.id}`, locale, cand.facet)],
         locale
       )
     );
-  }
-  if (developmentPlaybook.length < 4 && highestFacets[0]) {
-    const hf = highestFacets[0];
-    if (!pickedIds.has("exp_values_alignment_check")) {
-      developmentPlaybook.push(
-        instantiateExperiment(
-          "exp_values_alignment_check",
-          [makeEvidence(hf.domain, hf.score, "playbook_fallback_alignment", locale, hf.facetCode)],
-          locale
-        )
-      );
-    }
   }
 
   const divergentCount = domainAnalyses.filter((d) => d.isDivergentWithinDomain).length;
@@ -673,35 +595,117 @@ export function buildIpipNeo120Report(
   const lowDomain = sortedDomains[sortedDomains.length - 1];
 
   const executiveSummary =
-    topDomain && lowDomain
-      ? `Your highest domain is ${topDomain.label} (${topDomain.score}%) and lowest is ${lowDomain.label} (${lowDomain.score}%). Across 30 facets, ${divergentCount} domain(s) show a divergent internal spread (≥25 pts) where broad trait labels alone would blur distinct habits. Peak facets: ${highestFacets
-          .slice(0, 3)
-          .map((f) => `${f.facetLabel} (${f.facetCode} ${f.score}%)`)
-          .join(", ")}.`
-      : "Complete at least 80% of items per domain to generate a complete 30-facet executive synthesis.";
+    topDomain && lowDomain && topDomain.score !== null && lowDomain.score !== null && highestFacets.length > 0
+      ? formatExecutiveSummary(
+          locale,
+          topDomain.label,
+          topDomain.score,
+          lowDomain.label,
+          lowDomain.score,
+          divergentCount,
+          highestFacets
+            .slice(0, 3)
+            .map((f) => `${f.facetLabel} (${f.facetCode} ${f.score}%)`)
+            .join(", ")
+        )
+      : strings.insufficientExecutive;
+
+  const commItem = (
+    val: number | null,
+    highText: string,
+    balText: string,
+    lowText: string,
+    missingText: string
+  ): string => {
+    const b = neo120BandOf(val);
+    if (b === "insufficient_information") return missingText;
+    if (b === "high") return highText;
+    if (b === "low") return lowText;
+    return balText;
+  };
 
   const communicationPreferences = [
-    (e1 ?? 50) >= 65
-      ? `Warmth-first entry (E1 ${e1}%): naturally opens exchanges through rapport and psychological ease.`
-      : `Task-first entry (E1 ${e1}%): opens exchanges directly with purpose and concise framing.`,
-    (e3 ?? 50) >= 65
-      ? `Directive pacing (E3 ${e3}%): comfortable steering agendas and naming next steps aloud.`
-      : `Consultative pacing (E3 ${e3}%): lets others finish framing before adding measured input.`,
-    (a4 ?? 50) >= 65
-      ? `Collaborative repair (A4 ${a4}%): favors de-escalation and mutually acceptable wording.`
-      : `Direct candor (A4 ${a4}%): prefers naming friction plainly over smoothing it over.`,
+    commItem(
+      e1,
+      es
+        ? `Apertura basada en cercanía (E1 ${e1}%): sueles iniciar el diálogo desde sintonía y comodidad.`
+        : `Warmth-first entry (E1 ${e1}%): opens exchanges through rapport and psychological ease.`,
+      es
+        ? `Apertura equilibrada (E1 ${e1}%): combinas cordialidad breve con entrada clara al tema.`
+        : `Balanced entry (E1 ${e1}%): mixes brief warmth with concise topic framing.`,
+      es
+        ? `Apertura directa a la tarea (E1 ${e1}%): entras directamente al propósito sin rodeos sociales.`
+        : `Task-first entry (E1 ${e1}%): opens directly with purpose and concise framing.`,
+      es ? "E1 (Cordialidad): datos insuficientes." : "E1 (Friendliness): insufficient data."
+    ),
+    commItem(
+      e3,
+      es
+        ? `Ritmo directivo (E3 ${e3}%): guías agendas y nombras siguientes pasos con soltura.`
+        : `Directive pacing (E3 ${e3}%): comfortable steering agendas and naming next steps aloud.`,
+      es
+        ? `Ritmo flexible (E3 ${e3}%): alternas entre conducir y ceder turno según haga falta.`
+        : `Flexible pacing (E3 ${e3}%): toggles between leading and yielding the floor cleanly.`,
+      es
+        ? `Ritmo consultivo (E3 ${e3}%): escuchas el planteamiento completo antes de sumar criterio.`
+        : `Consultative pacing (E3 ${e3}%): listens through full framing before adding measured input.`,
+      es ? "E3 (Asertividad): datos insuficientes." : "E3 (Assertiveness): insufficient data."
+    ),
+    commItem(
+      a4,
+      es
+        ? `Reparación colaborativa (A4 ${a4}%): buscas desescalada y términos compartidos.`
+        : `Collaborative repair (A4 ${a4}%): favors de-escalation and mutually acceptable wording.`,
+      es
+        ? `Diálogo firme y abierto (A4 ${a4}%): escuchas con calma sin renunciar a límites clave.`
+        : `Steady candid dialogue (A4 ${a4}%): collaborates smoothly while keeping core boundaries clear.`,
+      es
+        ? `Franqueza directa (A4 ${a4}%): prefieres nombrar fricciones con claridad antes que suavizarlas.`
+        : `Direct candor (A4 ${a4}%): prefers naming friction plainly over smoothing it over.`,
+      es ? "A4 (Cooperación): datos insuficientes." : "A4 (Cooperation): insufficient data."
+    ),
   ];
 
   const decisionReflections = [
-    (c6 ?? 50) >= 65
-      ? `Deliberate pre-check (C6 ${c6}%): prefers evaluating downside scenarios before commitment.`
-      : `Iterative bias (C6 ${c6}%): prefers committing quickly and adjusting from real feedback.`,
-    (o5 ?? 50) >= 65
-      ? `Conceptual framing (O5 ${o5}%): zooms out to underlying models before picking tactics.`
-      : `Concrete framing (O5 ${o5}%): anchors immediately in practical facts and proven steps.`,
-    (n1 ?? 50) >= 65
-      ? `Risk-alert lens (N1 ${n1}%): scans edge cases rapidly — verify probability before delaying.`
-      : `Steady tolerance (N1 ${n1}%): handles uncertainty calmly — double-check missed early signals.`,
+    commItem(
+      c6,
+      es
+        ? `Revisión deliberada (C6 ${c6}%): evalúas escenarios adversos antes de comprometerte.`
+        : `Deliberate pre-check (C6 ${c6}%): evaluates downside scenarios before commitment.`,
+      es
+        ? `Rigor proporcional (C6 ${c6}%): calibras cuánto analizar según reversibilidad.`
+        : `Proportional rigor (C6 ${c6}%): scales analysis depth to reversibility.`,
+      es
+        ? `Sesgo iterativo (C6 ${c6}%): decides rápido y ajustas con feedback real.`
+        : `Iterative bias (C6 ${c6}%): commits quickly and adjusts from real feedback.`,
+      es ? "C6 (Cautela): datos insuficientes." : "C6 (Cautiousness): insufficient data."
+    ),
+    commItem(
+      o5,
+      es
+        ? `Encuadre conceptual (O5 ${o5}%): miras modelos de fondo antes de elegir táctica.`
+        : `Conceptual framing (O5 ${o5}%): zooms out to underlying models before picking tactics.`,
+      es
+        ? `Encuadre mixto (O5 ${o5}%): conectas teoría útil con pasos inmediatos.`
+        : `Applied framing (O5 ${o5}%): links practical models directly to immediate steps.`,
+      es
+        ? `Encuadre concreto (O5 ${o5}%): te anclas en hechos tangibles y pasos probados.`
+        : `Concrete framing (O5 ${o5}%): anchors in practical facts and proven steps.`,
+      es ? "O5 (Intelecto): datos insuficientes." : "O5 (Intellect): insufficient data."
+    ),
+    commItem(
+      n1,
+      es
+        ? `Lente de alerta ante riesgo (N1 ${n1}%): detectas casos límite rápido; contrasta probabilidad.`
+        : `Risk-alert lens (N1 ${n1}%): flags edge cases quickly; verify probability before delaying.`,
+      es
+        ? `Vigilancia medida (N1 ${n1}%): ponderas riesgos plausibles sin tensión constante.`
+        : `Measured risk check (N1 ${n1}%): registers plausible risks without lingering tension.`,
+      es
+        ? `Tolerancia serena (N1 ${n1}%): manejas incertidumbre con calma; revisa señales tempranas.`
+        : `Steady tolerance (N1 ${n1}%): handles uncertainty calmly; double-check early signals.`,
+      es ? "N1 (Ansiedad): datos insuficientes." : "N1 (Anxiety): insufficient data."
+    ),
   ];
 
   return {
@@ -709,7 +713,12 @@ export function buildIpipNeo120Report(
     reportVersion: NEO120_REPORT_VERSION,
     locale,
     overallStatus: snapshot.overallStatus,
-    scaleDisclaimer: IPIP_NEO_120_METADATA.scaleDisclaimer,
+    scaleDisclaimer: strings.scaleDisclaimer,
+    thresholdDisclosure:
+      locale === "es"
+        ? NEO120_THRESHOLD_CONVENTIONS.disclosureEs
+        : NEO120_THRESHOLD_CONVENTIONS.disclosureEn,
+    localizationStatus: NEO120_LOCALIZATION_STATUS,
     reproducibilityDigest: snapshot.reproducibilityDigest,
     executiveSummary,
     domainAnalyses,
@@ -723,29 +732,47 @@ export function buildIpipNeo120Report(
   };
 }
 
+export type SyntheticPersonaId =
+  | "warm-connector"
+  | "assertive-driver"
+  | "analytical-sentinel"
+  | "balanced-generalist"
+  | "divergent-visionary"
+  | "quiet-commander"
+  | "vigilant-perfectionist";
+
 export interface SyntheticNeo120Persona {
-  id: "warm-connector" | "assertive-driver" | "analytical-sentinel";
+  id: SyntheticPersonaId;
+  isSyntheticEditorialExample: true;
   label: string;
+  labelEs: string;
   tagline: string;
+  taglineEs: string;
   description: string;
+  descriptionEs: string;
   facetTargets: Record<string, number>; // 1..5 keyed target (auto-inverted for '-' items)
 }
 
 /**
- * Three synthetic IPIP-NEO-120 personas demonstrating why 30-facet profiles
- * differentiate individuals with identical broad domain scores:
- * - `warm-connector` & `assertive-driver` BOTH average Extraversion = 79%!
+ * Seven synthetic editorial IPIP-NEO-120 examples — explicitly NOT validated
+ * personality categories or population norms.
+ * Note: `warm-connector` & `assertive-driver` BOTH average Extraversion = 79%!
  */
 export const SYNTHETIC_NEO120_PERSONAS: SyntheticNeo120Persona[] = [
   {
     id: "warm-connector",
-    label: "Person A — Warm Connector",
+    isSyntheticEditorialExample: true,
+    label: "1. Warm Connector",
+    labelEs: "1. Conector Cálido",
     tagline: "High Extraversion (79%) driven by Friendliness & Gregariousness",
+    taglineEs: "Extraversión alta (79%) impulsada por Cordialidad y Gregarismo",
     description:
       "Sociable, enthusiastic, and harmony-leaning. Generates energy through rapport, warmth, and group inclusion.",
+    descriptionEs:
+      "Sociable, entusiasta y orientado a la armonía. Genera energía mediante cercanía, calidez e inclusión grupal.",
     facetTargets: {
       N1: 2, N2: 2, N3: 2, N4: 2, N5: 3, N6: 2,
-      E1: 5, E2: 5, E3: 3, E4: 4, E5: 3, E6: 5, // sum = 25/30 -> mean 4.17 -> 79%!
+      E1: 5, E2: 5, E3: 3, E4: 4, E5: 3, E6: 5, // mean 4.17 -> 79%
       O1: 4, O2: 4, O3: 4, O4: 4, O5: 3, O6: 4,
       A1: 5, A2: 4, A3: 5, A4: 5, A5: 4, A6: 5,
       C1: 4, C2: 3, C3: 4, C4: 3, C5: 3, C6: 3,
@@ -753,13 +780,18 @@ export const SYNTHETIC_NEO120_PERSONAS: SyntheticNeo120Persona[] = [
   },
   {
     id: "assertive-driver",
-    label: "Person B — Assertive Driver",
+    isSyntheticEditorialExample: true,
+    label: "2. Assertive Driver",
+    labelEs: "2. Impulsor Asertivo",
     tagline: "Identical Extraversion (79%) driven by Assertiveness & Activity Level",
+    taglineEs: "Idéntica Extraversión (79%) impulsada por Asertividad y Actividad",
     description:
-      "Outcome-focused, fast-paced, and candid. Identical broad Extraversion domain average, opposite interpersonal texture.",
+      "Outcome-focused, fast-paced, and candid. Identical broad Extraversion domain average, contrasting interpersonal texture.",
+    descriptionEs:
+      "Orientado a resultados, ritmo ágil y trato franco. Igual promedio amplio de Extraversión con textura opuesta.",
     facetTargets: {
       N1: 2, N2: 3, N3: 1, N4: 1, N5: 3, N6: 1,
-      E1: 3, E2: 3, E3: 5, E4: 5, E5: 4, E6: 5, // sum = 25/30 -> mean 4.17 -> EXACT SAME 79%!
+      E1: 3, E2: 3, E3: 5, E4: 5, E5: 4, E6: 5, // mean 4.17 -> EXACT SAME 79%
       O1: 3, O2: 2, O3: 2, O4: 4, O5: 4, O6: 3,
       A1: 2, A2: 3, A3: 2, A4: 2, A5: 2, A6: 2,
       C1: 5, C2: 4, C3: 4, C4: 5, C5: 5, C6: 3,
@@ -767,16 +799,97 @@ export const SYNTHETIC_NEO120_PERSONAS: SyntheticNeo120Persona[] = [
   },
   {
     id: "analytical-sentinel",
-    label: "Person C — Analytical Sentinel",
-    tagline: "Low Extraversion (25%) with Peak Intellect, Cautiousness & Vigilance",
+    isSyntheticEditorialExample: true,
+    label: "3. Analytical Sentinel",
+    labelEs: "3. Centinela Analítico",
+    tagline: "Low Extraversion (25%) with peak Intellect, Cautiousness & Vigilance",
+    taglineEs: "Extraversión baja (25%) con alto Intelecto, Cautela y Vigilancia",
     description:
-      "Reflective, independent, and deeply systematic. Thrives in quiet deep work with high sensitivity to error and scrutiny.",
+      "Reflective, independent, and deeply systematic. Prefers focused solo depth with careful risk verification.",
+    descriptionEs:
+      "Reflexivo, independiente y metódico. Prefiere trabajo profundo en solitario con cuidadosa verificación de riesgos.",
     facetTargets: {
       N1: 4, N2: 2, N3: 3, N4: 4, N5: 2, N6: 3,
-      E1: 2, E2: 1, E3: 2, E4: 2, E5: 2, E6: 3, // sum = 12/30 -> mean 2.00 -> 25%
+      E1: 2, E2: 1, E3: 2, E4: 2, E5: 2, E6: 3, // mean 2.00 -> 25%
       O1: 4, O2: 4, O3: 3, O4: 2, O5: 5, O6: 4,
       A1: 3, A2: 5, A3: 3, A4: 4, A5: 4, A6: 3,
       C1: 4, C2: 5, C3: 5, C4: 4, C5: 4, C6: 5,
+    },
+  },
+  {
+    id: "balanced-generalist",
+    isSyntheticEditorialExample: true,
+    label: "4. Balanced Generalist",
+    labelEs: "4. Generalista Equilibrado",
+    tagline: "Mid-band 36–64% profile showcasing balanced strengths & blind spots",
+    taglineEs: "Perfil central 36–64% con fortalezas y puntos ciegos equilibrados",
+    description:
+      "Synthetic baseline with every facet anchored near the balanced band — demonstrating distinct mid-range nuance rather than extreme claims.",
+    descriptionEs:
+      "Referencia sintética con todas las facetas cerca de la franja equilibrada, mostrando matices centrales propios.",
+    facetTargets: {
+      N1: 3, N2: 3, N3: 3, N4: 3, N5: 3, N6: 3,
+      E1: 3, E2: 3, E3: 3, E4: 3, E5: 3, E6: 3,
+      O1: 3, O2: 3, O3: 3, O4: 3, O5: 3, O6: 3,
+      A1: 3, A2: 3, A3: 3, A4: 3, A5: 3, A6: 3,
+      C1: 3, C2: 3, C3: 3, C4: 3, C5: 3, C6: 3,
+    },
+  },
+  {
+    id: "divergent-visionary",
+    isSyntheticEditorialExample: true,
+    label: "5. High Openness / Low Conscientiousness",
+    labelEs: "5. Alta Apertura / Baja Responsabilidad",
+    tagline: "Expansive Imagination & Intellect paired with flexible structure",
+    taglineEs: "Imaginación e Intelecto expansivos junto con estructura flexible",
+    description:
+      "Generates original directions easily and embraces experimentation, while systems and administrative closure demand deliberate scaffolding.",
+    descriptionEs:
+      "Genera enfoques originales con facilidad y disfruta experimentar, mientras el cierre administrativo pide soporte deliberado.",
+    facetTargets: {
+      N1: 3, N2: 2, N3: 3, N4: 2, N5: 4, N6: 3,
+      E1: 4, E2: 4, E3: 3, E4: 4, E5: 5, E6: 4,
+      O1: 5, O2: 5, O3: 4, O4: 5, O5: 5, O6: 5,
+      A1: 4, A2: 3, A3: 4, A4: 3, A5: 3, A6: 4,
+      C1: 3, C2: 1, C3: 2, C4: 3, C5: 1, C6: 2,
+    },
+  },
+  {
+    id: "quiet-commander",
+    isSyntheticEditorialExample: true,
+    label: "6. Low Extraversion / High Assertiveness",
+    labelEs: "6. Baja Extraversión / Alta Asertividad",
+    tagline: "Reserved affiliation paired with decisive ownership",
+    taglineEs: "Afiliación reservada combinada con dirección decidida",
+    description:
+      "Prefers solitude and minimal small talk yet steps up decisively when ownership or strategic direction is unclear.",
+    descriptionEs:
+      "Prefiere foco en solitario y poca charla informal, pero asume mando decidido cuando falta rumbo claro.",
+    facetTargets: {
+      N1: 2, N2: 3, N3: 2, N4: 1, N5: 2, N6: 1,
+      E1: 1, E2: 1, E3: 5, E4: 3, E5: 2, E6: 2, // E = 33% despite E3 = 100%!
+      O1: 3, O2: 2, O3: 2, O4: 3, O5: 5, O6: 3,
+      A1: 2, A2: 4, A3: 2, A4: 2, A5: 3, A6: 2,
+      C1: 5, C2: 4, C3: 4, C4: 5, C5: 5, C6: 4,
+    },
+  },
+  {
+    id: "vigilant-perfectionist",
+    isSyntheticEditorialExample: true,
+    label: "7. High Conscientiousness / High Sensitivity",
+    labelEs: "7. Alta Responsabilidad / Alta Sensibilidad Emocional",
+    tagline: "Disciplined high-standards execution paired with intense risk scanning",
+    taglineEs: "Ejecución disciplinada junto con escaneo intenso de riesgos",
+    description:
+      "Delivers thoroughly prepared, high-dependability work while carrying heightened internal vigilance against mistakes or scrutiny.",
+    descriptionEs:
+      "Entrega trabajo riguroso y confiable sosteniendo una alerta interna elevada frente a errores o escrutinio.",
+    facetTargets: {
+      N1: 5, N2: 3, N3: 4, N4: 5, N5: 2, N6: 4,
+      E1: 3, E2: 2, E3: 3, E4: 3, E5: 1, E6: 2,
+      O1: 3, O2: 4, O3: 4, O4: 2, O5: 4, O6: 3,
+      A1: 3, A2: 5, A3: 4, A4: 4, A5: 5, A6: 4,
+      C1: 4, C2: 5, C3: 5, C4: 5, C5: 5, C6: 5,
     },
   },
 ];
@@ -793,8 +906,8 @@ export function buildPersonaNeo120Responses(
 }
 
 export function buildPersonaNeo120Report(
-  personaId: SyntheticNeo120Persona["id"],
-  locale: "en" | "es" = "en"
+  personaId: SyntheticPersonaId,
+  locale: Neo120Locale = "en"
 ): { persona: SyntheticNeo120Persona; snapshot: IpipNeo120FacetSnapshot; report: Neo120Report } {
   const persona =
     SYNTHETIC_NEO120_PERSONAS.find((p) => p.id === personaId) ||
