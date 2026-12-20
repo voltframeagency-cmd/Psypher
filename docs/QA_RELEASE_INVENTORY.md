@@ -1,9 +1,21 @@
-# Psypher — QA Release Inventory (Wave 5C)
+# Psypher — QA Release Inventory (Wave 5D)
 
 - **Updated:** 2026-12-20
 - **Rule:** Never classify an untested route, browser, or device as verified.
 
-## 0. Latest Wave 5C Verification Snapshot
+## 0. Latest Wave 5D Verification Snapshot
+- **ESLint:** `0` errors, `0` warnings
+- **TypeScript (`tsc --noEmit`):** `0` errors
+- **Unit & Integration Suites (`npm run test:unit`):** **17/17 suites PASSED** (incl. new `wave5d-deep-personalization.ts` **9/9** covering 5 matched identical-domain pairs in EN & ES, flat/tied-facet zero-misstatement, 44+ unique headlines, `selectionRationale`; `wave5-dossier-architecture.ts` **9/9** verifying **15/15 bespoke NB3** & **28** Milkman experiments)
+- **NEO-120 Quality Lab V3 (`npm run lab:neo120`):** `1,000` profiles (`1,000` EN + `250` ES), **`96,493` numerical tokens audited**, `0` stray trait `%`, `0` flat-domain misstatements, `0` defects, **`11/11` mutations caught**
+- **Production Build (`npm run build`):** **29/29 routes** compiled cleanly
+- **Playwright Runtime QA (Chromium, local `next start`):** **12/12 PASSED**, `0` console errors; Stockholm light-mode `GradientASCII` confirmed `data-webgl-state="active"`; tab-switch `<h1>` confirmed crisp (`opacity: 1`, `filter: none`, zero `BlurText` stall)
+- **Sculpture Library:** **15/15 bespoke Nano Banana 3 WebP** (`~325 KB` class) + 5 plinthless `-alpha.webp` cutouts (Titanium regenerated `34.3 KB` RGBA, `cornerMaxA=0`)
+- **Prior Remote CI (Wave 5C `56a5c10`):** Run `#50650437887` **5/5 PASSED** (Lint/Build, Chromium, Firefox, WebKit, Official Lighthouse Desktop & Mobile)
+
+---
+
+## 0z. Previous Wave 5C Verification Snapshot
 - **ESLint:** `0` errors, `0` warnings
 - **TypeScript (`tsc --noEmit`):** `0` errors
 - **Unit & Integration Suites (`npm run test:unit`):** **16/16 suites PASSED** (`wave5-dossier-architecture.ts` **9/9**, incl. real WebP alpha transparency, EN/ES Explorer purity, balanced question-led copy)

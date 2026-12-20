@@ -184,7 +184,7 @@ export default function HiddenCostsInteractive({
                         className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}
                       >
                         {item.evidence
-                          .map((e) => `${e.domain} ${e.score ?? "N/A"}/100`)
+                          .map((e) => `${e.facet ?? e.domain} ${e.score ?? "N/A"}/100`)
                           .join(" · ")}
                       </span>
                     </div>

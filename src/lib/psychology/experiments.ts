@@ -35,6 +35,7 @@ export interface StructuredExperiment {
   obstacleMatched?: string;
   triggerCue?: string;
   freshStartAnchor?: string;
+  selectionRationale?: string;
   activity: string;
   timeCommitment: string;
   observableOutcome: string;
@@ -151,6 +152,22 @@ const MILKMAN_META: Record<string, MilkmanMeta> = {
   exp_values_alignment_check: {
     en: { obstacleMatched: "Schedule vs. Priority Drift", triggerCue: "When Sunday or Monday planning begins, compare your top 3 priorities against actual calendar hours.", freshStartAnchor: "Start at the opening of a fresh calendar week." },
     es: { obstacleMatched: "Deriva entre Agenda y Prioridades", triggerCue: "Al abrir la planificación del lunes, compara tus 3 prioridades con las horas reales de tu calendario.", freshStartAnchor: "Inicia al abrir una nueva semana de calendario." },
+  },
+  exp_lightweight_admin_anchor: {
+    en: { obstacleMatched: "Friction on Routine Maintenance", triggerCue: "When a high-drive sprint ends Friday afternoon, set a ten-minute timer solely to clear one small admin loop before logging off.", freshStartAnchor: "Start this Friday at the end of your work block." },
+    es: { obstacleMatched: "Fricción ante Mantenimiento Rutinario", triggerCue: "Cuando cierre un tramo intenso el viernes por la tarde, dedica diez minutos solo a cerrar un pendiente administrativo.", freshStartAnchor: "Inicia este viernes al cerrar tu jornada." },
+  },
+  exp_stretch_target_experiment: {
+    en: { obstacleMatched: "System Inertia vs. Goal Renewal", triggerCue: "When reviewing a well-run weekly checklist, mark one maintained habit and ask whether it moves a current priority forward.", freshStartAnchor: "Start at Monday morning planning." },
+    es: { obstacleMatched: "Inercia de Sistema vs. Meta Nueva", triggerCue: "Al revisar tu lista semanal ordenada, señala una rutina impecable y pregunta si empuja una prioridad actual.", freshStartAnchor: "Inicia al abrir la planificación del lunes." },
+  },
+  exp_care_with_clear_boundary: {
+    en: { obstacleMatched: "Directness Without Intent Signal", triggerCue: "When you disagree with a plan you genuinely want to succeed, open with one sentence naming the shared goal before naming the flaw.", freshStartAnchor: "Start on your next review conversation." },
+    es: { obstacleMatched: "Franqueza sin Señal de Intención", triggerCue: "Cuando disientas de un plan que te importa, abre con una frase nombrando el objetivo compartido antes del ajuste.", freshStartAnchor: "Inicia en tu próxima conversación de revisión." },
+  },
+  exp_flat_profile_context_log: {
+    en: { obstacleMatched: "Ambiguous Situational Default", triggerCue: "When switching between contrasting tasks this week, jot down one word noting whether the situation asked for speed, structure, or listening.", freshStartAnchor: "Start on Monday with your first key meeting." },
+    es: { obstacleMatched: "Contexto sin Hábito Dominante", triggerCue: "Al cambiar entre tareas distintas esta semana, anota en una palabra si la situación pidió ritmo, estructura o escucha.", freshStartAnchor: "Inicia el lunes en tu primera reunión clave." },
   },
 };
 
@@ -656,12 +673,93 @@ export const EXPERIMENT_LIBRARY: ExperimentTemplate[] = [
       whenUnsuitable: "Omitir en semanas dominadas por emergencias inevitables o cuidados urgentes.",
     },
   },
+  {
+    id: "exp_lightweight_admin_anchor",
+    domainTags: ["C4", "C2", "C1"],
+    en: {
+      title: "Ten-Minute Frictionless Admin Reset",
+      activity: "Pair one brief, fixed closing ritual onto an ambitious sprint you already enjoy—clearing only the top three loose administrative items so momentum never drags.",
+      timeCommitment: "Ten minutes once a week",
+      observableOutcome: "Three recurring loose administrative loops closed without building a rigid master checklist.",
+      reflectionQuestion: "Which tiny housekeeping task quietly cost the most energy while waiting to be cleared?",
+      whenUnsuitable: "Skip if your role already enforces structured automated filing or dedicated administrative support.",
+    },
+    es: {
+      title: "Cierre Administrativo Ligero de Diez Minutos",
+      activity: "Asocia un ritual breve a un tramo ambicioso que ya disfrutas: cierra solo los tres pendientes administrativos clave para proteger tu impulso.",
+      timeCommitment: "Diez minutos una vez por semana",
+      observableOutcome: "Tres pendientes administrativos cerrados sin imponer una lista rígida extensa.",
+      reflectionQuestion: "¿Qué tarea menor te quitó más foco en silencio mientras seguía abierta?",
+      whenUnsuitable: "Omitir si tu entorno ya cuenta con soporte administrativo o automatización completa.",
+    },
+  },
+  {
+    id: "exp_stretch_target_experiment",
+    domainTags: ["C2", "C3", "C4"],
+    en: {
+      title: "One Routine Audit + Modest Stretch Goal",
+      activity: "Select one tidy routine you maintain consistently, test pausing one low-value step for seven days, and direct that saved hour toward one concrete stretch outcome.",
+      timeCommitment: "Twenty minutes planning plus one reclaimed hour",
+      observableOutcome: "One deliberate stretch milestone tested alongside one streamlined routine.",
+      reflectionQuestion: "Did maintaining the old step protect real quality or simply feel reassuringly familiar?",
+      whenUnsuitable: "Avoid removing mandatory compliance, accounting, or safety checkpoints.",
+    },
+    es: {
+      title: "Revisión de Rutina y Meta Desafiante Acotada",
+      activity: "Elige una rutina que mantienes con rigor, pausa un paso de bajo valor durante siete días y dedica esa hora a un objetivo desafiante concreto.",
+      timeCommitment: "Veinte minutos de ajuste más una hora recuperada",
+      observableOutcome: "Un hito de reto probado junto con una rutina simplificada.",
+      reflectionQuestion: "¿Sostener ese paso protegía calidad real o solo brindaba familiaridad?",
+      whenUnsuitable: "Evitar retirar controles obligatorios de cumplimiento, finanzas o seguridad.",
+    },
+  },
+  {
+    id: "exp_care_with_clear_boundary",
+    domainTags: ["A3", "A6", "A4"],
+    en: {
+      title: "Shared-Goal Opening Before Critique",
+      activity: "In two candid feedback moments this week, open with one explicit sentence stating the shared outcome you care about before sharing the direct adjustment.",
+      timeCommitment: "One extra sentence in two live conversations",
+      observableOutcome: "Direct pushback received with lower defensiveness and faster agreement on next steps.",
+      reflectionQuestion: "Did naming your supportive intent soften the accuracy of your point, or sharpen how cleanly it landed?",
+      whenUnsuitable: "Skip during urgent operational errors requiring terse factual alerts.",
+    },
+    es: {
+      title: "Intención Compartida antes de la Crítica",
+      activity: "En dos conversaciones francas esta semana, abre con una frase breve nombrando el propósito común antes de proponer el ajuste directo.",
+      timeCommitment: "Una frase adicional en dos charlas reales",
+      observableOutcome: "Crítica directa recibida con menor actitud defensiva y acuerdo más ágil.",
+      reflectionQuestion: "¿Nombrar tu cuidado restó precisión al mensaje o ayudó a escucharlo mejor?",
+      whenUnsuitable: "Omitir durante incidencias urgentes que requieren alertas breves y directas.",
+    },
+  },
+  {
+    id: "exp_flat_profile_context_log",
+    domainTags: ["CONSCIENTIOUSNESS", "EXTRAVERSION", "AGREEABLENESS", "OPENNESS", "NEUROTICISM"],
+    en: {
+      title: "Seven-Day Situational Shift Log",
+      activity: "At the close of each workday, note one moment that felt energizing and one that felt draining, tagging the setting rather than judging yourself.",
+      timeCommitment: "Three minutes daily",
+      observableOutcome: "Seven concrete situational data points clarifying where your balanced tendencies naturally tilt.",
+      reflectionQuestion: "Which specific role cues pulled out more structure, warmth, or candor than usual?",
+      whenUnsuitable: "Skip if daily journaling feels burdensome; use a single end-of-week note instead.",
+    },
+    es: {
+      title: "Registro de Cambios según Situación",
+      activity: "Al cierre de cada día, anota un momento que te energizó y otro que te desgastó describiendo el entorno más que juzgándote.",
+      timeCommitment: "Tres minutos diarios",
+      observableOutcome: "Siete notas concretas mostrando dónde se inclinan tus hábitos equilibrados.",
+      reflectionQuestion: "¿Qué señales del entorno activaron más estructura, cercanía o franqueza?",
+      whenUnsuitable: "Omitir si escribir a diario resulta pesado; usa una nota breve al final de la semana.",
+    },
+  },
 ];
 
 export function instantiateExperiment(
   templateId: string,
   evidence: EvidenceReference[],
-  locale: "en" | "es" = "en"
+  locale: "en" | "es" = "en",
+  selectionRationale?: string
 ): StructuredExperiment {
   const tpl =
     EXPERIMENT_LIBRARY.find((e) => e.id === templateId) || EXPERIMENT_LIBRARY[0];
@@ -675,6 +773,7 @@ export function instantiateExperiment(
     obstacleMatched: milkman.obstacleMatched,
     triggerCue: milkman.triggerCue,
     freshStartAnchor: milkman.freshStartAnchor,
+    selectionRationale,
     activity: copy.activity,
     timeCommitment: copy.timeCommitment,
     observableOutcome: copy.observableOutcome,

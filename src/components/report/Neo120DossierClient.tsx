@@ -735,6 +735,54 @@ export default function Neo120DossierClient() {
                   </ul>
                 </div>
               </div>
+
+              {/* Layer 05 — Contextual Expression (Work, Relationships, Decisions) */}
+              <div className="space-y-3 pt-4" data-testid="contextual-expression-section">
+                <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
+                  {locale === "es"
+                    ? "Capa 05 · Expresión Contextual"
+                    : "Layer 05 · Contextual Expression"}
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {(["work", "relationships", "decisions"] as const).map((ctxKey) => {
+                    const ctx = report.contextualExpression[ctxKey];
+                    return (
+                      <article
+                        key={ctx.contextId}
+                        className={`rounded-2xl border p-5 space-y-2.5 flex flex-col justify-between ${card}`}
+                      >
+                        <div className="space-y-2">
+                          <div className="font-mono text-[10px] uppercase tracking-widest text-[#7C3AED]">
+                            {ctx.label}
+                          </div>
+                          <h3 className="text-base font-semibold">{ctx.headline}</h3>
+                          <p className={`text-xs leading-relaxed ${subtleText}`}>
+                            {ctx.patternSuggestion}
+                          </p>
+                          <div className="text-[11px] space-y-1 pt-1">
+                            <p>
+                              <strong className="text-emerald-500">
+                                {locale === "es" ? "Ventaja:" : "Advantage:"}
+                              </strong>{" "}
+                              {ctx.whenAdvantageous}
+                            </p>
+                            <p>
+                              <strong className="text-amber-500">
+                                {locale === "es" ? "Coste:" : "Cost:"}
+                              </strong>{" "}
+                              {ctx.whenCostly}
+                            </p>
+                          </div>
+                        </div>
+                        <div className={`pt-2 border-t text-[11px] space-y-1 ${isLight ? "border-zinc-200" : "border-white/10"}`}>
+                          <p className="italic">{ctx.reflectionQuestion}</p>
+                          <p className={`text-[10px] ${subtleText}`}>{ctx.limitation}</p>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
             </section>
 
             {/* LAYER 04 — Hidden Costs & Blind Spots (Chapters 04–05) */}

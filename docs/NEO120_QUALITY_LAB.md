@@ -1,6 +1,6 @@
 # IPIP-NEO-120 Quality Laboratory V2 Report
 
-- **Generated:** 2026-12-20T16:20:53.238Z
+- **Generated:** 2026-12-20T19:42:21.660Z
 - **Profiles Audited:** **1000** deterministic 120-item profiles across **9** strata
 - **Full EN Reports Audited:** **1000**
 - **Full ES Reports Audited:** **250**
@@ -24,7 +24,7 @@
 
 | Check | Result |
 |---|---|
-| Broad numerical tokens scanned (`%`, `/100`, spreads, decimals, ratios, ranges) | **79 258** |
+| Broad numerical tokens scanned (`%`, `/100`, spreads, decimals, ratios, ranges) | **96 493** |
 | Unrecognized numerical tokens | **0** |
 | Balanced-band misclassifications | **0** |
 | Missing `EvidenceReference` entries | **0** |

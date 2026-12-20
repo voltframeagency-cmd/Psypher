@@ -217,6 +217,12 @@ export default function OperatingManualSection({
                 </p>
               )}
 
+              {exp.selectionRationale && (
+                <p className={`text-[11px] italic leading-relaxed ${subtleText}`}>
+                  {exp.selectionRationale}
+                </p>
+              )}
+
               {exp.triggerCue && (
                 <div
                   className={`rounded-xl border p-3 text-xs leading-relaxed ${

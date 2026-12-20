@@ -1061,7 +1061,7 @@ export function GradientASCII({
         className="gradient-ascii-canvas"
         style={webglState === 'fallback' ? { display: 'none' } : undefined}
       />
-      {webglState === 'fallback' ? <GradientAsciiFallback /> : null}
+      {webglState === 'fallback' ? <GradientAsciiFallback lightMode={lightMode} /> : null}
     </div>
   );
 }

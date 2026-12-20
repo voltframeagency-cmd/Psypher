@@ -38,12 +38,10 @@ check("All 4 reusable Antigravity skills exist in .agents/skills/ with valid YAM
   }
 });
 
-check("All 15 sculpture WebP assets exist on disk (>1 KB and <=150 KB) with honest origin counts (11+2+2)", () => {
+check("All 15 sculpture WebP assets exist on disk (>1 KB and <=150 KB) with 15/15 bespoke Wave 5/5D origin", () => {
   const entries = Object.values(SCULPTURE_CATALOG);
   assert.equal(entries.length, 15);
   let bespoke = 0;
-  let derived = 0;
-  let reused = 0;
 
   for (const entry of entries) {
     const diskPath = path.join(ROOT, "public", entry.src.replace(/^\//, ""));
@@ -53,13 +51,9 @@ check("All 15 sculpture WebP assets exist on disk (>1 KB and <=150 KB) with hone
     assert.ok(stat.size <= 150 * 1024, `Sculpture exceeds 150KB (${stat.size}B): ${entry.src}`);
 
     if (entry.assetOrigin === "bespoke_nb3_wave5") bespoke++;
-    else if (entry.assetOrigin === "derived_tension_grade_pending_nb3_regen") derived++;
-    else if (entry.assetOrigin === "curated_prestige_nb3_reuse_pending_bespoke") reused++;
   }
 
-  assert.equal(bespoke, 11, `Expected 11 bespoke Wave 5 NB3 renders, got ${bespoke}`);
-  assert.equal(derived, 2, `Expected 2 derived tension-graded assets, got ${derived}`);
-  assert.equal(reused, 2, `Expected 2 curated prestige reuses, got ${reused}`);
+  assert.equal(bespoke, 15, `Expected 15 bespoke Wave 5/5D NB3 renders, got ${bespoke}`);
 });
 
 check("Deterministic sculpture selection assigns distinct sculptures by dominant trait and balanced plate for balanced-generalist", () => {
@@ -118,8 +112,8 @@ check("All 7 personas emit 9 ordered chapters, Layer 04 Hidden Costs, Finn Level
   }
 });
 
-check("All 24 Milkman experiment templates expose obstacleMatched, triggerCue, and freshStartAnchor in EN & ES", () => {
-  assert.equal(EXPERIMENT_LIBRARY.length, 24);
+check("All 28 Milkman experiment templates expose obstacleMatched, triggerCue, and freshStartAnchor in EN & ES", () => {
+  assert.equal(EXPERIMENT_LIBRARY.length, 28);
   for (const tpl of EXPERIMENT_LIBRARY) {
     for (const locale of ["en", "es"] as const) {
       const exp = instantiateExperiment(tpl.id, [], locale);
@@ -200,13 +194,14 @@ check("Wave 5C: Customer-facing FiveDimensionExplorer excludes debug controls & 
     }
   }
 
-  // Moderate Conscientiousness check (question-led framing rather than over-certainty)
+  // Wave 5D: warm-connector's C (C1=75, C3=75, C2/C4/C5/C6=50) classifies specifically as c_duty_anchored
   const warmC = buildPersonaNeo120Report("warm-connector", "en").report.domainAnalyses.find(
     (d) => d.domainId === "CONSCIENTIOUSNESS"
   )!;
   const nWarmC = buildExplorerDimensionNarrative(warmC, "en");
   assert.equal(nWarmC.band, "balanced");
-  assert.match(nWarmC.headline, /\?$/);
+  assert.equal(nWarmC.patternId, "c_duty_anchored");
+  assert.match(nWarmC.reflectionQuestion, /\?$/);
 });
 
 console.log(`\nWave 5 Dossier Architecture suite passed: ${passed} assertions.`);

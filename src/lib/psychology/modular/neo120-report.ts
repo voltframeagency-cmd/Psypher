@@ -37,6 +37,14 @@ import {
   type SculptureAssetOrigin,
   type SculptureEntry,
 } from "@/lib/psychology/modular/sculpture-selector";
+import {
+  buildContextualExpression,
+  buildCrossDomainInteractions,
+  classifyWithinDomainPattern,
+  type CrossDomainInteractionInsight,
+  type Neo120ContextualExpression,
+  type WithinDomainPatternInsight,
+} from "@/lib/psychology/modular/deep-interpretation";
 
 export const NEO120_REPORT_VERSION = "neo120-exp-3.0.0";
 
@@ -129,16 +137,7 @@ export interface Neo120DomainAnalysis {
   evidence: EvidenceReference;
 }
 
-export interface Neo120InteractionInsight {
-  id: string;
-  title: string;
-  observation: string;
-  strength: string;
-  blindSpot: string;
-  communicationNote: string;
-  decisionReflection: string;
-  evidence: EvidenceReference[];
-}
+export type Neo120InteractionInsight = CrossDomainInteractionInsight;
 
 export interface Neo120Report {
   instrumentId: typeof IPIP_NEO_120_METADATA.instrumentId;
@@ -154,7 +153,9 @@ export interface Neo120Report {
   facetAnalyses: Neo120FacetInsight[];
   highestFacets: Neo120FacetInsight[];
   lowestFacets: Neo120FacetInsight[];
+  withinDomainPatterns: WithinDomainPatternInsight[];
   mixedTraitInteractions: Neo120InteractionInsight[];
+  contextualExpression: Neo120ContextualExpression;
   communicationPreferences: string[];
   decisionReflections: string[];
   developmentPlaybook: StructuredExperiment[];
@@ -334,326 +335,203 @@ export function buildIpipNeo120Report(
   const highestFacets = scoredAll.slice(0, 5);
   const lowestFacets = [...scoredAll].reverse().slice(0, 5);
 
-  const interactions: Neo120InteractionInsight[] = [];
   const g = (code: string) => getFacetScore(snapshot, code);
   const es = locale === "es";
 
-  // Within-Extraversion Split: Warmth/Gregariousness vs Assertiveness/Activity
+  // Layer 03 — Within-domain patterns (all 5 domains, tie-safe, EN & ES)
+  const withinDomainPatterns: WithinDomainPatternInsight[] = domainAnalyses.map((d) =>
+    classifyWithinDomainPattern(
+      d.domainId as BigFiveDomainId,
+      d.label,
+      d.score,
+      d.facets,
+      locale,
+      NEO120_REPORT_VERSION
+    )
+  );
+
+  // Layer 04 — Expanded cross-domain interactions (13+ evidence-backed rules)
+  const interactions: Neo120InteractionInsight[] = buildCrossDomainInteractions(
+    g,
+    facetAnalyses,
+    locale,
+    NEO120_REPORT_VERSION
+  );
+
+  // Layer 05 — Contextual Expression (Work, Relationships, Decisions)
+  const contextualExpression: Neo120ContextualExpression = buildContextualExpression(
+    withinDomainPatterns,
+    g,
+    locale,
+    NEO120_REPORT_VERSION
+  );
+
+  // Layer 06 — Pattern-matched Milkman 9-field experiments with explicit selectionRationale
   const e1 = g("E1"), e2 = g("E2"), e3 = g("E3"), e4 = g("E4");
-  if (e1 !== null && e2 !== null && e3 !== null && e4 !== null) {
-    const socialWarmth = Math.round((e1 + e2) / 2);
-    const assertiveDrive = Math.round((e3 + e4) / 2);
-    if (socialWarmth - assertiveDrive >= 20) {
-      interactions.push({
-        id: "ext_warm_connector",
-        title: es
-          ? "Perfil de Conector Cálido (Cordialidad > Asertividad)"
-          : "Sociable Connector Profile (Warmth > Assertiveness)",
-        observation: es
-          ? `Dentro de Extraversión, Cordialidad (${e1}/100) y Gregarismo (${e2}/100) superan ampliamente a Asertividad (${e3}/100) y Nivel de Actividad (${e4}/100). Dinamizas equipos mediante cercanía e inclusión antes que dirigiendo el turno.`
-          : `Inside Extraversion, Friendliness (${e1}/100) and Gregariousness (${e2}/100) substantially exceed Assertiveness (${e3}/100) and Activity Level (${e4}/100). You energize groups through approachability and inclusion rather than commanding the floor.`,
-        strength: es
-          ? "Genera comodidad psicológica rápida e integra voces diversas."
-          : "Creates immediate psychological ease and draws diverse voices into collaboration.",
-        blindSpot: es
-          ? "Las decisiones pueden quedar abiertas cuando el grupo necesita una directriz firme."
-          : "Decisions can stay soft or open-ended when a group needs a single firm directive.",
-        communicationNote: es
-          ? "Cierra los encuentros cálidos con responsable y plazo explícitos."
-          : "People remember how welcome they felt in conversation; close with explicit ownership.",
-        decisionReflection: es
-          ? "Evalúa si buscar consenso protege la calidad o pospone una decisión nítida."
-          : "Check whether consensus-seeking is protecting quality or simply postponing a crisp call.",
-        evidence: [
-          makeEvidence("EXTRAVERSION", e1, "neo_int_warm_connector", locale, "E1"),
-          makeEvidence("EXTRAVERSION", e2, "neo_int_warm_connector", locale, "E2"),
-          makeEvidence("EXTRAVERSION", e3, "neo_int_warm_connector", locale, "E3"),
-        ],
-      });
-    } else if (assertiveDrive - socialWarmth >= 20) {
-      interactions.push({
-        id: "ext_assertive_driver",
-        title: es
-          ? "Perfil de Impulsor Asertivo (Ritmo Directivo > Calidez Social)"
-          : "Assertive Driver Profile (Directive Pace > Social Warmth)",
-        observation: es
-          ? `Dentro de Extraversión, Asertividad (${e3}/100) y Nivel de Actividad (${e4}/100) superan con claridad a Cordialidad (${e1}/100) y Gregarismo (${e2}/100). Tu energía se canaliza hacia resultados y ritmo antes que hacia charla social.`
-          : `Inside Extraversion, Assertiveness (${e3}/100) and Activity Level (${e4}/100) strongly outpace Friendliness (${e1}/100) and Gregariousness (${e2}/100). Your outward energy channels into steering outcomes and maintaining tempo rather than small talk.`,
-        strength: es
-          ? "Rompe bloqueos con rapidez y sostiene ejecución ágil en reuniones ambiguas."
-          : "Breaks stalemates quickly and drives high-tempo execution in ambiguous meetings.",
-        blindSpot: es
-          ? "La franqueza y la velocidad pueden dejar sin espacio a colaboradores más pausados."
-          : "Directness and speed can unintentionally leave quieter collaborators feeling unheard.",
-        communicationNote: es
-          ? "Acompaña cada directriz clara con una pausa real de escucha antes de cerrar."
-          : "Pair crisp directives with one genuine listening pause before finalizing.",
-        decisionReflection: es
-          ? "Pregunta si la sala coincidió genuinamente o simplemente cedió ante tu impulso."
-          : "Ask whether the room genuinely agreed or simply yielded to your momentum.",
-        evidence: [
-          makeEvidence("EXTRAVERSION", e3, "neo_int_assertive_driver", locale, "E3"),
-          makeEvidence("EXTRAVERSION", e4, "neo_int_assertive_driver", locale, "E4"),
-          makeEvidence("EXTRAVERSION", e1, "neo_int_assertive_driver", locale, "E1"),
-        ],
-      });
-    }
-  }
+  const a4 = g("A4"), o1 = g("O1"), o5 = g("O5"), c2 = g("C2"), c4 = g("C4"), c6 = g("C6"), n1 = g("N1"), n4 = g("N4");
+  const patIds = new Set(withinDomainPatterns.map((p) => p.patternId));
 
-  // Quiet Commander: Low overall social affiliation + high Assertiveness
-  if (e1 !== null && e2 !== null && e3 !== null && e1 <= 40 && e2 <= 40 && e3 >= 65) {
-    interactions.push({
-      id: "quiet_commander_split",
-      title: es
-        ? "Liderazgo Directo de Baja Sociabilidad (Asertividad Alta / Gregarismo Bajo)"
-        : "Selective Directive Leadership (High Assertiveness / Low Affiliation)",
-      observation: es
-        ? `Tu Asertividad (${e3}/100) es elevada mientras Cordialidad (${e1}/100) y Gregarismo (${e2}/100) permanecen contenidos. Tomas mando con naturalidad en decisiones críticas sin necesitar interacción constante.`
-        : `Your Assertiveness (${e3}/100) stands elevated while Friendliness (${e1}/100) and Gregariousness (${e2}/100) stay restrained. You take charge cleanly during critical calls without relying on constant group energy.`,
-      strength: es
-        ? "Autoridad serena y claridad enfocada en objetivos concretos."
-        : "Composed authority and sharply focused goal direction.",
-      blindSpot: es
-        ? "Tu reserva social puede malinterpretarse como distancia o desinterés."
-        : "Reserved warmth can be misread as detachment during informal alignment.",
-      communicationNote: es
-        ? "Explicita el contexto breve detrás de tus decisiones para quienes valoran cercanía."
-        : "Share a brief line of personal context so teams read direction as supportive.",
-      decisionReflection: es
-        ? "Comprueba si la falta de charla informal oculta objeciones silenciosas."
-        : "Check whether skipping informal check-ins hides quiet dissent.",
-      evidence: [
-        makeEvidence("EXTRAVERSION", e3, "neo_int_quiet_commander", locale, "E3"),
-        makeEvidence("EXTRAVERSION", e1, "neo_int_quiet_commander", locale, "E1"),
-        makeEvidence("EXTRAVERSION", e2, "neo_int_quiet_commander", locale, "E2"),
-      ],
+  const expCandidates: Array<{ id: string; facet: string; domain: string; rationale: string }> = [];
+  if (patIds.has("c_ambition_without_structure")) {
+    expCandidates.push({
+      id: "exp_lightweight_admin_anchor",
+      facet: "C4",
+      domain: "CONSCIENTIOUSNESS",
+      rationale: es
+        ? `Seleccionado por el patrón «Ambición sin Estructura»: Logro (${c4}/100) supera claramente a Orden (${c2}/100).`
+        : `Selected for your “Ambition Without Structure” pattern: Achievement Striving (${c4}/100) outpaces Orderliness (${c2}/100).`,
     });
   }
-
-  // O5 Intellect × C6 Cautiousness
-  const o5 = g("O5"), c6 = g("C6");
-  if (o5 !== null && c6 !== null && o5 >= 70 && c6 >= 70) {
-    interactions.push({
-      id: "intellect_cautious_analyst",
-      title: es
-        ? "Analista Conceptual de Alto Rigor (Intelecto × Cautela)"
-        : "High-Rigor Conceptual Analyst (Intellect × Cautiousness)",
-      observation: es
-        ? `Intelecto elevado (${o5}/100) junto con Cautela (${c6}/100) favorece someter cada hipótesis a prueba desde primeros principios antes de comprometerte públicamente.`
-        : `Elevated Intellect (${o5}/100) paired with Cautiousness (${c6}/100) favors deep first-principles stress-testing before committing publicly.`,
-      strength: es
-        ? "Detecta fallos estructurales temprano y construye argumentos sólidos."
-        : "Catches structural flaws early and builds unusually durable technical arguments.",
-      blindSpot: es
-        ? "El análisis puede alargarse en decisiones reversibles donde probar cuesta menos."
-        : "Analysis cycles can run long on reversible decisions where a quick experiment costs less.",
-      communicationNote: es
-        ? "Comparte conclusiones parciales con tu nivel de confianza sin esperar certeza total."
-        : "Share partial conclusions labeled with confidence level instead of waiting for certainty.",
-      decisionReflection: es
-        ? "Distingue decisiones irreversibles que exigen rigor de las reversibles que premian velocidad."
-        : "Distinguish one-way doors that earn rigor from two-way doors that reward speed.",
-      evidence: [
-        makeEvidence("OPENNESS", o5, "neo_int_analyst", locale, "O5"),
-        makeEvidence("CONSCIENTIOUSNESS", c6, "neo_int_analyst", locale, "C6"),
-      ],
+  if (patIds.has("c_structure_without_urgency")) {
+    expCandidates.push({
+      id: "exp_stretch_target_experiment",
+      facet: "C2",
+      domain: "CONSCIENTIOUSNESS",
+      rationale: es
+        ? `Seleccionado por el patrón «Estructura sin Urgencia»: Orden (${c2}/100) supera a Logro (${c4}/100).`
+        : `Selected for your “Structure Without Urgency” pattern: Orderliness (${c2}/100) exceeds Achievement Striving (${c4}/100).`,
     });
   }
-
-  // E3 Assertiveness × A4 Cooperation
-  const a4 = g("A4");
-  if (e3 !== null && a4 !== null && e3 >= 70 && a4 <= 40) {
-    interactions.push({
-      id: "assertive_unfiltered",
-      title: es
-        ? "Estilo de Desafío Directo (Asertividad × Baja Cooperación)"
-        : "Direct Challenge Style (Assertiveness × Low Cooperation)",
-      observation: es
-        ? `Alta Asertividad (${e3}/100) con baja Cooperación (${a4}/100) refleja comodidad con el desacuerdo franco y la corrección directa.`
-        : `High Assertiveness (${e3}/100) with low Cooperation (${a4}/100) signals comfort with blunt disagreement and direct course-correction.`,
-      strength: es
-        ? "Expone fallos con rapidez sin rodeos de cortesía pasiva."
-        : "Surfaces flaws quickly without passive politeness slowing decisions.",
-      blindSpot: es
-        ? "Puede activar respuestas defensivas que opacan argumentos válidos."
-        : "Can trigger defensive reactions that bury valid substance.",
-      communicationNote: es
-        ? "Resume una vez la restricción clave del otro antes de presentar tu réplica."
-        : "Paraphrase the other side's core constraint once before presenting your rebuttal.",
-      decisionReflection: es
-        ? "Separa rigor sobre el problema de fricción innecesaria con la persona."
-        : "Separate rigor on the problem from unnecessary friction with the person.",
-      evidence: [
-        makeEvidence("EXTRAVERSION", e3, "neo_int_challenge", locale, "E3"),
-        makeEvidence("AGREEABLENESS", a4, "neo_int_challenge", locale, "A4"),
-      ],
-    });
-  } else if (e3 !== null && a4 !== null && e3 <= 40 && a4 >= 70) {
-    interactions.push({
-      id: "diplomatic_accommodator",
-      title: es
-        ? "Estabilizador Diplomático (Baja Asertividad × Alta Cooperación)"
-        : "Diplomatic Stabilizer (Low Assertiveness × High Cooperation)",
-      observation: es
-        ? `Asertividad contenida (${e3}/100) junto con alta Cooperación (${a4}/100) prioriza la armonía y la escucha cuidada.`
-        : `Restrained Assertiveness (${e3}/100) paired with high Cooperation (${a4}/100) prioritizes harmony and careful listening.`,
-      strength: es
-        ? "Desactiva salas tensas y protege la confianza operativa duradera."
-        : "De-escalates tense rooms and preserves durable working trust.",
-      blindSpot: es
-        ? "Las objeciones clave pueden callarse hasta que el acuerdo ya se cerró."
-        : "Critical objections may stay unvoiced until compromises harden.",
-      communicationNote: es
-        ? "Aporta objeciones por escrito temprano antes de que el consenso se cierre."
-        : "Put written objections on the table early before group momentum locks in.",
-      decisionReflection: es
-        ? "Observa cuándo acordar se siente más fácil que precisar."
-        : "Notice when agreement feels easier than clarity.",
-      evidence: [
-        makeEvidence("EXTRAVERSION", e3, "neo_int_diplomat", locale, "E3"),
-        makeEvidence("AGREEABLENESS", a4, "neo_int_diplomat", locale, "A4"),
-      ],
+  if (patIds.has("a_caring_challenger")) {
+    expCandidates.push({
+      id: "exp_care_with_clear_boundary",
+      facet: "A4",
+      domain: "AGREEABLENESS",
+      rationale: es
+        ? `Seleccionado por «Crítico Cercano»: cuidado alto junto con baja Cooperación (${a4}/100).`
+        : `Selected for your “Caring Challenger” pattern: high care paired with restrained Cooperation (${a4}/100).`,
     });
   }
-
-  // N1 Anxiety × C1 Self-Efficacy
-  const n1 = g("N1"), n4 = g("N4"), c1 = g("C1");
-  if (n1 !== null && c1 !== null && n1 >= 65 && c1 >= 65) {
-    interactions.push({
-      id: "vigilant_capable",
-      title: es
-        ? "Tensión de Alta Competencia Vigilante (Ansiedad × Autoeficacia)"
-        : "Vigilant High-Competence Tension (Anxiety × Self-Efficacy)",
-      observation: es
-        ? `Combinas alta Ansiedad (${n1}/100) con fuerte Autoeficacia (${c1}/100), uniendo capacidad sólida con monitoreo constante de riesgos.`
-        : `You pair high Anxiety (${n1}/100) with strong Self-Efficacy (${c1}/100), combining genuine capability with relentless threat scanning.`,
-      strength: es
-        ? "Anticipa casos límite mientras ejecuta soluciones con solvencia."
-        : "Anticipates edge cases while executing solutions competently.",
-      blindSpot: es
-        ? "La presión interna puede mantenerse alta incluso con resultados encaminados."
-        : "Internal pressure can stay elevated even when outcomes are safely on track.",
-      communicationNote: es
-        ? "Acuerda criterios objetivos de 'suficientemente bueno' con tus aliados."
-        : "Define objective 'good enough' checkpoints aloud with stakeholders.",
-      decisionReflection: es
-        ? "Verifica si la alerta responde a riesgo real o a hábito perfeccionista."
-        : "Check whether worry reflects real risk or perfectionist habit.",
-      evidence: [
-        makeEvidence("NEUROTICISM", n1, "neo_int_vigilant_capable", locale, "N1"),
-        makeEvidence("CONSCIENTIOUSNESS", c1, "neo_int_vigilant_capable", locale, "C1"),
-      ],
-    });
-  } else if (n1 !== null && n4 !== null && n1 >= 65 && n4 >= 65) {
-    interactions.push({
-      id: "cautious_scrutiny_sensitivity",
-      title: es
-        ? "Vigilancia Sensible al Escrutinio (Ansiedad × Autoconciencia)"
-        : "Scrutiny-Sensitive Vigilance (Anxiety × Self-Consciousness)",
-      observation: es
-        ? `Ansiedad elevada (${n1}/100) junto con Autoconciencia (${n4}/100) intensifica la alerta ante evaluación o exposición improvisada.`
-        : `Elevated Anxiety (${n1}/100) alongside Self-Consciousness (${n4}/100) heightens alertness to evaluation and unscripted exposure.`,
-      strength: es
-        ? "Preparación cuidada y sensibilidad ante expectativas de la audiencia."
-        : "Strong preparation and sensitivity to audience expectations.",
-      blindSpot: es
-        ? "Retrasar visibilidad hasta sentir blindaje total puede frenar feedback temprano."
-        : "Delaying visibility until work feels bulletproof can forfeit timely feedback.",
-      communicationNote: es
-        ? "Usa notas breves por escrito o revisiones pequeñas antes de anuncios amplios."
-        : "Use short written notes or smaller trusted reviews before wide broadcasts.",
-      decisionReflection: es
-        ? "Pregúntate qué evidencia concreta respalda el juicio temido."
-        : "Ask what concrete evidence supports the feared judgment.",
-      evidence: [
-        makeEvidence("NEUROTICISM", n1, "neo_int_scrutiny", locale, "N1"),
-        makeEvidence("NEUROTICISM", n4, "neo_int_scrutiny", locale, "N4"),
-      ],
-    });
-  }
-
-  // O1 Imagination × C2 Orderliness
-  const o1 = g("O1"), c2 = g("C2");
-  if (o1 !== null && c2 !== null && o1 >= 70 && c2 <= 40) {
-    interactions.push({
-      id: "creative_divergence",
-      title: es
-        ? "Ideador sin Restricciones (Imaginación × Orden Flexible)"
-        : "Unconstrained Ideator (Imagination × Low Orderliness)",
-      observation: es
-        ? `Alta Imaginación (${o1}/100) con Orden flexible (${c2}/100) favorece la exploración amplia sobre sistemas rígidos.`
-        : `High Imagination (${o1}/100) with flexible Orderliness (${c2}/100) favors broad exploration over rigid systems.`,
-      strength: es
-        ? "Rompe patrones estancados rápidamente en fases conceptuales iniciales."
-        : "Breaks stale patterns rapidly in early conceptual stages.",
-      blindSpot: es
-        ? "Los bucles abiertos se multiplican si no se fijan líneas explícitas de cierre."
-        : "Open loops multiply unless constrained to explicit finish lines.",
-      communicationNote: es
-        ? "Separa notas de ideación de listas comprometidas de ejecución."
-        : "Separate brainstorming notes from committed execution checklists.",
-      decisionReflection: es
-        ? "Limita los experimentos activos antes de abrir conceptos nuevos."
-        : "Cap active experiments before generating fresh concepts.",
-      evidence: [
-        makeEvidence("OPENNESS", o1, "neo_int_ideator", locale, "O1"),
-        makeEvidence("CONSCIENTIOUSNESS", c2, "neo_int_ideator", locale, "C2"),
-      ],
-    });
-  }
-
-  // Balanced-profile adaptive interaction when most facets sit in the balanced 36–64 band
-  const balancedCount = facetAnalyses.filter((f) => f.band === "balanced").length;
-  if (interactions.length === 0 && balancedCount >= 18 && highestFacets[0] && lowestFacets[0]) {
-    interactions.push({
-      id: "balanced_adaptive_range",
-      title: es
-        ? "Rango Adaptativo Equilibrado (Modulación Contextual)"
-        : "Adaptive Balanced Range (Context-Modulated Profile)",
-      observation: es
-        ? `${balancedCount} de las 30 facetas se sitúan en la franja equilibrada (36–64). Tus extremos relativos son ${highestFacets[0].facetLabel} (${highestFacets[0].facetCode} ${highestFacets[0].score}/100) y ${lowestFacets[0].facetLabel} (${lowestFacets[0].facetCode} ${lowestFacets[0].score}/100).`
-        : `${balancedCount} of 30 facets fall inside the balanced range (36–64). Your relative anchors are ${highestFacets[0].facetLabel} (${highestFacets[0].facetCode} ${highestFacets[0].score}/100) and ${lowestFacets[0].facetLabel} (${lowestFacets[0].facetCode} ${lowestFacets[0].score}/100).`,
-      strength: es
-        ? "Flexibilidad para modular estilo entre contextos muy distintos sin rigidez extrema."
-        : "Flexibility to modulate style across contrasting contexts without rigid extremes.",
-      blindSpot: es
-        ? "Los objetivos o prioridades poco explícitos pueden difuminar tu sello distintivo."
-        : "Implicit priorities can occasionally blur which mode you intentionally choose to lead with.",
-      communicationNote: es
-        ? "Nombra explícitamente qué papel asumes al abrir cada reunión o proyecto."
-        : "State explicitly which mode you are bringing when opening a project or meeting.",
-      decisionReflection: es
-        ? "Elige con intención si este contexto requiere velocidad o cautela."
-        : "Choose deliberately whether the context rewards speed or caution.",
-      evidence: [
-        makeEvidence(highestFacets[0].domain, highestFacets[0].score, "neo_int_balanced", locale, highestFacets[0].facetCode),
-        makeEvidence(lowestFacets[0].domain, lowestFacets[0].score, "neo_int_balanced", locale, lowestFacets[0].facetCode),
-      ],
-    });
-  }
-
-  // Pick up to 4 tailored 6-field experiments backed by real non-null evidence
-  const expCandidates: Array<{ id: string; facet: string; domain: string }> = [];
   if (interactions.some((i) => i.id === "ext_warm_connector")) {
-    expCandidates.push({ id: "exp_warmth_direct_ask", facet: "E1", domain: "EXTRAVERSION" });
+    expCandidates.push({
+      id: "exp_warmth_direct_ask",
+      facet: "E1",
+      domain: "EXTRAVERSION",
+      rationale: es
+        ? `Seleccionado por tu perfil «Conector Cálido»: Cordialidad (${e1}/100) supera a Asertividad (${e3}/100).`
+        : `Selected for your “Warm Connector” split: Friendliness (${e1}/100) leads Assertiveness (${e3}/100).`,
+    });
   }
   if (interactions.some((i) => i.id === "ext_assertive_driver")) {
-    expCandidates.push({ id: "exp_quiet_voice_prompt", facet: "E3", domain: "EXTRAVERSION" });
+    expCandidates.push({
+      id: "exp_quiet_voice_prompt",
+      facet: "E3",
+      domain: "EXTRAVERSION",
+      rationale: es
+        ? `Seleccionado por tu perfil «Impulsor Asertivo»: Asertividad (${e3}/100) supera a Cordialidad (${e1}/100).`
+        : `Selected for your “Assertive Driver” split: Assertiveness (${e3}/100) leads Friendliness (${e1}/100).`,
+    });
   }
-  if (a4 !== null && a4 <= 40) expCandidates.push({ id: "exp_paraphrase_before_objection", facet: "A4", domain: "AGREEABLENESS" });
-  if (a4 !== null && a4 >= 70) expCandidates.push({ id: "exp_warmth_boundary_draft", facet: "A4", domain: "AGREEABLENESS" });
-  if (n1 !== null && n1 >= 65) expCandidates.push({ id: "exp_written_cooldown_15m", facet: "N1", domain: "NEUROTICISM" });
-  if (c6 !== null && c6 >= 70) expCandidates.push({ id: "exp_reversible_timebox", facet: "C6", domain: "CONSCIENTIOUSNESS" });
-  if (o5 !== null && o5 >= 70) expCandidates.push({ id: "exp_assumption_stress_test", facet: "O5", domain: "OPENNESS" });
-  if (o1 !== null && c2 !== null && o1 >= 70 && c2 <= 45) expCandidates.push({ id: "exp_one_artifact_cap", facet: "O1", domain: "OPENNESS" });
-  if (e2 !== null && e2 <= 35) expCandidates.push({ id: "exp_midweek_written_note", facet: "E2", domain: "EXTRAVERSION" });
-  if (n4 !== null && n4 >= 65) expCandidates.push({ id: "exp_low_stakes_exposure", facet: "N4", domain: "NEUROTICISM" });
-  if (e4 !== null && e4 >= 75) expCandidates.push({ id: "exp_energy_audit_2x2", facet: "E4", domain: "EXTRAVERSION" });
-  const c4 = g("C4");
-  if (c4 !== null && c4 >= 75) expCandidates.push({ id: "exp_values_alignment_check", facet: "C4", domain: "CONSCIENTIOUSNESS" });
+  if (a4 !== null && a4 <= 40) {
+    expCandidates.push({
+      id: "exp_paraphrase_before_objection",
+      facet: "A4",
+      domain: "AGREEABLENESS",
+      rationale: es ? `Basado en Cooperación en ${a4}/100.` : `Grounded in Cooperation at ${a4}/100.`,
+    });
+  }
+  if (a4 !== null && a4 >= 70) {
+    expCandidates.push({
+      id: "exp_warmth_boundary_draft",
+      facet: "A4",
+      domain: "AGREEABLENESS",
+      rationale: es ? `Basado en Cooperación en ${a4}/100.` : `Grounded in Cooperation at ${a4}/100.`,
+    });
+  }
+  if (n1 !== null && n1 >= 65) {
+    expCandidates.push({
+      id: "exp_written_cooldown_15m",
+      facet: "N1",
+      domain: "NEUROTICISM",
+      rationale: es ? `Basado en Ansiedad en ${n1}/100.` : `Grounded in Anxiety at ${n1}/100.`,
+    });
+  }
+  if (c6 !== null && c6 >= 70) {
+    expCandidates.push({
+      id: "exp_reversible_timebox",
+      facet: "C6",
+      domain: "CONSCIENTIOUSNESS",
+      rationale: es ? `Basado en Cautela en ${c6}/100.` : `Grounded in Cautiousness at ${c6}/100.`,
+    });
+  }
+  if (o5 !== null && o5 >= 70) {
+    expCandidates.push({
+      id: "exp_assumption_stress_test",
+      facet: "O5",
+      domain: "OPENNESS",
+      rationale: es ? `Basado en Intelecto en ${o5}/100.` : `Grounded in Intellect at ${o5}/100.`,
+    });
+  }
+  if (o1 !== null && c2 !== null && o1 >= 70 && c2 <= 45) {
+    expCandidates.push({
+      id: "exp_one_artifact_cap",
+      facet: "O1",
+      domain: "OPENNESS",
+      rationale: es
+        ? `Basado en Imaginación (${o1}/100) frente a Orden (${c2}/100).`
+        : `Grounded in Imagination (${o1}/100) vs. Orderliness (${c2}/100).`,
+    });
+  }
+  if (e2 !== null && e2 <= 35) {
+    expCandidates.push({
+      id: "exp_midweek_written_note",
+      facet: "E2",
+      domain: "EXTRAVERSION",
+      rationale: es ? `Basado en Gregarismo en ${e2}/100.` : `Grounded in Gregariousness at ${e2}/100.`,
+    });
+  }
+  if (n4 !== null && n4 >= 65) {
+    expCandidates.push({
+      id: "exp_low_stakes_exposure",
+      facet: "N4",
+      domain: "NEUROTICISM",
+      rationale: es ? `Basado en Autoconciencia en ${n4}/100.` : `Grounded in Self-Consciousness at ${n4}/100.`,
+    });
+  }
+  if (e4 !== null && e4 >= 75) {
+    expCandidates.push({
+      id: "exp_energy_audit_2x2",
+      facet: "E4",
+      domain: "EXTRAVERSION",
+      rationale: es ? `Basado en Nivel de Actividad en ${e4}/100.` : `Grounded in Activity Level at ${e4}/100.`,
+    });
+  }
+  if (c4 !== null && c4 >= 75) {
+    expCandidates.push({
+      id: "exp_values_alignment_check",
+      facet: "C4",
+      domain: "CONSCIENTIOUSNESS",
+      rationale: es ? `Basado en Orientación al Logro en ${c4}/100.` : `Grounded in Achievement Striving at ${c4}/100.`,
+    });
+  }
+  const flatDomainCount = withinDomainPatterns.filter((p) => p.spreadClass === "flat").length;
+  if (flatDomainCount >= 3 && highestFacets[0]) {
+    expCandidates.push({
+      id: "exp_flat_profile_context_log",
+      facet: highestFacets[0].facetCode,
+      domain: highestFacets[0].domain,
+      rationale: es
+        ? `Seleccionado porque tu perfil mantiene consistencia plana en la mayoría de dominios: registrar contextos revela inclinaciones reales.`
+        : `Selected because most domains read evenly balanced: logging real situations clarifies subtle tilts more clearly than broad labels.`,
+    });
+  }
   if (highestFacets[0]) {
-    expCandidates.push({ id: "exp_decision_rationale_doc", facet: highestFacets[0].facetCode, domain: highestFacets[0].domain });
-    expCandidates.push({ id: "exp_values_alignment_check", facet: highestFacets[0].facetCode, domain: highestFacets[0].domain });
+    expCandidates.push({
+      id: "exp_decision_rationale_doc",
+      facet: highestFacets[0].facetCode,
+      domain: highestFacets[0].domain,
+      rationale: es
+        ? `Sugerencia general apoyada en ${highestFacets[0].facetLabel} (${highestFacets[0].score}/100).`
+        : `Supporting practice anchored in ${highestFacets[0].facetLabel} (${highestFacets[0].score}/100).`,
+    });
+    expCandidates.push({
+      id: "exp_values_alignment_check",
+      facet: highestFacets[0].facetCode,
+      domain: highestFacets[0].domain,
+      rationale: es
+        ? `Sugerencia general apoyada en ${highestFacets[0].facetLabel} (${highestFacets[0].score}/100).`
+        : `Supporting practice anchored in ${highestFacets[0].facetLabel} (${highestFacets[0].score}/100).`,
+    });
   }
 
   const pickedIds = new Set<string>();
@@ -666,7 +544,8 @@ export function buildIpipNeo120Report(
       instantiateExperiment(
         cand.id,
         [makeEvidence(cand.domain, scoreVal, `playbook_${cand.id}`, locale, cand.facet)],
-        locale
+        locale,
+        cand.rationale
       )
     );
   }
@@ -884,6 +763,7 @@ export function buildIpipNeo120Report(
 
   const hiddenCosts: Neo120HiddenCostItem[] = saliencyOrder.map((domainId) => {
     const d = domainAnalyses.find((x) => x.domainId === domainId);
+    const dPat = withinDomainPatterns.find((p) => p.domainId === domainId);
     const pair = visuals.hiddenCostVisuals[domainId];
     const band = neo120BandOf(d?.score ?? null);
     const copyBand = band === "insufficient_information" ? "balanced" : band;
@@ -912,22 +792,23 @@ export function buildIpipNeo120Report(
       };
     }
 
+    const useDeepPattern = Boolean(dPat && dPat.spreadClass === "divergent");
     return {
       domainId,
       domainLabel,
       score: d.score,
       band,
-      headline: copy.headline,
-      strengthState: copy.strengthState,
-      overextendedState: copy.overextendedState,
-      whatToWatchFor: copy.whatToWatchFor,
+      headline: useDeepPattern && dPat ? dPat.eyebrow : copy.headline,
+      strengthState: useDeepPattern && dPat ? dPat.whenAdvantageous : copy.strengthState,
+      overextendedState: useDeepPattern && dPat ? dPat.whenCostly : copy.overextendedState,
+      whatToWatchFor: useDeepPattern && dPat ? dPat.reflectionQuestion : copy.whatToWatchFor,
       strengthAsset: pair.strengthAsset,
       overextendedAsset: pair.overextendedAsset,
       strengthAlt: es ? pair.strengthAltEs : pair.strengthAltEn,
       overextendedAlt: es ? pair.overextendedAltEs : pair.overextendedAltEn,
       materialLabel: es ? pair.materialEs : pair.materialEn,
       overextendedOrigin: pair.overextendedOrigin,
-      evidence: [makeEvidence(domainId, d.score, `hidden_cost_${domainId.toLowerCase()}_${band}`, locale)],
+      evidence: useDeepPattern && dPat ? dPat.evidence : [makeEvidence(domainId, d.score, `hidden_cost_${domainId.toLowerCase()}_${band}`, locale)],
     };
   });
 
@@ -1070,7 +951,9 @@ export function buildIpipNeo120Report(
     facetAnalyses,
     highestFacets,
     lowestFacets,
+    withinDomainPatterns,
     mixedTraitInteractions: interactions,
+    contextualExpression,
     communicationPreferences,
     decisionReflections,
     developmentPlaybook,
@@ -1254,6 +1137,34 @@ export function buildPersonaNeo120Responses(
   for (const item of IPIP_NEO_120_ITEMS) {
     const target = persona.facetTargets[item.facetCode] ?? 3;
     answers[item.id] = item.keyed === "+" ? target : 6 - target;
+  }
+  return answers;
+}
+
+/**
+ * Builds real 1–5 integer IPIP-NEO-120 responses matching target 0–100 facet
+ * means (sum of 4 items per facet = round(target/100 * 16 + 4), split into
+ * valid integers 1..5 honoring each item's '+' or '-' keying).
+ */
+export function buildMatchedFacetResponses(
+  facetScores0to100: Record<string, number>
+): Record<string, number> {
+  const answers: Record<string, number> = {};
+  const byFacet = new Map<string, typeof IPIP_NEO_120_ITEMS>();
+  for (const item of IPIP_NEO_120_ITEMS) {
+    const arr = byFacet.get(item.facetCode) ?? [];
+    arr.push(item);
+    byFacet.set(item.facetCode, arr);
+  }
+  for (const [facetCode, items] of byFacet.entries()) {
+    const score = Math.max(0, Math.min(100, facetScores0to100[facetCode] ?? 50));
+    const targetSum = Math.max(4, Math.min(20, Math.round((score / 100) * 16 + 4)));
+    const base = Math.floor(targetSum / 4);
+    const rem = targetSum - base * 4;
+    items.forEach((item, idx) => {
+      const keyedVal = Math.max(1, Math.min(5, base + (idx < rem ? 1 : 0)));
+      answers[item.id] = item.keyed === "+" ? keyedVal : 6 - keyedVal;
+    });
   }
   return answers;
 }

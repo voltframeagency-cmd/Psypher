@@ -128,7 +128,44 @@ export function LiquidChromeFallback({ className = "" }: { className?: string })
   );
 }
 
-export function GradientAsciiFallback({ className = "" }: { className?: string }) {
+export function GradientAsciiFallback({
+  className = "",
+  lightMode = false,
+}: {
+  className?: string;
+  lightMode?: boolean;
+}) {
+  if (lightMode) {
+    return (
+      <div
+        data-webgl-state="fallback"
+        data-webgl-component="gradient-ascii"
+        aria-hidden="true"
+        className={`absolute inset-0 pointer-events-none overflow-hidden bg-[#F1EFE9] ${className}`}
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 68% 42% at 50% 50%, rgba(196,181,253,0.16) 0%, rgba(124,58,237,0.14) 38%, rgba(241,239,233,0) 84%)",
+          }}
+        />
+        <div
+          className="absolute inset-0 opacity-35"
+          style={{
+            backgroundImage:
+              "radial-gradient(rgba(109,40,217,0.34) 1px, transparent 1px)",
+            backgroundSize: "14px 18px",
+            maskImage:
+              "radial-gradient(ellipse 75% 48% at 50% 50%, black 12%, transparent 88%)",
+            WebkitMaskImage:
+              "radial-gradient(ellipse 75% 48% at 50% 50%, black 12%, transparent 88%)",
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       data-webgl-state="fallback"

@@ -5,11 +5,7 @@
  * IPIP-NEO-120 profile to its pre-generated curated sculpture library.
  *
  * Asset provenance is explicitly tracked per entry:
- *  - bespoke_nb3_wave5: 11 bespoke Wave 5 Nano Banana 3 renders
- *  - derived_tension_grade_pending_nb3_regen: 2 optical/tension-graded variants
- *    pending 1:1 bespoke NB3 regeneration after quota reset
- *  - curated_prestige_nb3_reuse_pending_bespoke: 2 existing verified Psypher
- *    prestige NB3 renders reused as interim chapter plates
+ *  - bespoke_nb3_wave5: 15 bespoke Wave 5 / Wave 5D Nano Banana 3 renders (100% pilot complete)
  */
 
 import type { Neo120Locale } from "@/lib/psychology/modular/neo120-locales";
@@ -149,26 +145,26 @@ export const SCULPTURE_CATALOG: Record<string, SculptureEntry> = {
   "cost-agreeableness": {
     id: "cost-agreeableness",
     src: "/assets/sculptures/overextension/agreeableness-overextended.webp",
-    materialEn: "Compressed Ceramic · Optical Tension Seam",
-    materialEs: "Cerámica Comprimida · Línea de Tensión",
+    materialEn: "Compressed Ceramic · Violet Stress Seam",
+    materialEs: "Cerámica Comprimida · Junta de Tensión",
     motifEn: "Held Inward Weight · Unspoken Seam",
     motifEs: "Peso Contenido · Límite Silencioso",
-    altEn: "Warm ceramic interlocking arcs graded under compressed contrast with a hairline violet tension seam",
-    altEs: "Arcos cerámicos entrelazados bajo contraste comprimido con fina línea óptica violeta",
+    altEn: "Interlocking porcelain and travertine ceramic arcs tightly compressed around a subtle violet stress seam",
+    altEs: "Arcos de porcelana y cerámica travertino fuertemente comprimidos en torno a una sutil junta violeta",
     aspect: "square",
-    assetOrigin: "derived_tension_grade_pending_nb3_regen",
+    assetOrigin: "bespoke_nb3_wave5",
   },
   "cost-neuroticism": {
     id: "cost-neuroticism",
     src: "/assets/sculptures/overextension/neuroticism-overextended.webp",
-    materialEn: "Tensioned Smoked Glass Rings",
-    materialEs: "Anillos de Vidrio Ahumado Tensados",
-    motifEn: "Horizontal Optical Scanline",
-    motifEs: "Línea Óptica de Alerta Horizontal",
-    altEn: "Smoked translucent glass concentric rings crossed by a taut horizontal violet optical beam",
-    altEs: "Anillos de vidrio ahumado atravesados por una fina línea horizontal violeta de tensión",
+    materialEn: "Offset Smoked Glass Rings",
+    materialEs: "Anillos de Vidrio Ahumado Desalineados",
+    motifEn: "Intersecting Optical Interference",
+    motifEs: "Interferencia Óptica Cruzada",
+    altEn: "Suspended concentric smoked glass rings tilted off-axis with subtle violet optical interference",
+    altEs: "Anillos concéntricos de vidrio ahumado inclinados fuera de eje con sutil interferencia violeta",
     aspect: "square",
-    assetOrigin: "derived_tension_grade_pending_nb3_regen",
+    assetOrigin: "bespoke_nb3_wave5",
   },
 
   // 5 Key 16:9 Chapter Plates
@@ -211,26 +207,26 @@ export const SCULPTURE_CATALOG: Record<string, SculptureEntry> = {
   "ch-relationships": {
     id: "ch-relationships",
     src: "/assets/sculptures/chapters/ch-relationships.webp",
-    materialEn: "Refracted Optical Vessel · Stockholm Light",
-    materialEs: "Vasija Óptica Refractiva · Luz Estocolmo",
-    motifEn: "Relational Perspective & Refraction",
-    motifEs: "Perspectiva Relacional y Refracción",
-    altEn: "Faceted translucent crystal vessel casting warm prismatic light across a pale stone plinth",
-    altEs: "Vasija facetada de cristal translúcido proyectando luz prismática sobre base clara",
+    materialEn: "Frosted Glass Vessel · Travertine Stone",
+    materialEs: "Vasija Esmerilada · Piedra Travertino",
+    motifEn: "Poised Equilibrium Across Difference",
+    motifEs: "Equilibrio Sostenido ante la Diferencia",
+    altEn: "Frosted translucent glass vessel and warm matte travertine form leaning in poised equilibrium with violet refraction",
+    altEs: "Vasija translúcida esmerilada y forma de travertino mate en equilibrio con refracción violeta",
     aspect: "wide",
-    assetOrigin: "curated_prestige_nb3_reuse_pending_bespoke",
+    assetOrigin: "bespoke_nb3_wave5",
   },
   "ch-development": {
     id: "ch-development",
     src: "/assets/sculptures/chapters/ch-development.webp",
-    materialEn: "Frosted Hexagonal Optical Monolith",
-    materialEs: "Monolito Hexagonal Óptico Esmerilado",
-    motifEn: "Structured Practice & Precision",
-    motifEs: "Práctica Estructurada y Precisión",
-    altEn: "Frosted dark hexagonal glass monolith with an internal violet optical line on an obsidian plinth",
-    altEs: "Monolito hexagonal de vidrio oscuro esmerilado con línea óptica violeta interior",
+    materialEn: "Modular Titanium · Optical Glass Blocks",
+    materialEs: "Titanio Modular · Bloques de Cristal Óptico",
+    motifEn: "Progressive Architectural Assembly",
+    motifEs: "Ensamblaje Arquitectónico Progresivo",
+    altEn: "Modular brushed dark titanium frames and frosted glass blocks assembling progressively upward along a violet line",
+    altEs: "Estructuras modulares de titanio oscuro y cristal esmerilado ensamblándose hacia arriba sobre una línea violeta",
     aspect: "wide",
-    assetOrigin: "curated_prestige_nb3_reuse_pending_bespoke",
+    assetOrigin: "bespoke_nb3_wave5",
   },
 };
 

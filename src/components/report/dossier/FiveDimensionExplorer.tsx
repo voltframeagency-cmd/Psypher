@@ -29,6 +29,7 @@ const DOMAIN_ORDER: BigFiveDomainId[] = [
 interface AsciiEnvironmentPreset {
   shape: "horizon" | "pinch" | "rise" | "eclipse";
   colors: string[];
+  lightColors: string[];
   characters: string;
   cellSize: number;
   density: number;
@@ -45,6 +46,7 @@ const ASCII_ENVIRONMENTS: Record<BigFiveDomainId, AsciiEnvironmentPreset> = {
   AGREEABLENESS: {
     shape: "pinch",
     colors: ["#7c3aed", "#d8b4fe", "#c084fc", "#3b0764"],
+    lightColors: ["#ddd6fe", "#8b5cf6", "#6d28d9", "#4c1d95"],
     characters: " ·~=+xS8#",
     cellSize: 18,
     density: 0.72,
@@ -59,6 +61,7 @@ const ASCII_ENVIRONMENTS: Record<BigFiveDomainId, AsciiEnvironmentPreset> = {
   OPENNESS: {
     shape: "eclipse",
     colors: ["#6d28d9", "#93c5fd", "#c4b5fd", "#2e1065"],
+    lightColors: ["#dbeafe", "#6366f1", "#6d28d9", "#3730a3"],
     characters: " ·.*+oO0@",
     cellSize: 17,
     density: 0.7,
@@ -73,6 +76,7 @@ const ASCII_ENVIRONMENTS: Record<BigFiveDomainId, AsciiEnvironmentPreset> = {
   CONSCIENTIOUSNESS: {
     shape: "horizon",
     colors: ["#4c1d95", "#cbd5e1", "#7c3aed", "#1e1b4b"],
+    lightColors: ["#e2e8f0", "#64748b", "#6d28d9", "#312e81"],
     characters: " ·-+=[]#",
     cellSize: 18,
     density: 0.68,
@@ -87,6 +91,7 @@ const ASCII_ENVIRONMENTS: Record<BigFiveDomainId, AsciiEnvironmentPreset> = {
   EXTRAVERSION: {
     shape: "rise",
     colors: ["#7c3aed", "#f5f3ff", "#a78bfa", "#3b0764"],
+    lightColors: ["#ede9fe", "#a78bfa", "#7c3aed", "#5b21b6"],
     characters: " ·:;+=xX#",
     cellSize: 17,
     density: 0.76,
@@ -101,6 +106,7 @@ const ASCII_ENVIRONMENTS: Record<BigFiveDomainId, AsciiEnvironmentPreset> = {
   NEUROTICISM: {
     shape: "eclipse",
     colors: ["#4c1d95", "#a78bfa", "#312e81", "#17153b"],
+    lightColors: ["#e0e7ff", "#7c3aed", "#4f46e5", "#312e81"],
     characters: " ·:~-=oO",
     cellSize: 19,
     density: 0.66,
@@ -128,6 +134,10 @@ const COPY = {
     connectHeading: "How these findings connect",
     methodologyToggle: "Methodology details",
     spreadLabel: "internal spread",
+    flatLabel: "Uniform across all 6 facets",
+    everydayLabel: "Everyday expression",
+    advantageLabel: "When advantageous",
+    costLabel: "When costly",
     bandLow: "Low",
     bandBalanced: "Balanced",
     bandHigh: "High",
@@ -141,6 +151,10 @@ const COPY = {
     connectHeading: "Cómo se conectan estos hallazgos",
     methodologyToggle: "Detalles metodológicos",
     spreadLabel: "brecha interna",
+    flatLabel: "Uniforme en las 6 facetas",
+    everydayLabel: "Expresión cotidiana",
+    advantageLabel: "Cuándo favorece",
+    costLabel: "Cuándo genera coste",
     bandLow: "Bajo",
     bandBalanced: "Equilibrado",
     bandHigh: "Alto",
@@ -254,7 +268,7 @@ export default function FiveDimensionExplorer({
       return;
     }
 
-    // Restrained ~520ms dissolve / environment contract -> settle choreography
+    // Crisp 180–220ms narrative crossfade while sculpture/ASCII retain 520ms motion
     setTransitioning(true);
     setHasSwitchedDomain(true);
     transitionTimerRef.current = window.setTimeout(() => {
@@ -262,8 +276,8 @@ export default function FiveDimensionExplorer({
       transitionTimerRef.current = window.setTimeout(() => {
         setTransitioning(false);
         transitionTimerRef.current = null;
-      }, 60);
-    }, 180);
+      }, 40);
+    }, 140);
   };
 
   const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
@@ -348,16 +362,16 @@ export default function FiveDimensionExplorer({
           </div>
 
           <div
-            className={`space-y-5 transition-all duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              transitioning ? "opacity-40 translate-y-1" : "opacity-100 translate-y-0"
+            className={`space-y-5 transition-opacity duration-200 ease-out ${
+              transitioning ? "opacity-0" : "opacity-100"
             }`}
           >
             <h1 className="text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.05]">
               <BlurText
                 key={`${selectedDomain}-${locale}-${report.reproducibilityDigest}-${replayKey}`}
                 text={narrative.headline}
-                delayMs={skipReveal ? 0 : 300}
-                skip={skipReveal}
+                delayMs={skipReveal || hasSwitchedDomain ? 0 : 300}
+                skip={skipReveal || hasSwitchedDomain}
               />
             </h1>
 
@@ -400,7 +414,7 @@ export default function FiveDimensionExplorer({
             </button>
 
             <div
-              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              className={`grid transition-[grid-template-rows,opacity] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 showWhy ? "grid-rows-[1fr] opacity-100 mt-4" : "grid-rows-[0fr] opacity-0 mt-0"
               }`}
             >
@@ -418,9 +432,11 @@ export default function FiveDimensionExplorer({
                     <span className={subtleText}>
                       {narrative.domainLabel} · {narrative.score ?? "—"}/100 ·{" "}
                       {bandLabel(narrative.band)}
-                      {narrative.spread !== null
-                        ? ` · ${narrative.spread} ${ui.spreadLabel}`
-                        : ""}
+                      {narrative.spreadClass === "flat"
+                        ? ` · ${ui.flatLabel}`
+                        : narrative.spread !== null
+                          ? ` · ${narrative.spread} ${ui.spreadLabel}`
+                          : ""}
                     </span>
                   </div>
 
@@ -448,7 +464,7 @@ export default function FiveDimensionExplorer({
                             className="absolute top-0 bottom-0 left-[65%] w-px bg-current opacity-20"
                           />
                           <div
-                            className="h-full rounded-full bg-[#7C3AED] transition-all duration-500"
+                            className="h-full rounded-full bg-[#7C3AED] transition-all duration-[350ms]"
                             style={{ width: `${f.score ?? 0}%` }}
                           />
                         </div>
@@ -458,6 +474,31 @@ export default function FiveDimensionExplorer({
                       </li>
                     ))}
                   </ul>
+
+                  {/* Wave 5D Contextual Expression & Trade-offs */}
+                  {narrative.band !== "insufficient_information" && (
+                    <div
+                      className={`pt-3 border-t grid grid-cols-1 gap-2 text-xs leading-relaxed ${dividerClass}`}
+                      data-testid="evidence-contextual-tradeoffs"
+                    >
+                      <p className={mutedText}>
+                        <strong className={isLight ? "text-zinc-900" : "text-zinc-100"}>
+                          {ui.everydayLabel}:
+                        </strong>{" "}
+                        {narrative.everydayManifestation}
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <p className={mutedText}>
+                          <strong className="text-emerald-500">{ui.advantageLabel}:</strong>{" "}
+                          {narrative.whenAdvantageous}
+                        </p>
+                        <p className={mutedText}>
+                          <strong className="text-amber-500">{ui.costLabel}:</strong>{" "}
+                          {narrative.whenCostly}
+                        </p>
+                      </div>
+                    </div>
+                  )}
 
                   <div className={`pt-3 border-t space-y-1.5 ${dividerClass}`}>
                     <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#7C3AED]">
@@ -591,7 +632,7 @@ export default function FiveDimensionExplorer({
                       }`}
                     >
                       <div
-                        className={`h-full rounded-full transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`h-full rounded-full transition-all duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           selected ? "bg-[#7C3AED]" : isLight ? "bg-zinc-400" : "bg-[#7C3AED]/60"
                         }`}
                         style={{
@@ -612,85 +653,89 @@ export default function FiveDimensionExplorer({
             isLight ? "bg-[#F1EFE9]" : "bg-[#060609]"
           }`}
         >
-          {/* Obsidian Adaptive Generative Environment (Single live WebGL2 canvas, smoothly contracting during switches) */}
-          {!isLight && (
-            <>
-              <div
-                className={`absolute inset-0 z-0 pointer-events-none transition-all duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  revealedPhase
-                    ? transitioning
-                      ? "opacity-45 scale-[0.97]"
-                      : "opacity-100 scale-100"
-                    : "opacity-0 scale-95"
-                }`}
-              >
-                <WebGLErrorBoundary
-                  name="ExplorerGradientASCII"
-                  fallback={<GradientAsciiFallback />}
-                >
-                  <GradientASCII
-                    key={selectedDomain}
-                    colors={activeEnv.colors}
-                    shape={activeEnv.shape}
-                    characters={activeEnv.characters}
-                    cellSize={activeEnv.cellSize}
-                    density={activeEnv.density}
-                    glyphOpacity={activeEnv.glyphOpacity}
-                    gradientOpacity={activeEnv.gradientOpacity}
-                    glow={activeEnv.glow}
-                    flow={activeEnv.flow}
-                    speed={activeEnv.speed}
-                    intro={false}
-                  />
-                </WebGLErrorBoundary>
-              </div>
-
-              {/* Subtle edge darkening (~22% quieter ASCII) */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 z-[1] pointer-events-none"
-                style={{
-                  background:
-                    "radial-gradient(ellipse 68% 68% at 50% 48%, rgba(6,6,9,0.22) 0%, rgba(6,6,9,0.68) 72%, rgba(6,6,9,0.92) 100%)",
-                }}
+          {/* Adaptive Generative Environment (Single live WebGL2 canvas, smoothly switching Obsidian ↔ Stockholm) */}
+          <div
+            className={`absolute inset-0 z-0 pointer-events-none transition-all duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              revealedPhase
+                ? transitioning
+                  ? "opacity-45 scale-[0.97]"
+                  : "opacity-100 scale-100"
+                : "opacity-0 scale-95"
+            }`}
+          >
+            <WebGLErrorBoundary
+              name="ExplorerGradientASCII"
+              fallback={<GradientAsciiFallback lightMode={isLight} />}
+            >
+              <GradientASCII
+                key={selectedDomain}
+                lightMode={isLight}
+                colors={isLight ? activeEnv.lightColors : activeEnv.colors}
+                shape={activeEnv.shape}
+                characters={activeEnv.characters}
+                cellSize={activeEnv.cellSize}
+                density={activeEnv.density}
+                glyphOpacity={
+                  isLight
+                    ? Number((activeEnv.glyphOpacity * 0.85).toFixed(2))
+                    : activeEnv.glyphOpacity
+                }
+                gradientOpacity={
+                  isLight
+                    ? Number((activeEnv.gradientOpacity * 0.65).toFixed(2))
+                    : activeEnv.gradientOpacity
+                }
+                glow={
+                  isLight
+                    ? Number((activeEnv.glow * 0.45).toFixed(2))
+                    : activeEnv.glow
+                }
+                flow={activeEnv.flow}
+                speed={activeEnv.speed}
+                intro={false}
               />
+            </WebGLErrorBoundary>
+          </div>
 
-              {/* Subtle radiating optical caustics for Openness crystal prism */}
-              {selectedDomain === "OPENNESS" && (
-                <div
-                  aria-hidden="true"
-                  className={`absolute z-[2] pointer-events-none w-[520px] h-[520px] rounded-full blur-[22px] transition-opacity duration-500 ${
-                    transitioning ? "opacity-20" : "opacity-55"
-                  }`}
-                  style={{
-                    background:
-                      "conic-gradient(from 18deg, transparent 0deg, rgba(147,197,253,0.18) 28deg, transparent 62deg, rgba(167,139,250,0.20) 115deg, transparent 152deg, rgba(196,181,253,0.15) 210deg, transparent 250deg, rgba(129,140,248,0.18) 310deg, transparent 360deg)",
-                  }}
-                />
-              )}
+          {/* Theme-aware radial edge vignette */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 z-[1] pointer-events-none"
+            style={{
+              background: isLight
+                ? "radial-gradient(ellipse 68% 68% at 50% 48%, rgba(241,239,233,0.08) 0%, rgba(241,239,233,0.58) 72%, rgba(241,239,233,0.95) 100%)"
+                : "radial-gradient(ellipse 68% 68% at 50% 48%, rgba(6,6,9,0.22) 0%, rgba(6,6,9,0.68) 72%, rgba(6,6,9,0.92) 100%)",
+            }}
+          />
 
-              {/* Concentrated breathing violet aura behind sculpture */}
-              <div
-                aria-hidden="true"
-                className="absolute z-[2] pointer-events-none w-[440px] h-[440px] rounded-full blur-[90px] psypher-aura-breathe"
-                style={{
-                  background: `radial-gradient(circle, rgba(${activeEnv.auraRgb}, 0.28) 0%, rgba(${activeEnv.auraRgb}, 0.06) 58%, transparent 78%)`,
-                }}
-              />
-            </>
-          )}
-
-          {/* Subtle alabaster daylight vignette for Stockholm light mode */}
-          {isLight && (
+          {/* Subtle radiating optical caustics for Openness crystal prism */}
+          {selectedDomain === "OPENNESS" && (
             <div
               aria-hidden="true"
-              className="absolute inset-0 z-0 pointer-events-none"
+              className={`absolute z-[2] pointer-events-none w-[520px] h-[520px] rounded-full blur-[22px] transition-opacity duration-500 ${
+                transitioning
+                  ? "opacity-20"
+                  : isLight
+                    ? "opacity-35"
+                    : "opacity-55"
+              }`}
               style={{
                 background:
-                  "radial-gradient(ellipse 65% 65% at 50% 48%, rgba(255,255,255,0.65) 0%, rgba(241,239,233,0.1) 70%, rgba(226,222,212,0.35) 100%)",
+                  "conic-gradient(from 18deg, transparent 0deg, rgba(147,197,253,0.18) 28deg, transparent 62deg, rgba(167,139,250,0.20) 115deg, transparent 152deg, rgba(196,181,253,0.15) 210deg, transparent 250deg, rgba(129,140,248,0.18) 310deg, transparent 360deg)",
               }}
             />
           )}
+
+          {/* Concentrated breathing violet aura behind sculpture */}
+          <div
+            aria-hidden="true"
+            className="absolute z-[2] pointer-events-none w-[440px] h-[440px] rounded-full blur-[90px] psypher-aura-breathe"
+            style={{
+              background: isLight
+                ? `radial-gradient(circle, rgba(${activeEnv.auraRgb}, 0.14) 0%, rgba(${activeEnv.auraRgb}, 0.03) 58%, transparent 78%)`
+                : `radial-gradient(circle, rgba(${activeEnv.auraRgb}, 0.28) 0%, rgba(${activeEnv.auraRgb}, 0.06) 58%, transparent 78%)`,
+            }}
+          />
 
           {/* Floating Alpha-Isolated Sculpture (ALWAYS strengthAsset, +15% larger, 8s vertical float) */}
           <div

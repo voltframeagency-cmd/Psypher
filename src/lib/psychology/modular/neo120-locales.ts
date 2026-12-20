@@ -963,9 +963,19 @@ export function formatDomainSummary(
       ? `${domainLabel} promedia ${domainScore}/100, pero oculta una brecha interna de ${spread} puntos: ${highestLabel} (${highestCode} ${highestScore}/100) frente a ${lowestLabel} (${lowestCode} ${lowestScore}/100). Una etiqueta general aplanaría este matiz.`
       : `${domainLabel} averages ${domainScore}/100 overall, yet spans a ${spread}-point internal split: elevated ${highestLabel} (${highestCode} ${highestScore}/100) contrasted with restrained ${lowestLabel} (${lowestCode} ${lowestScore}/100). Broad domain labels alone would flatten this profile.`;
   }
+  if (spread !== null && spread < 10) {
+    if (spread === 0) {
+      return locale === "es"
+        ? `${domainLabel} se mantiene completamente uniforme en ${domainScore}/100 en las seis facetas medidas, sin contraste interno significativo.`
+        : `${domainLabel} reads uniformly at ${domainScore}/100 across all six measured facets, with no meaningful internal contrast.`;
+    }
+    return locale === "es"
+      ? `${domainLabel} se mantiene muy consistente en ${domainScore}/100 (variación mínima de ${spread} puntos entre facetas medidas).`
+      : `${domainLabel} reads consistently at ${domainScore}/100 (minimal ${spread}-point variation across measured facets).`;
+  }
   return locale === "es"
-    ? `${domainLabel} se mantiene consistente en ${domainScore}/100 (brecha ajustada de ${spread} puntos entre ${lowestLabel} ${lowestScore}/100 y ${highestLabel} ${highestScore}/100).`
-    : `${domainLabel} reads consistently at ${domainScore}/100 (tight ${spread}-point spread from ${lowestLabel} ${lowestScore}/100 to ${highestLabel} ${highestScore}/100).`;
+    ? `${domainLabel} se mantiene consistente en ${domainScore}/100 (brecha moderada de ${spread} puntos entre ${lowestLabel} ${lowestScore}/100 y ${highestLabel} ${highestScore}/100).`
+    : `${domainLabel} reads consistently at ${domainScore}/100 (moderate ${spread}-point spread from ${lowestLabel} ${lowestScore}/100 to ${highestLabel} ${highestScore}/100).`;
 }
 
 export function formatExecutiveSummary(

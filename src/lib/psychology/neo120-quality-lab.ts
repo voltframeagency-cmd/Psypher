@@ -315,10 +315,31 @@ export function auditSingleNeo120Report(
   const explorerNarratives = report.domainAnalyses.map((d) =>
     buildExplorerDimensionNarrative(d, report.locale)
   );
+  const FLAT_MISSTATEMENT_RE =
+    /\b(stands well above|leaning slightly higher|destaca claramente frente a|se inclina ligeramente más alto)\b/i;
   for (const en of explorerNarratives) {
     if (en.facets.length !== 6) {
       missingEvidenceCount++;
       issues.push(`Explorer narrative ${en.domainId} expected 6 facets, got ${en.facets.length}`);
+    }
+    if (en.spread === 0) {
+      const enText = `${en.headline} ${en.interpretation} ${en.connectionRationale}`;
+      if (FLAT_MISSTATEMENT_RE.test(enText)) {
+        balancedMisclassifications++;
+        issues.push(`Flat domain ${en.domainId} (spread=0) emitted false higher/lower contrast`);
+      }
+    }
+  }
+
+  const ctxItems = [
+    report.contextualExpression.work,
+    report.contextualExpression.relationships,
+    report.contextualExpression.decisions,
+  ];
+  for (const ctx of ctxItems) {
+    if (!ctx.evidence || ctx.evidence.length === 0) {
+      missingEvidenceCount++;
+      issues.push(`Contextual expression ${ctx.contextId} missing evidence`);
     }
   }
 
@@ -326,7 +347,15 @@ export function auditSingleNeo120Report(
     report.executiveSummary,
     ...explorerNarratives.map(
       (n) =>
-        `${n.eyebrow} ${n.headline} ${n.interpretation} ${n.reflectionQuestion} ${n.connectionRationale} ${n.measurementLimitation}`
+        `${n.eyebrow} ${n.headline} ${n.interpretation} ${n.everydayManifestation} ${n.whenAdvantageous} ${n.whenCostly} ${n.reflectionQuestion} ${n.connectionRationale} ${n.measurementLimitation}`
+    ),
+    ...report.withinDomainPatterns.map(
+      (p) =>
+        `${p.eyebrow} ${p.headline} ${p.whatPatternSuggests} ${p.everydayManifestation} ${p.whenAdvantageous} ${p.whenCostly} ${p.reflectionQuestion} ${p.connectionRationale}`
+    ),
+    ...ctxItems.map(
+      (c) =>
+        `${c.label} ${c.headline} ${c.patternSuggestion} ${c.whenAdvantageous} ${c.whenCostly} ${c.reflectionQuestion} ${c.limitation}`
     ),
     report.commissionedCover.editorialTitle,
     report.commissionedCover.subtitle,
@@ -337,7 +366,8 @@ export function auditSingleNeo120Report(
     ...report.domainAnalyses.map((d) => d.summary),
     ...report.facetAnalyses.map((f) => `${f.interpretation} ${f.strength} ${f.blindSpot}`),
     ...report.mixedTraitInteractions.map(
-      (i) => `${i.title} ${i.observation} ${i.strength} ${i.blindSpot} ${i.communicationNote} ${i.decisionReflection}`
+      (i) =>
+        `${i.title} ${i.observation} ${i.strength} ${i.blindSpot} ${i.communicationNote} ${i.decisionReflection} ${i.whenAdvantageous} ${i.whenCostly} ${i.contextualNote}`
     ),
     ...report.communicationPreferences,
     ...report.decisionReflections,
@@ -356,7 +386,7 @@ export function auditSingleNeo120Report(
     report.modularChapters.motivations.moduleDisclosure,
     ...report.developmentPlaybook.map(
       (e) =>
-        `${e.title} ${e.obstacleMatched ?? ""} ${e.triggerCue ?? ""} ${e.freshStartAnchor ?? ""} ${e.activity} ${e.timeCommitment} ${e.observableOutcome} ${e.reflectionQuestion} ${e.whenUnsuitable}`
+        `${e.title} ${e.obstacleMatched ?? ""} ${e.triggerCue ?? ""} ${e.freshStartAnchor ?? ""} ${e.selectionRationale ?? ""} ${e.activity} ${e.timeCommitment} ${e.observableOutcome} ${e.reflectionQuestion} ${e.whenUnsuitable}`
     ),
   ].join("\n");
 
