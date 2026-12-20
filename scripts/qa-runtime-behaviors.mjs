@@ -552,10 +552,16 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
 
           const scoreA = await page.locator('[data-testid="domain-score-EXTRAVERSION"]').innerText();
           const textA = await page.evaluate(() => document.body.innerText);
-          assert.match(scoreA, /79%/, `Expected Person A Extraversion 79%, got ${scoreA}`);
+          assert.match(scoreA, /79\/100/, `Expected Person A Extraversion 79/100, got ${scoreA}`);
           assert.match(textA, /Sociable Connector Profile/i);
+          assert.doesNotMatch(textA, /pending bespoke NB3|NB3 prestige plate|Tension-graded visual/i, "Internal production note leaked into customer DOM");
           if (ENGINE === "chromium") {
-            await page.screenshot({ path: path.join(ART_DIR, "wave5_cover_obsidian.png"), fullPage: false });
+            await page.locator('[data-testid="toggle-lab-controls-btn"]').click();
+            await page.waitForTimeout(150);
+            await waitForPainted();
+            await page.screenshot({ path: path.join(ART_DIR, "wave5b_dossier_100scale.png"), fullPage: false });
+            await page.locator('[data-testid="toggle-lab-controls-btn"]').click();
+            await page.waitForTimeout(150);
           }
 
           // Wave 5: verify Layer 04 Hidden Costs interactive toggle swaps copy AND sculpture src
@@ -610,7 +616,7 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
             { timeout: 6000 }
           );
           const scoreB = await page.locator('[data-testid="domain-score-EXTRAVERSION"]').innerText();
-          assert.match(scoreB, /79%/, `Expected Person B Extraversion 79%, got ${scoreB}`);
+          assert.match(scoreB, /79\/100/, `Expected Person B Extraversion 79/100, got ${scoreB}`);
 
           // Switch to Person C + Stockholm Light theme
           await page.locator('[data-testid="persona-btn-analytical-sentinel"]').click();

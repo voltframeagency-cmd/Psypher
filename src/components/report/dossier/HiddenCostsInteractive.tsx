@@ -87,7 +87,7 @@ export default function HiddenCostsInteractive({
                   />
                   <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                     <span className="px-2.5 py-1 rounded-full bg-black/70 border border-white/15 text-[9px] font-mono uppercase tracking-wider text-white backdrop-blur-sm">
-                      {item.domainLabel} · {item.score !== null ? `${item.score}%` : "N/A"}
+                      {item.domainLabel} · {item.score !== null ? `${item.score}/100` : "N/A"}
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-wider backdrop-blur-sm border ${
@@ -184,15 +184,9 @@ export default function HiddenCostsInteractive({
                         className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}
                       >
                         {item.evidence
-                          .map((e) => `${e.domain} ${e.score ?? "N/A"}%`)
+                          .map((e) => `${e.domain} ${e.score ?? "N/A"}/100`)
                           .join(" · ")}
                       </span>
-                      {showOverextended &&
-                        item.overextendedOrigin === "derived_tension_grade_pending_nb3_regen" && (
-                        <span className={`text-[9px] font-mono ${subtleText}`}>
-                          {w5.derivedAssetNote}
-                        </span>
-                      )}
                     </div>
                   </div>
                 </div>

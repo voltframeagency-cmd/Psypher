@@ -358,16 +358,16 @@ export function auditSingleNeo120Report(
     issues.push("Detected English phrase leak in ES report");
   }
 
-  // Numerical coverage scan
+  // Numerical coverage scan (Wave 5B: enforce /100 scale — reject stray trait % tokens)
   const matches = fullText.match(BROAD_NUMERICAL_TOKEN_RE) || [];
   for (const tok of matches) {
     tokensAudited++;
     if (tok.endsWith("%")) {
       const n = Number(tok.slice(0, -1));
-      // Allow documented literals (80% completion threshold, 100%)
-      if (n !== 80 && !allowedPcts.has(n)) {
+      // Only documented item-completion threshold (80%) is permitted as a percentage inside NEO-120 narrative
+      if (n !== 80) {
         unrecognizedTokens++;
-        issues.push(`Unrecognized percentage token ${tok}`);
+        issues.push(`Disallowed percentage token on non-normative scale: ${tok}`);
       }
     } else if (tok.endsWith("/100")) {
       const n = Number(tok.replace("/100", ""));

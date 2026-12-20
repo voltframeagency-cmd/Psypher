@@ -129,4 +129,22 @@ check("All 24 Milkman experiment templates expose obstacleMatched, triggerCue, a
   }
 });
 
+check("Wave 5B: Customer-facing dossier uses /100 scores and hides internal NB3 production notes", () => {
+  const hiddenSrc = fs.readFileSync(
+    path.join(ROOT, "src/components/report/dossier/HiddenCostsInteractive.tsx"),
+    "utf8"
+  );
+  const manualSrc = fs.readFileSync(
+    path.join(ROOT, "src/components/report/dossier/OperatingManualSection.tsx"),
+    "utf8"
+  );
+  assert.doesNotMatch(hiddenSrc, /derivedAssetNote|pending bespoke NB3|Tension-graded visual/i);
+  assert.doesNotMatch(manualSrc, /reusedAssetNote|NB3 prestige plate|pending bespoke NB3/i);
+
+  const sample = buildPersonaNeo120Report("warm-connector", "en").report;
+  assert.match(sample.commissionedCover.openingObservation, /\d+\/100/);
+  assert.doesNotMatch(sample.commissionedCover.openingObservation, /\d+%/);
+  assert.match(sample.executiveSnapshot.dominantSignal, /\d+\/100/);
+});
+
 console.log(`\nWave 5 Dossier Architecture suite passed: ${passed} assertions.`);

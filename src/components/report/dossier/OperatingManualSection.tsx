@@ -130,13 +130,9 @@ export default function OperatingManualSection({
             <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
               <span className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}>
                 {modularChapters.relationships.evidence
-                  .map((e) => `${e.domain} ${e.score ?? "N/A"}%`)
+                  .map((e) => `${e.domain} ${e.score ?? "N/A"}/100`)
                   .join(" · ")}
               </span>
-              {modularChapters.relationships.plate.assetOrigin ===
-                "curated_prestige_nb3_reuse_pending_bespoke" && (
-                <span className={`text-[9px] font-mono ${subtleText}`}>{w5.reusedAssetNote}</span>
-              )}
             </div>
           </div>
         </section>
@@ -176,13 +172,9 @@ export default function OperatingManualSection({
             <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
               <span className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}>
                 {modularChapters.motivations.evidence
-                  .map((e) => `${e.domain} ${e.score ?? "N/A"}%`)
+                  .map((e) => `${e.domain} ${e.score ?? "N/A"}/100`)
                   .join(" · ")}
               </span>
-              {modularChapters.motivations.plate.assetOrigin ===
-                "curated_prestige_nb3_reuse_pending_bespoke" && (
-                <span className={`text-[9px] font-mono ${subtleText}`}>{w5.reusedAssetNote}</span>
-              )}
             </div>
           </div>
         </section>
@@ -214,7 +206,7 @@ export default function OperatingManualSection({
                 <h3 className="text-base font-semibold">{exp.title}</h3>
                 <span className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}>
                   {exp.evidence
-                    .map((e) => `${e.facet ?? e.domain} ${e.score ?? "N/A"}%`)
+                    .map((e) => `${e.facet ?? e.domain} ${e.score ?? "N/A"}/100`)
                     .join(" · ")}
                 </span>
               </div>

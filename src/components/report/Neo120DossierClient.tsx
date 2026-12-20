@@ -37,6 +37,7 @@ export default function Neo120DossierClient() {
   const [locale, setLocale] = useState<Neo120Locale>("en");
   const [expandedDomain, setExpandedDomain] = useState<string>("EXTRAVERSION");
   const [showEvidenceId, setShowEvidenceId] = useState<string | null>(null);
+  const [showLabControls, setShowLabControls] = useState<boolean>(true);
 
   const primary = useMemo(
     () => buildPersonaNeo120Report(personaId, locale),
@@ -87,9 +88,9 @@ export default function Neo120DossierClient() {
       viewBox="0 0 400 32"
       className="w-full h-8 overflow-visible"
       role="img"
-      aria-label={`${label} ${score ?? 0}%`}
+      aria-label={`${label} ${score ?? 0}/100`}
     >
-      {/* Interpretive raw-scale band guides at 35% and 65% */}
+      {/* Interpretive raw-scale band guides at 35/100 and 65/100 */}
       <line
         x1="140"
         y1="3"
@@ -140,7 +141,7 @@ export default function Neo120DossierClient() {
             stroke="#A78BFA"
             strokeWidth="2"
           >
-            <title>{`${f.facetCode} ${f.facetLabel}: ${f.score}%`}</title>
+            <title>{`${f.facetCode} ${f.facetLabel}: ${f.score}/100`}</title>
           </circle>
         ) : null
       )}
@@ -168,6 +169,20 @@ export default function Neo120DossierClient() {
             <p className={`text-xs ${subtleText}`}>{ui.subtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowLabControls((v) => !v)}
+              data-testid="toggle-lab-controls-btn"
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full border text-xs font-mono uppercase tracking-wider cursor-pointer transition-colors duration-150 ${btnBase}`}
+            >
+              {showLabControls
+                ? locale === "es"
+                  ? "Vista Cliente"
+                  : "Publication View"
+                : locale === "es"
+                  ? "Controles Lab"
+                  : "Lab Controls"}
+            </button>
             <button
               type="button"
               onClick={() => setViewMode((v) => (v === "single" ? "compare" : "single"))}
@@ -221,6 +236,9 @@ export default function Neo120DossierClient() {
           </div>
         </header>
 
+        {/* Internal Experimental Controls (Collapsible for pure Customer Publication View) */}
+        {(showLabControls || viewMode === "compare") && (
+          <div data-testid="experimental-lab-bar" className="space-y-4">
         {/* Persona Switcher / Compare-2 Mode */}
         {viewMode === "single" ? (
           <section className="space-y-3 print:hidden">
@@ -335,7 +353,7 @@ export default function Neo120DossierClient() {
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold">{d.label}</span>
                           <span className="font-mono font-bold text-[#7C3AED]">
-                            {d.score !== null ? `${d.score}%` : "N/A"}
+                            {d.score !== null ? `${d.score}/100` : "N/A"}
                           </span>
                         </div>
                         {renderDotPlot(
@@ -357,7 +375,7 @@ export default function Neo120DossierClient() {
                       {cmpReport.highestFacets.slice(0, 5).map((f) => (
                         <li key={f.facetCode}>
                           <strong>
-                            {f.facetCode} {f.facetLabel} ({f.score}%):
+                            {f.facetCode} {f.facetLabel} ({f.score}/100):
                           </strong>{" "}
                           <span className={subtleText}>{f.strength}</span>
                         </li>
@@ -368,6 +386,8 @@ export default function Neo120DossierClient() {
               ))}
             </div>
           </section>
+        )}
+          </div>
         )}
 
         {/* Single Full 5-Layer / 9-Chapter Dossier */}
@@ -470,7 +490,7 @@ export default function Neo120DossierClient() {
                               className="font-mono text-sm font-bold text-[#7C3AED]"
                               data-testid={`domain-score-${d.domainId}`}
                             >
-                              {d.score !== null ? `${d.score}%` : "N/A"}
+                              {d.score !== null ? `${d.score}/100` : "N/A"}
                             </span>
                             {d.isDivergentWithinDomain && (
                               <span className="px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/25">
@@ -528,7 +548,7 @@ export default function Neo120DossierClient() {
                                   {f.facetLabel}
                                 </span>
                                 <span className="font-mono text-xs font-bold">
-                                  {f.score !== null ? `${f.score}%` : "N/A"}
+                                  {f.score !== null ? `${f.score}/100` : "N/A"}
                                 </span>
                               </div>
                               <div
@@ -634,7 +654,7 @@ export default function Neo120DossierClient() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-base font-semibold">{inter.title}</h3>
                       <span className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chip}`}>
-                        {inter.evidence.map((e) => `${e.facet} ${e.score}%`).join(" · ")}
+                        {inter.evidence.map((e) => `${e.facet} ${e.score}/100`).join(" · ")}
                       </span>
                     </div>
                     <p className={`text-xs sm:text-sm leading-relaxed ${subtleText}`}>
@@ -756,7 +776,7 @@ export default function Neo120DossierClient() {
                     {ui.peakFacetsLabel}{" "}
                     {report.highestFacets
                       .slice(0, 3)
-                      .map((f) => `${f.facetCode} ${f.facetLabel} (${f.score}%)`)
+                      .map((f) => `${f.facetCode} ${f.facetLabel} (${f.score}/100)`)
                       .join(" · ")}
                   </p>
                 </div>

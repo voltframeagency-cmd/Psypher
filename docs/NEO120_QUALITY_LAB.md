@@ -1,6 +1,6 @@
 # IPIP-NEO-120 Quality Laboratory V2 Report
 
-- **Generated:** 2026-12-20T14:14:24.694Z
+- **Generated:** 2026-12-20T14:57:38.418Z
 - **Profiles Audited:** **1000** deterministic 120-item profiles across **9** strata
 - **Full EN Reports Audited:** **1000**
 - **Full ES Reports Audited:** **250**

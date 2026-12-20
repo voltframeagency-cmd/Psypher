@@ -1,9 +1,20 @@
-# Psypher — QA Release Inventory (Wave 5)
+# Psypher — QA Release Inventory (Wave 5B / 5C Concepts)
 
 - **Updated:** 2026-12-20
 - **Rule:** Never classify an untested route, browser, or device as verified.
 
-## 0. Latest Wave 5 Verification Snapshot
+## 0. Latest Wave 5B Verification Snapshot
+- **ESLint:** `0` errors, `0` warnings
+- **TypeScript (`tsc --noEmit`):** `0` errors
+- **Unit & Integration Suites (`npm run test:unit`):** **16/16 suites PASSED** (`wave5-dossier-architecture.ts` `7/7`, incl. `/100` scale & zero internal NB3 DOM notes)
+- **NEO-120 Quality Lab V2 (`npm run lab:neo120`):** `1,000` profiles (`1,000` EN + `250` ES), **`51,053` tokens audited**, `0` stray trait `%` tokens, `0` defects, **`11/11` mutations caught**
+- **Production Build (`npm run build`):** **29/29 routes** compiled cleanly (incl. `/internal/editorial-concepts`, `noindex`)
+- **Playwright Runtime QA (Chromium, local `next start`):** **12/12 PASSED** (incl. Server Component hero behavior, `79/100` scale assertions, zero internal NB3 notes, collapsible `Publication View`, Layer 04 sculpture swap, `0px` desktop & `360px` mobile overflow)
+- **Prior Remote CI (Wave 5 `f7d021e`):** Run `#50636887170` **5/5 PASSED** (Desktop LCP `778 ms` / TBT `0 ms`; Mobile LCP `3,836 ms` / TBT `27 ms` — Wave 5B Server Component Hero split targets improving Mobile LCP on this push)
+
+---
+
+## 0b. Previous Wave 5 Verification Snapshot
 - **ESLint:** `0` errors, `0` warnings (`<Image unoptimized />` across all Wave 5 dossier sculpture frames)
 - **TypeScript (`tsc --noEmit`):** `0` errors
 - **Unit & Integration Suites (`npm run test:unit`):** **16/16 suites PASSED** (including new `wave5-dossier-architecture.ts` `6/6`)

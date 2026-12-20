@@ -9,7 +9,13 @@ function check(label: string, fn: () => void) {
   console.log(`  PASS: ${label}`);
 }
 
-const pageSrc = fs.readFileSync(path.join(process.cwd(), "src/app/page.tsx"), "utf8");
+const pageSrc =
+  fs.readFileSync(path.join(process.cwd(), "src/app/page.tsx"), "utf8") +
+  "\n" +
+  fs.readFileSync(
+    path.join(process.cwd(), "src/components/landing/LandingInteractiveClient.tsx"),
+    "utf8"
+  );
 const smoothSrc = fs.readFileSync(
   path.join(process.cwd(), "src/components/providers/SmoothScrollProvider.tsx"),
   "utf8"

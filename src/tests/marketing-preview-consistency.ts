@@ -84,7 +84,13 @@ check("Framing preview matches live scenario linguistic scores and omits invente
 });
 
 check("Landing page no longer makes unclarified 7-framework claim", () => {
-  const pageSrc = fs.readFileSync(path.join(process.cwd(), "src/app/page.tsx"), "utf8");
+  const pageSrc =
+    fs.readFileSync(path.join(process.cwd(), "src/app/page.tsx"), "utf8") +
+    "\n" +
+    fs.readFileSync(
+      path.join(process.cwd(), "src/components/landing/LandingInteractiveClient.tsx"),
+      "utf8"
+    );
   const previewSrc = fs.readFileSync(
     path.join(process.cwd(), "src/components/landing/ReportPreviewShowcase.tsx"),
     "utf8"

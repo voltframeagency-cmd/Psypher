@@ -851,7 +851,7 @@ export const LOCALE_STRINGS: Record<Neo120Locale, LocalizedStrings> = {
       singleView: "Single Dossier",
       compareView: "Compare 2 Personas",
       personaSectionLabel: "Inspect 7 Synthetic Editorial Examples (NOT validated personality categories)",
-      compareSectionLabel: "Side-by-Side Comparison (Warm Connector & Assertive Driver share 79% Extraversion)",
+      compareSectionLabel: "Side-by-Side Comparison (Warm Connector & Assertive Driver share 79/100 Extraversion)",
       compareLeftLabel: "Profile A",
       compareRightLabel: "Profile B",
       syntheticNotice:
@@ -904,7 +904,7 @@ export const LOCALE_STRINGS: Record<Neo120Locale, LocalizedStrings> = {
       singleView: "Informe Único",
       compareView: "Comparar 2 Perfiles",
       personaSectionLabel: "Explorar 7 Ejemplos Editoriales Sintéticos (NO son tipos validados de personalidad)",
-      compareSectionLabel: "Comparación Lado a Lado (Conector Cálido e Impulsor Asertivo comparten 79% Extraversión)",
+      compareSectionLabel: "Comparación Lado a Lado (Conector Cálido e Impulsor Asertivo comparten 79/100 Extraversión)",
       compareLeftLabel: "Perfil A",
       compareRightLabel: "Perfil B",
       syntheticNotice:
@@ -960,12 +960,12 @@ export function formatDomainSummary(
   }
   if (isDivergent) {
     return locale === "es"
-      ? `${domainLabel} promedia ${domainScore}%, pero oculta una brecha interna de ${spread} puntos: ${highestLabel} (${highestCode} ${highestScore}%) frente a ${lowestLabel} (${lowestCode} ${lowestScore}%). Una etiqueta general aplanaría este matiz.`
-      : `${domainLabel} averages ${domainScore}% overall, yet spans a ${spread}-point internal split: elevated ${highestLabel} (${highestCode} ${highestScore}%) contrasted with restrained ${lowestLabel} (${lowestCode} ${lowestScore}%). Broad domain labels alone would flatten this profile.`;
+      ? `${domainLabel} promedia ${domainScore}/100, pero oculta una brecha interna de ${spread} puntos: ${highestLabel} (${highestCode} ${highestScore}/100) frente a ${lowestLabel} (${lowestCode} ${lowestScore}/100). Una etiqueta general aplanaría este matiz.`
+      : `${domainLabel} averages ${domainScore}/100 overall, yet spans a ${spread}-point internal split: elevated ${highestLabel} (${highestCode} ${highestScore}/100) contrasted with restrained ${lowestLabel} (${lowestCode} ${lowestScore}/100). Broad domain labels alone would flatten this profile.`;
   }
   return locale === "es"
-    ? `${domainLabel} se mantiene consistente en ${domainScore}% (brecha ajustada de ${spread} puntos entre ${lowestLabel} ${lowestScore}% y ${highestLabel} ${highestScore}%).`
-    : `${domainLabel} reads consistently at ${domainScore}% (tight ${spread}-point spread from ${lowestLabel} ${lowestScore}% to ${highestLabel} ${highestScore}%).`;
+    ? `${domainLabel} se mantiene consistente en ${domainScore}/100 (brecha ajustada de ${spread} puntos entre ${lowestLabel} ${lowestScore}/100 y ${highestLabel} ${highestScore}/100).`
+    : `${domainLabel} reads consistently at ${domainScore}/100 (tight ${spread}-point spread from ${lowestLabel} ${lowestScore}/100 to ${highestLabel} ${highestScore}/100).`;
 }
 
 export function formatExecutiveSummary(
@@ -978,7 +978,7 @@ export function formatExecutiveSummary(
   peakSummary: string
 ): string {
   if (locale === "es") {
-    return `Tu dominio más alto es ${topLabel} (${topScore}%) y el más bajo es ${lowLabel} (${lowScore}%). En las 30 facetas, ${divergentCount} dominio(s) presentan una brecha interna marcada (≥25 pts) donde el promedio amplio oculta hábitos distintos. Facetas destacadas: ${peakSummary}.`;
+    return `Tu dominio más alto es ${topLabel} (${topScore}/100) y el más bajo es ${lowLabel} (${lowScore}/100). En las 30 facetas, ${divergentCount} dominio(s) presentan una brecha interna marcada (≥25 pts) donde el promedio amplio oculta hábitos distintos. Facetas destacadas: ${peakSummary}.`;
   }
-  return `Your highest domain is ${topLabel} (${topScore}%) and lowest is ${lowLabel} (${lowScore}%). Across 30 facets, ${divergentCount} domain(s) show a divergent internal spread (≥25 pts) where broad trait labels alone would blur distinct habits. Peak facets: ${peakSummary}.`;
+  return `Your highest domain is ${topLabel} (${topScore}/100) and lowest is ${lowLabel} (${lowScore}/100). Across 30 facets, ${divergentCount} domain(s) show a divergent internal spread (≥25 pts) where broad trait labels alone would blur distinct habits. Peak facets: ${peakSummary}.`;
 }
