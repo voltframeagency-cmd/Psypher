@@ -1,8 +1,8 @@
 # Psypher — Master Project Status
 
-- **Updated:** 2026-12-19
+- **Updated:** 2026-12-20 (Wave 3B)
 - **Repository:** `https://github.com/voltframeagency-cmd/Psypher`
-- **Active Wave 2 Branch:** `feat/wave2-prestige-hardening` (branched from `feat/production-hardening-wave1` `95cc6e0`)
+- **Active Branch:** `feat/wave2-prestige-hardening`
 - **`master` Branch:** Untouched at `31ec6e3`
 - **Allowed Statuses:** `NOT_STARTED` | `IN_PROGRESS` | `IMPLEMENTED` | `VERIFIED_LOCAL` | `VERIFIED_STAGING` | `VERIFIED_PRODUCTION` | `BLOCKED` | `DEFERRED` | `FAILED`
 
@@ -25,5 +25,12 @@
 | W2-HERO-01 | Self-host hero video (`public/assets/hero-bg.mp4`, 4.17 MB H.264) & remove broken Midjourney CDN 403 | P0 | Agent 06 | `VERIFIED_LOCAL` | Playwright `readyState=4`, `832x464`, `paused=false`, `opacity=0.78`, `0` console errors, `0` failed requests | — |
 | W2-SLOP-01 | Install `SlopMonster` skill & de-slop customer-facing copy | P1 | Agent 08 | `VERIFIED_LOCAL` | `checkout` `3/5`→**`5/5 CLEAN`**, `report-narratives` `3/5`→**`5/5 CLEAN`**, `landing` `3/5`→`4/5` (Dark Triad taxonomy exception), `assessment` `3/5`→`4/5` (extractor-joined labels) | Review remaining landing copy in Spanish |
 | W3-DL-01 | Design Loop & visual polish across Hero, Report Overview, & Landing WebGL2 | P1 | Agent 06 | `VERIFIED_LOCAL` | `CrystalizedBall` (`fa86493`), `LaserFlow` (`5e83b5b`), instanced-quad `GlassCoins` (`6c1a32b`), hero notch + mobile violet dot + scrim, compact 3-col report tab bar, calm `Access` pill, `Response Consistency` copy, `NarrativeBlock` hierarchy | Optional: visual review of remaining report tabs (`Shadow`, `Compatibility`) |
-| W3-PERF-01 | Convert 16 base64-PNG-wrapped report SVGs to alpha-masked 512px WebP + remove `backdrop-blur` stall | P1 | Agent 13 | `VERIFIED_LOCAL` | **`48.36 MB` → `0.67 MB` (98.6% smaller)**; `/report?demo=true` transfer **`13.2 MB` → `0.39 MB` (97.0% smaller)**; `GlassCoins` runtime `48s` → `12.3s` | Compress remaining unused PNGs in `public/assets/report/` & `neural_sequence` (`9.49 MB`) |
+| W3-PERF-01 | Convert 16 base64-PNG-wrapped report SVGs to alpha-masked 512px WebP + remove `backdrop-blur` stall | P1 | Agent 13 | `VERIFIED_LOCAL` | **`48.36 MB` → `0.67 MB` (98.6% smaller)**; `GlassCoins` runtime `48s` → `12.3s` | — |
+| W3B-SEC-LOCK | Nano Banana 3 lock redesign (`L1`, `L2`, `L3`) + alpha extraction + Section 4 swap | P1 | Agent 07 | `VERIFIED_LOCAL` | `lock-l1-obsidian-alpha.webp` (`20 KB`), `L2` (`37 KB`), `L3` (`29 KB`) in `/visual-gallery` & Section 4 | Founder picks final lock (`L1` active) |
+| W3B-LF-01 | LaserFlow immediate beam, left-wrap preserved, obsidian transition fix, top mask, nav pill, 9-frame filmstrip + WebM | P0 | Agent 06 | `VERIFIED_LOCAL` | `c8ecf9f` + filmstrip `0–2500ms` (`bloom=1`, `0` grey washout, `0` errors, `0` GSAP warnings) | Optional: nudge L1 lock slightly off blurred bottom-left copy |
+| W3B-MKT-01 | Single authoritative synthetic marketing sample fixture (`#PZ-8274`) & claim alignment | P0 | Agent 04 | `VERIFIED_LOCAL` | `marketing-sample.ts` + `marketing-preview-consistency.ts` (6/6 passed); removed `7 established frameworks` | — |
+| W3B-PROV-01 | Surface 4-class `MeasurementProvenance` + purge ALL `\|\| 50`, `\|\| 78`, `\|\| "INTJ"` fallbacks | P0 | Agent 04 | `VERIFIED_LOCAL` | `provenance.ts`, `ProvenanceBadge.tsx`, `provenance-fallbacks-validation.ts` (5/5 passed) | Native Spanish provenance review |
+| W3B-PERF-01 | Hero video (`4.17→1.33 MB`), 48-frame lazy WebP neural sequence (`9.49→1.63 MB`, `0 KB` initial), archive ~141 MB report masters, report code splitting (`500.6→222.0 KB`) | P0 | Agent 13 | `VERIFIED_LOCAL` | 3-run median benchmarks: desktop cold `neuralKB=0` initial / `1,581 KB` post-scroll, mobile `17 KB` post-scroll, `0` reduced-motion reqs | Remove SSR `<video src>` on mobile so `mobile_cold` skips 1.33 MB mp4 |
+| W3B-MOD-01 | Experimental modular psychometrics (`IPIP-50`, `IPIP-NEO-120`) behind dev-only flag + item-reuse audit | P1 | Agent 04 | `VERIFIED_LOCAL` | `src/lib/psychology/modular/*`, `MODULAR_PSYCHOMETRIC_ARCHITECTURE.md`, 5/5 tests | Founder approval + full verbatim item licensing audit |
+| W3B-QA-01 | Expanded customer journey QA (Chromium 19/20, WebKit 11/11, Firefox timeout) + 361 total assertions | P0 | Agent 12 | `VERIFIED_LOCAL` | `qa-wave3b-journey.mjs` (`0px` overflow across desktop & `360px` mobile); 7 suites = **361 passed, 0 failed** | Firefox headless timeout; physical device pass; `/report` expired-token UI check |
 | W4-STG-01 | Connected staging Supabase + Stripe test + Resend verification | P0 | Orchestrator | `BLOCKED` | Deferred until founder supplies staging credentials | Execute in Wave 4 |

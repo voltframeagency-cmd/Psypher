@@ -70,7 +70,8 @@ export default function ArchitectureRadar({
     return traits.map((trait, i) => {
       const angle = (i / traits.length) * 2 * Math.PI - Math.PI / 2;
       const scoreKey = traitKeyMapping[trait] || trait;
-      const score = scores[scoreKey] || 50;
+      const raw = scores[scoreKey];
+      const score = typeof raw === "number" && Number.isFinite(raw) ? raw : 0;
       const r = (score / 100) * radius;
       const x = 200 + r * Math.cos(angle);
       const y = 200 + r * Math.sin(angle);
@@ -82,8 +83,10 @@ export default function ArchitectureRadar({
     return traits.map((trait, i) => {
       const angle = (i / traits.length) * 2 * Math.PI - Math.PI / 2;
       const scoreKey = traitKeyMapping[trait] || trait;
-      const score = scores[scoreKey] || 50;
-      const semVal = semScores?.[scoreKey] || 7.2;
+      const raw = scores[scoreKey];
+      const score = typeof raw === "number" && Number.isFinite(raw) ? raw : 0;
+      const semRaw = semScores?.[scoreKey];
+      const semVal = typeof semRaw === "number" && Number.isFinite(semRaw) ? semRaw : 7.2;
       const finalScore = type === "inner" ? Math.max(0, score - semVal) : Math.min(100, score + semVal);
       const r = (finalScore / 100) * radius;
       const x = 200 + r * Math.cos(angle);
@@ -248,7 +251,9 @@ export default function ArchitectureRadar({
         {traits.map((trait, i) => {
           const angle = (i / traits.length) * 2 * Math.PI - Math.PI / 2;
           const scoreKey = traitKeyMapping[trait] || trait;
-          const score = effectiveData[scoreKey] || 50;
+          const rawScore = effectiveData[scoreKey];
+          const isMeasured = typeof rawScore === "number" && Number.isFinite(rawScore);
+          const score = isMeasured ? rawScore : 0;
           const r = (score / 100) * 160;
           const x = 200 + r * Math.cos(angle);
           const y = 200 + r * Math.sin(angle);
@@ -363,7 +368,12 @@ export default function ArchitectureRadar({
         <div className="absolute bottom-5 left-5 flex flex-col gap-1">
           <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-[0.2em]">Architecture_Density</span>
           <span className={`text-xl font-bold tracking-tighter ${theme === "light" ? "text-zinc-900" : "text-white"}`}>
-            {Math.round(traits.reduce((sum, trait) => sum + (effectiveData[traitKeyMapping[trait] || trait] || 50), 0) / traits.length)}%
+            {(() => {
+              const vals = traits
+                .map((trait) => effectiveData[traitKeyMapping[trait] || trait])
+                .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+              return vals.length > 0 ? `${Math.round(vals.reduce((a, b) => a + b, 0) / vals.length)}%` : "—";
+            })()}
           </span>
         </div>
       )}

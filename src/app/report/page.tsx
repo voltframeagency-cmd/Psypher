@@ -6,28 +6,32 @@ export const dynamic = "force-dynamic";
 import { useState, useEffect, useRef, useMemo, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
+import NextDynamic from "next/dynamic";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import NarrativeBlock from "@/components/ui/NarrativeBlock";
 import { HybridReport, PsychologyEngine } from "@/lib/psychology/scoring";
-import ShadowSection from "@/components/report/ShadowSection";
-import ShareableSnippet from "@/components/report/ShareableSnippet";
 import PrescriptivePlaybook from "@/components/report/PrescriptivePlaybook";
 import ArchitectureRadar from "@/components/report/ArchitectureRadar";
-import ResonanceVector from "@/components/report/ResonanceVector";
 import SpotlightCard from "@/components/ui/SpotlightCard";
 import LockedStateGate from "@/components/report/LockedStateGate";
 import BklitGauge from "@/components/report/BklitGauge";
 import BklitNotchBar from "@/components/report/BklitNotchBar";
+import ProvenanceBadge from "@/components/report/ProvenanceBadge";
 import { MessageCircle, Swords, Users, ShieldAlert, Share2, Target, Zap, Sun, Moon } from "lucide-react";
 import { ReportEngine } from "@/lib/psychology/engine";
-import SchwartzCircumplex from "@/components/report/SchwartzCircumplex";
 import rolesData from "@/lib/data/roles.json";
 import { getBfiSemData, PRECOMPUTED_SEM, BFI_RELIABILITY_MAP } from "@/lib/psychology/psychometrics";
+import { asFiniteNumber, getDimensionProvenance, hasMeasuredBfi } from "@/lib/psychology/provenance";
 import ConfidenceBand from "@/components/report/ConfidenceBand";
-import StressOverlay from "@/components/report/StressOverlay";
 import { generateDynamics, generateCompatibilityDynamics } from "@/lib/psychology/dynamics";
 import DynamicGridCard from "@/components/report/DynamicGridCard";
+
+const ShadowSection = NextDynamic(() => import("@/components/report/ShadowSection"), { ssr: false });
+const ShareableSnippet = NextDynamic(() => import("@/components/report/ShareableSnippet"), { ssr: false });
+const ResonanceVector = NextDynamic(() => import("@/components/report/ResonanceVector"), { ssr: false });
+const SchwartzCircumplex = NextDynamic(() => import("@/components/report/SchwartzCircumplex"), { ssr: false });
+const StressOverlay = NextDynamic(() => import("@/components/report/StressOverlay"), { ssr: false });
 
 
 
@@ -514,39 +518,49 @@ function ReportContent() {
   const [showPressureContrast, setShowPressureContrast] = useState(false);
 
   const pressureBfi = useMemo(() => {
-    if (!scores?.selfReport?.bfi) return null;
+    if (!scores?.selfReport?.bfi || !hasMeasuredBfi(scores)) return null;
     const bfi = scores.selfReport.bfi;
+    const o = asFiniteNumber(bfi.Openness);
+    const c = asFiniteNumber(bfi.Conscientiousness);
+    const e = asFiniteNumber(bfi.Extraversion);
+    const a = asFiniteNumber(bfi.Agreeableness);
+    const n = asFiniteNumber(bfi.Neuroticism);
+    if (o === null || c === null || e === null || a === null || n === null) return null;
     return {
-      Openness: Math.max(0, Math.min(100, (bfi.Openness || 50) - 8)),
-      Conscientiousness: Math.max(0, Math.min(100, (bfi.Conscientiousness || 50) - 6)),
-      Extraversion: Math.max(0, Math.min(100, (bfi.Extraversion || 50) - 10)),
-      Agreeableness: Math.max(0, Math.min(100, (bfi.Agreeableness || 50) - 12)),
-      Neuroticism: Math.max(0, Math.min(100, (bfi.Neuroticism || 50) + 15)),
+      Openness: Math.max(0, Math.min(100, o - 8)),
+      Conscientiousness: Math.max(0, Math.min(100, c - 6)),
+      Extraversion: Math.max(0, Math.min(100, e - 10)),
+      Agreeableness: Math.max(0, Math.min(100, a - 12)),
+      Neuroticism: Math.max(0, Math.min(100, n + 15)),
     };
-  }, [scores?.selfReport?.bfi]);
+  }, [scores]);
 
   const lang = searchParams.get("lang") || searchParams.get("locale") || "en";
   const dynamics = useMemo(() => {
-    if (!scores?.selfReport) return null;
-    const bfi = scores.selfReport.bfi || { Openness: 50, Conscientiousness: 50, Extraversion: 50, Agreeableness: 50, Neuroticism: 50 };
-    const attachmentStyle = (scores.selfReport.attachment?.Style as string) || "Secure";
-    const cognitiveWiring = scores.selfReport.cognitiveWiring || "INTJ";
+    if (!scores?.selfReport?.bfi || !hasMeasuredBfi(scores)) return null;
+    const bfi = scores.selfReport.bfi;
+    const attachmentStyle = String(scores.selfReport.attachment?.Style || "Unclassified");
+    const cognitiveWiring = scores.selfReport.cognitiveWiring || "";
+    if (cognitiveWiring.trim().length !== 4) return null;
     return generateDynamics(bfi, attachmentStyle, cognitiveWiring, lang);
   }, [scores, lang]);
 
   const compatibilityDynamics = useMemo(() => {
-    if (!scores?.selfReport || !partnerScores) return null;
-    const selfBfi = scores.selfReport.bfi || { Openness: 50, Conscientiousness: 50, Extraversion: 50, Agreeableness: 50, Neuroticism: 50 };
-    const selfStyle = scores.selfReport.attachment?.Style || "Secure";
-    const partnerBfi = partnerScores.bfi || { Openness: 50, Conscientiousness: 50, Extraversion: 50, Agreeableness: 50, Neuroticism: 50 };
-    const partnerStyle = partnerScores.attachment?.Style || "Secure";
-    return generateCompatibilityDynamics(selfBfi, selfStyle, partnerBfi, partnerStyle, lang);
+    if (!scores?.selfReport?.bfi || !partnerScores?.bfi) return null;
+    const selfStyle = String(scores.selfReport.attachment?.Style || "Unclassified");
+    const partnerStyle = String(partnerScores.attachment?.Style || "Unclassified");
+    return generateCompatibilityDynamics(scores.selfReport.bfi, selfStyle, partnerScores.bfi, partnerStyle, lang);
   }, [scores, partnerScores, lang]);
 
-  const type = scores?.selfReport?.cognitiveWiring || "INTJ";
+  const rawType = typeof scores?.selfReport?.cognitiveWiring === "string"
+    ? scores.selfReport.cognitiveWiring.trim().toUpperCase()
+    : "";
+  const type = rawType.length === 4 ? rawType : "";
   const typedRolesData = rolesData as Record<"en" | "es", Record<string, { title: string; desc: string }>>;
   const activeRoles = typedRolesData[lang === "es" ? "es" : "en"] || typedRolesData.en;
-  const userRole = activeRoles[type] || { title: "Strategic Architect", desc: "" };
+  const userRole = type && activeRoles[type]
+    ? activeRoles[type]
+    : { title: "Insufficient information", desc: "Complete the core Big Five questionnaire to derive environmental orientation notes." };
   const [activeSection, setActiveSection] = useState<string>("overview");
   const [activeTab, setActiveTab] = useState<"core" | "shadow" | "sync">("core");
   const [hoveredTrait, setHoveredTrait] = useState<string | null>(null);
@@ -1199,10 +1213,21 @@ function ReportContent() {
                         <h1 className="text-3xl sm:text-4xl md:text-6xl font-light tracking-tight text-white">
                           {tier === "compatibility" ? (lang === "es" ? "Cohesión Relacional" : "Relational Compatibility") : "Executive Summary"}
                         </h1>
+                        <ProvenanceBadge
+                          meta={getDimensionProvenance(scores, "bigFive")}
+                          theme={isLightMode ? "light" : "dark"}
+                        />
                       </div>
-                      <p className="text-xs text-zinc-400">
-                        {tier === "compatibility" ? "Compatibility preview" : "Synthetic preview dossier"}
-                      </p>
+                      <div className="space-y-1 md:text-right">
+                        <p className="text-xs text-zinc-400">
+                          {tier === "compatibility" ? "Compatibility preview" : "Synthetic preview dossier"}
+                        </p>
+                        {scores?.completionMetrics && (
+                          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                            {scores.completionMetrics.answeredCount}/{scores.completionMetrics.expectedCount} items · {scores.completionMetrics.completionRate}% complete
+                          </p>
+                        )}
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
@@ -1211,33 +1236,53 @@ function ReportContent() {
                       </div>
 
                       <div className="lg:col-span-4 lg:sticky lg:top-28 lg:self-start bg-zinc-950/20 border border-zinc-900 rounded-[2rem] p-10 flex flex-col items-center justify-center text-center shadow-sm relative overflow-hidden">
-                        <div className="relative flex-shrink-0 w-[180px] h-[180px]">
-                          <BklitGauge 
-                            value={scores?.overallCongruencyScore || 78} 
-                            centerValue={scores?.overallCongruencyScore || 78} 
-                            defaultLabel="Coherence" 
-                            totalNotches={45} 
-                            spacing={20}
-                            notchCornerRadius={1}
-                            useGradient 
-                            activeGradient={["#a855f7", "#6D28D9"]}
-                            inactiveFill={isLightMode ? "rgba(9, 9, 11, 0.05)" : "rgba(255, 255, 255, 0.03)"}
-                            width={180} 
-                            height={180} 
-                            theme={isLightMode ? "light" : "dark"}
-                            sem={5.8}
-                          />
-                        </div>
-                        <div className="mt-8 space-y-3 flex flex-col items-center">
-                          <h4 className="text-sm font-medium text-white">Response Consistency</h4>
-                          <p className="text-xs text-zinc-400 leading-relaxed max-w-[220px]">Reflects alignment between self-report items and scenario responses (synthetic preview).</p>
-                          <ConfidenceBand 
-                            score={scores?.overallCongruencyScore || 78} 
-                            reliabilityKey="congruency_overall" 
-                            theme={isLightMode ? "light" : "dark"} 
-                            className="scale-90 mt-1"
-                          />
-                        </div>
+                        {(() => {
+                          const congScore = asFiniteNumber(scores?.overallCongruencyScore);
+                          const congMeta = getDimensionProvenance(scores, "congruency");
+                          if (congScore === null) {
+                            return (
+                              <div className="space-y-4 py-6 flex flex-col items-center">
+                                <ProvenanceBadge meta={congMeta} theme={isLightMode ? "light" : "dark"} compact />
+                                <h4 className="text-sm font-medium text-white">Response Consistency</h4>
+                                <p className="text-xs text-zinc-400 leading-relaxed max-w-[220px]">
+                                  No optional scenario responses or writing sample were provided — consistency is omitted rather than estimated.
+                                </p>
+                              </div>
+                            );
+                          }
+                          return (
+                            <>
+                              <div className="relative flex-shrink-0 w-[180px] h-[180px]">
+                                <BklitGauge 
+                                  value={congScore} 
+                                  centerValue={congScore} 
+                                  defaultLabel="Coherence" 
+                                  totalNotches={45} 
+                                  spacing={20}
+                                  notchCornerRadius={1}
+                                  useGradient 
+                                  activeGradient={["#a855f7", "#6D28D9"]}
+                                  inactiveFill={isLightMode ? "rgba(9, 9, 11, 0.05)" : "rgba(255, 255, 255, 0.03)"}
+                                  width={180} 
+                                  height={180} 
+                                  theme={isLightMode ? "light" : "dark"}
+                                  sem={5.8}
+                                />
+                              </div>
+                              <div className="mt-8 space-y-3 flex flex-col items-center">
+                                <ProvenanceBadge meta={congMeta} theme={isLightMode ? "light" : "dark"} compact />
+                                <h4 className="text-sm font-medium text-white">Response Consistency</h4>
+                                <p className="text-xs text-zinc-400 leading-relaxed max-w-[220px]">Reflects alignment between self-report items and scenario responses.</p>
+                                <ConfidenceBand 
+                                  score={congScore} 
+                                  reliabilityKey="congruency_overall" 
+                                  theme={isLightMode ? "light" : "dark"} 
+                                  className="scale-90 mt-1"
+                                />
+                              </div>
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
 
@@ -1256,6 +1301,12 @@ function ReportContent() {
                       <div className="space-y-4">
                         <span className="text-xs font-medium text-purple-300 tracking-wide">02 · Personality Traits</span>
                         <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">Personality Architecture</h1>
+                        <div className="flex flex-wrap gap-2">
+                          <ProvenanceBadge meta={getDimensionProvenance(scores, "bigFive")} theme={isLightMode ? "light" : "dark"} />
+                          {showPressureContrast && (
+                            <ProvenanceBadge meta={getDimensionProvenance(scores, "pressureContrast")} theme={isLightMode ? "light" : "dark"} />
+                          )}
+                        </div>
                       </div>
                       <StressOverlay active={showPressureContrast} onChange={setShowPressureContrast} theme={isLightMode ? "light" : "dark"} />
                     </div>
@@ -1496,6 +1547,10 @@ function ReportContent() {
                           <div className="space-y-4">
                             <span className="text-xs font-medium text-purple-300 tracking-wide">03 · Shadow & Values</span>
                             <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">The Shadow Index</h1>
+                            <div className="flex flex-wrap gap-2">
+                              <ProvenanceBadge meta={getDimensionProvenance(scores, "darkTriad")} theme={isLightMode ? "light" : "dark"} />
+                              <ProvenanceBadge meta={getDimensionProvenance(scores, "schwartz")} theme={isLightMode ? "light" : "dark"} />
+                            </div>
                           </div>
                         </div>
                         {scores?.selfReport?.darkTriad && (
@@ -1569,7 +1624,8 @@ function ReportContent() {
 
                                             <div className="space-y-3 pt-2">
                                               {quad.keys.map((key) => {
-                                                const val = scores?.schwartz?.[key] || 50;
+                                                const rawVal = asFiniteNumber(scores?.schwartz?.[key]);
+                                                const val = rawVal;
                                                 const meta = SCHWARTZ_MAP[key] || { label: key, icon: Zap, desc: "Primary driver." };
                                                 const Icon = meta.icon;
                                                 const isActive = hoveredSchwartzValue === key;
@@ -1599,7 +1655,7 @@ function ReportContent() {
                                                         className="transition-colors duration-300"
                                                         style={{ color: isActive ? quad.color : "#71717a" }}
                                                       >
-                                                        {val}%
+                                                        {val !== null ? `${val}%` : "—"}
                                                       </span>
                                                     </div>
 
@@ -1668,19 +1724,31 @@ function ReportContent() {
                                 {scores && (
                                   <ShareableSnippet 
                                     clearanceCode={clearanceCode || "SYN-88"}
-                                    patternName={`${userRole.title} (${scores.selfReport.cognitiveWiring || "INTJ"})`}
-                                    signatureSentence={report?.split('\n').find((l: string) => l.trim().length > 20 && !l.trim().startsWith('#')) || "Psychometric architecture mapped across seven integrated frameworks."}
-                                    paradox="Balances analytical composure with high-stakes relational sensitivity under pressure."
+                                    patternName={type ? `${userRole.title} (${type})` : userRole.title}
+                                    signatureSentence={report?.split('\n').find((l: string) => l.trim().length > 20 && !l.trim().startsWith('#')) || "Psychometric architecture mapped across core and derived modules."}
+                                    paradox="Balances analytical composure with situational relational awareness."
                                     strengths={[
-                                      `Analytical Thinking (${scores.linguistic?.analyticalThinking ?? 50}%)`,
-                                      `Strategic Focus (${scores.selfReport.darkTriad.Machiavellianism ?? 50}%)`,
-                                      `Status Awareness (${scores.linguistic?.powerLanguage ?? 50}%)`
+                                      asFiniteNumber(scores.linguistic?.analyticalThinking) !== null
+                                        ? `Analytical Framing (${scores.linguistic?.analyticalThinking}%)`
+                                        : "Analytical Framing (Not provided)",
+                                      asFiniteNumber(scores.selfReport.darkTriad?.Machiavellianism) !== null
+                                        ? `Strategic Focus (${scores.selfReport.darkTriad.Machiavellianism}%)`
+                                        : "Strategic Focus (Insufficient data)",
+                                      asFiniteNumber(scores.linguistic?.powerLanguage) !== null
+                                        ? `Direct Authority (${scores.linguistic?.powerLanguage}%)`
+                                        : "Direct Authority (Not provided)"
                                     ]}
                                     summary={report?.split('\n')[0] || "Psychological profile synthesized."}
                                     traits={[
-                                      { label: "Machiavellianism", value: scores.selfReport.darkTriad.Machiavellianism || 50 },
-                                      { label: "Strategic_Action", value: scores.linguistic?.analyticalThinking || 50 },
-                                      { label: "Status_Awareness", value: scores.linguistic?.powerLanguage || 50 }
+                                      ...(asFiniteNumber(scores.selfReport.darkTriad?.Machiavellianism) !== null
+                                        ? [{ label: "Machiavellianism", value: scores.selfReport.darkTriad.Machiavellianism }]
+                                        : []),
+                                      ...(asFiniteNumber(scores.linguistic?.analyticalThinking) !== null
+                                        ? [{ label: "Analytical Framing", value: scores.linguistic!.analyticalThinking }]
+                                        : []),
+                                      ...(asFiniteNumber(scores.linguistic?.powerLanguage) !== null
+                                        ? [{ label: "Direct Authority", value: scores.linguistic!.powerLanguage }]
+                                        : []),
                                     ]}
                                   />
                                 )}
@@ -1735,6 +1803,7 @@ function ReportContent() {
                               <div className="space-y-4">
                                 <span className="text-xs font-medium text-purple-300 tracking-wide">04 · Relational Patterns</span>
                                 <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">Relational Resonance</h1>
+                                <ProvenanceBadge meta={getDimensionProvenance(scores, "attachment")} theme={isLightMode ? "light" : "dark"} />
                               </div>
                             </div>
                             <ResonanceVector 
@@ -1813,7 +1882,7 @@ function ReportContent() {
                             <div className="col-span-full">
                               <PrescriptivePlaybook 
                                 dimension="Relational Matrix"
-                                score={scores.selfReport.attachment.Security || 50}
+                                score={asFiniteNumber(scores.selfReport.attachment?.Security) ?? 0}
                                 plays={[
                                   { label: "Conflict Neutralization", script: "I understand the friction here, but my priority is the objective security of the project. Let's recalibrate the communication map to bypass these social blockers.", context: "Use during professional disagreements to maintain high-security boundaries.", icon: ShieldAlert },
                                   { label: "Influence Bonding", script: "Your analysis aligns with my vision protocol. I'm opening a high-confidence channel for this specific negotiation.", context: "Use to build authentic alliance while maintaining control.", icon: Users }
@@ -1831,13 +1900,18 @@ function ReportContent() {
                               <div className="space-y-4">
                                 <span className="text-xs font-medium text-purple-300 tracking-wide">05 · Cognitive Preferences</span>
                                 <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">Cognitive Wiring</h1>
+                                <ProvenanceBadge meta={getDimensionProvenance(scores, "cognitiveWiring")} theme={isLightMode ? "light" : "dark"} />
                               </div>
                             </div>
 
                             <div className="space-y-8">
                               <div className="bg-zinc-950/20 border border-zinc-900 rounded-[2.5rem] p-10 text-center">
-                                <h4 className="text-4xl font-bold tracking-tighter mb-2 text-white">{scores?.selfReport?.cognitiveWiring} Architecture</h4>
-                                <p className="text-zinc-500 text-[10px] font-mono tracking-widest uppercase">Cognitive Protocol ID</p>
+                                <h4 className="text-4xl font-bold tracking-tighter mb-2 text-white">
+                                  {type ? `${type} Architecture` : "Insufficient information"}
+                                </h4>
+                                <p className="text-zinc-500 text-[10px] font-mono tracking-widest uppercase">
+                                  {type ? "Derived 4-Letter Heuristic (Not MBTI®)" : "Complete Big Five items to derive"}
+                                </p>
                               </div>
                               
                               <div className="bg-zinc-950/20 border border-zinc-900 rounded-[2.5rem] p-8 md:p-12 overflow-hidden shadow-sm">
@@ -1861,6 +1935,7 @@ function ReportContent() {
                               <div className="space-y-4">
                                 <span className="text-xs font-medium text-purple-300 tracking-wide">06 · Response Framing</span>
                                 <h1 className="text-4xl md:text-6xl font-light tracking-tighter text-white">Response Framing Indicators</h1>
+                                <ProvenanceBadge meta={getDimensionProvenance(scores, "responseFraming")} theme={isLightMode ? "light" : "dark"} />
                               </div>
                             </div>
 

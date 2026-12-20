@@ -3,261 +3,212 @@
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { cn } from "@/lib/utils";
+import {
+  MARKETING_PREVIEW_LAYERS,
+  type MarketingPreviewLayer,
+} from "@/lib/psychology/marketing-sample";
 
-export const MOCKUP_LAYERS = [
-  {
-    id: "BIG5",
-    title: "01. THE UNCOMFORTABLE TRUTH",
-    desc: "Your dominant trait is High Conscientiousness combined with High Machiavellianism. Your superpower is ruthless execution. Your fatal flaw is alienating your team when under pressure.",
-    traits: [
-      { name: "Openness", val: 85 },
-      { name: "Conscientiousness", val: 42 },
-      { name: "Extraversion", val: 91 },
-      { name: "Agreeableness", val: 30 },
-      { name: "Neuroticism", val: 65 }
-    ]
-  },
-  {
-    id: "DARK",
-    title: "02. THE DARK TRIAD",
-    desc: "Elevated Machiavellianism vectors detected. You optimize for outcomes over cohesion. Strategic empathy is deployed exclusively as an instrumental mechanism for stakeholder compliance.",
-    traits: [
-      { name: "Machiavellianism", val: 88 },
-      { name: "Narcissism", val: 64 },
-      { name: "Psychopathy", val: 21 },
-      { name: "Risk Tolerance", val: 95 },
-      { name: "Empathy Deficit", val: 45 }
-    ]
-  },
-  {
-    id: "COG",
-    title: "03. COGNITIVE DYNAMICS",
-    desc: "Extreme pattern recognition efficiency observed. You process complex, ambiguous datasets 40% faster than baseline, but experience rapid cognitive fatigue during repetitive, low-leverage tasks.",
-    traits: [
-      { name: "Pattern Recognition", val: 94 },
-      { name: "Lateral Thinking", val: 82 },
-      { name: "Processing Speed", val: 78 },
-      { name: "Cognitive Load Cap", val: 88 },
-      { name: "Systemizing", val: 91 }
-    ]
-  }
-];
+export const MOCKUP_LAYERS: MarketingPreviewLayer[] = MARKETING_PREVIEW_LAYERS;
+
+const RING_COLORS = ["#8B5CF6", "#C4B5FD", "#EC4899", "#22D3EE", "#34D399"];
 
 export function RadarChartSection({ isActive }: { isActive: boolean }) {
   const [hoveredRadarIndex, setHoveredRadarIndex] = useState<number | null>(null);
-  const [radarProgress, setRadarProgress] = useState(0);
+  const [radarProgress, setRadarProgress] = useState(isActive ? 1 : 0);
   const tweenRef = useRef<gsap.core.Tween | null>(null);
+  const layer = MOCKUP_LAYERS[0];
 
-  const getPentagonPoints = (r: number) => {
-    return Array.from({ length: 5 }).map((_, i) => {
-      const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
-      const x = 90 + r * Math.cos(angle);
-      const y = 90 + r * Math.sin(angle);
-      return `${x},${y}`;
-    }).join(" ");
-  };
+  const getPentagonPoints = (r: number) =>
+    Array.from({ length: 5 })
+      .map((_, i) => {
+        const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+        return `${92 + r * Math.cos(angle)},${92 + r * Math.sin(angle)}`;
+      })
+      .join(" ");
 
-  const getRadarValuePoints = (progress: number) => {
-    const traits = MOCKUP_LAYERS[0].traits;
-    return traits.map((trait, i) => {
-      const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
-      const r = 65 * (trait.val / 100) * progress;
-      const x = 90 + r * Math.cos(angle);
-      const y = 90 + r * Math.sin(angle);
-      return `${x},${y}`;
-    }).join(" ");
-  };
+  const getRadarValuePoints = (progress: number) =>
+    layer.traits
+      .map((trait, i) => {
+        const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+        const r = 64 * (trait.val / 100) * progress;
+        return `${92 + r * Math.cos(angle)},${92 + r * Math.sin(angle)}`;
+      })
+      .join(" ");
 
   useEffect(() => {
-    if (tweenRef.current) {
-      tweenRef.current.kill();
-    }
-
+    tweenRef.current?.kill();
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (isActive) {
-      const obj = { val: 0 };
+      if (reduce) {
+        tweenRef.current = gsap.to(
+          { val: 1 },
+          { val: 1, duration: 0, onComplete: () => setRadarProgress(1) }
+        );
+        return;
+      }
+      const obj = { val: 0.25 };
       tweenRef.current = gsap.to(obj, {
         val: 1,
-        duration: 1.3,
-        delay: 0.15,
-        ease: 'power4.out',
+        duration: 0.9,
+        delay: 0.05,
+        ease: "power3.out",
         onUpdate: () => setRadarProgress(obj.val),
       });
     } else {
-      tweenRef.current = gsap.to({ val: 0 }, {
-        val: 0,
-        duration: 0,
-        onComplete: () => setRadarProgress(0),
-      });
+      tweenRef.current = gsap.to(
+        { val: 0 },
+        { val: 0, duration: 0, onComplete: () => setRadarProgress(0) }
+      );
     }
-
     return () => {
-      if (tweenRef.current) {
-        tweenRef.current.kill();
-      }
+      tweenRef.current?.kill();
     };
   }, [isActive]);
 
   const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    
-    // Normalize to SVG viewBox (0 to 180)
-    const normX = (x / rect.width) * 180;
-    const normY = (y / rect.height) * 180;
-    
+    const normX = ((e.clientX - rect.left) / rect.width) * 184;
+    const normY = ((e.clientY - rect.top) / rect.height) * 184;
     let minD = Infinity;
     let minIdx = -1;
-    
-    const traits = MOCKUP_LAYERS[0].traits;
     for (let i = 0; i < 5; i++) {
       const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
-      const r = 65 * (traits[i].val / 100) * radarProgress;
-      const vx = 90 + r * Math.cos(angle);
-      const vy = 90 + r * Math.sin(angle);
-      const dx = normX - vx;
-      const dy = normY - vy;
+      const r = 64 * (layer.traits[i].val / 100) * radarProgress;
+      const dx = normX - (92 + r * Math.cos(angle));
+      const dy = normY - (92 + r * Math.sin(angle));
       const d = dx * dx + dy * dy;
       if (d < minD) {
         minD = d;
         minIdx = i;
       }
     }
-    
-    // Check if close enough (within 25px -> d < 625)
-    if (minD < 625) {
-      setHoveredRadarIndex(minIdx);
-    } else {
-      setHoveredRadarIndex(null);
-    }
+    setHoveredRadarIndex(minD < 625 ? minIdx : null);
   };
 
   return (
-    <div 
+    <div
       className={cn(
-        "absolute inset-0 flex items-center justify-between gap-4 transition-all duration-500 ease-in-out",
-        isActive ? "opacity-100 z-10 pointer-events-auto scale-100" : "opacity-0 z-0 pointer-events-none scale-[0.97]"
+        "absolute inset-0 flex items-center justify-between gap-4 transition-all duration-400 ease-out",
+        isActive
+          ? "opacity-100 z-10 pointer-events-auto scale-100"
+          : "opacity-0 z-0 pointer-events-none scale-[0.98]"
       )}
     >
-      {/* Left Legend */}
-      <div className="flex-1 flex flex-col gap-1.5 z-20">
-        {MOCKUP_LAYERS[0].traits.map((trait, i) => {
+      <div className="flex-1 flex flex-col gap-1.5 z-20 min-w-0">
+        {layer.traits.map((trait, i) => {
           const isHovered = hoveredRadarIndex === i;
           return (
-            <div 
-              key={i} 
+            <div
+              key={trait.name}
               className={cn(
-                "flex items-center justify-between py-1 px-1.5 rounded-lg border border-transparent transition-all duration-300 cursor-pointer",
-                isHovered ? "bg-white/[0.04] border-white/5" : ""
+                "flex items-center justify-between py-1.5 px-2 rounded-lg border border-transparent transition-colors duration-200 cursor-pointer",
+                isHovered ? "bg-white/[0.07] border-white/10" : ""
               )}
               onMouseEnter={() => setHoveredRadarIndex(i)}
               onMouseLeave={() => setHoveredRadarIndex(null)}
             >
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" />
-                <span className={cn(
-                  "text-[9px] font-bold tracking-wider uppercase truncate transition-colors duration-300",
-                  isHovered ? "text-white" : "text-gray-400"
-                )}>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-[#8B5CF6] shrink-0" />
+                <span
+                  className={cn(
+                    "text-[11px] font-semibold tracking-wide truncate transition-colors",
+                    isHovered ? "text-white" : "text-zinc-200"
+                  )}
+                >
                   {trait.name}
                 </span>
               </div>
-              <span className={cn(
-                "text-[9.5px] font-mono font-medium transition-colors duration-300",
-                isHovered ? "text-[#A78BFA]" : "text-gray-500"
-              )}>
+              <span
+                className={cn(
+                  "text-xs font-mono font-semibold tabular-nums ml-2",
+                  isHovered ? "text-[#C4B5FD]" : "text-white"
+                )}
+              >
                 {trait.val}%
               </span>
             </div>
           );
         })}
       </div>
-      {/* Right SVG */}
-      <div className="w-[180px] h-[180px] flex items-center justify-center relative z-10">
-        <svg 
-          width={180} 
-          height={180} 
+
+      <div className="w-[184px] h-[184px] shrink-0 flex items-center justify-center relative z-10">
+        <svg
+          width={184}
+          height={184}
+          viewBox="0 0 184 184"
           className="overflow-visible select-none"
           onMouseMove={handleSvgMouseMove}
           onMouseLeave={() => setHoveredRadarIndex(null)}
+          role="img"
+          aria-label="Sample Big Five radar chart matching displayed trait scores"
         >
           <defs>
-            <radialGradient id="radar-gradient" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#7C3AED" stopOpacity={0.1} />
-              <stop offset="100%" stopColor="#7C3AED" stopOpacity={0.45} />
+            <radialGradient id="radar-gradient-sample" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.18} />
+              <stop offset="100%" stopColor="#7C3AED" stopOpacity={0.55} />
             </radialGradient>
           </defs>
-          {/* Grid concentric levels */}
           {[25, 50, 75, 100].map((lvl) => (
             <polygon
               key={lvl}
-              points={getPentagonPoints(65 * (lvl / 100))}
+              points={getPentagonPoints(64 * (lvl / 100))}
               fill="none"
-              stroke="rgba(255, 255, 255, 0.08)"
+              stroke="rgba(255, 255, 255, 0.16)"
               strokeWidth={1}
             />
           ))}
-          {/* Axis lines */}
           {Array.from({ length: 5 }).map((_, i) => {
             const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
-            const x2 = 90 + 65 * Math.cos(angle);
-            const y2 = 90 + 65 * Math.sin(angle);
             return (
               <line
                 key={i}
-                x1={90}
-                y1={90}
-                x2={x2}
-                y2={y2}
-                stroke="rgba(255, 255, 255, 0.08)"
+                x1={92}
+                y1={92}
+                x2={92 + 64 * Math.cos(angle)}
+                y2={92 + 64 * Math.sin(angle)}
+                stroke="rgba(255, 255, 255, 0.16)"
                 strokeWidth={1}
               />
             );
           })}
-          {/* Filled Radar Area */}
           <polygon
             points={getRadarValuePoints(radarProgress)}
-            fill="url(#radar-gradient)"
-            stroke="#7C3AED"
-            strokeWidth={1.5}
-            filter="drop-shadow(0 0 5px rgba(124, 58, 237, 0.3))"
+            fill="url(#radar-gradient-sample)"
+            stroke="#A78BFA"
+            strokeWidth={2}
+            filter="drop-shadow(0 0 6px rgba(139, 92, 246, 0.45))"
           />
-          {/* Dots */}
-          {MOCKUP_LAYERS[0].traits.map((trait, i) => {
+          {layer.traits.map((trait, i) => {
             const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
-            const r = 65 * (trait.val / 100) * radarProgress;
-            const x = 90 + r * Math.cos(angle);
-            const y = 90 + r * Math.sin(angle);
+            const r = 64 * (trait.val / 100) * radarProgress;
             const isHovered = hoveredRadarIndex === i;
             return (
               <circle
-                key={i}
-                cx={x}
-                cy={y}
-                r={isHovered ? 4.5 : 2.5}
+                key={trait.name}
+                cx={92 + r * Math.cos(angle)}
+                cy={92 + r * Math.sin(angle)}
+                r={isHovered ? 5 : 3.2}
                 fill="#7C3AED"
                 stroke="#FFFFFF"
-                strokeWidth={1}
-                className="transition-[r] duration-200"
+                strokeWidth={1.25}
               />
             );
           })}
-          {/* OCEAN Text Labels */}
-          {["O", "C", "E", "A", "N"].map((char, i) => {
+          {layer.traits.map((trait, i) => {
             const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
-            const x = 90 + 78 * Math.cos(angle);
-            const y = 90 + 78 * Math.sin(angle);
             const isHovered = hoveredRadarIndex === i;
             return (
               <text
-                key={char}
-                x={x}
-                y={y + 3}
+                key={trait.shortLabel || trait.name}
+                x={92 + 78 * Math.cos(angle)}
+                y={92 + 78 * Math.sin(angle) + 3.5}
                 textAnchor="middle"
-                fill={isHovered ? "#7C3AED" : "#6B7280"}
-                className="text-[9px] font-bold tracking-wider transition-colors duration-200"
+                fill={isHovered ? "#C4B5FD" : "#D4D4D8"}
+                className="text-[11px] font-bold tracking-wider"
               >
-                {char}
+                {trait.shortLabel || trait.name.charAt(0)}
               </text>
             );
           })}
@@ -271,165 +222,152 @@ export function RingChartSection({ isActive }: { isActive: boolean }) {
   const [hoveredRingIndex, setHoveredRingIndex] = useState<number | null>(null);
   const [ringProgress, setRingProgress] = useState(0);
   const tweenRef = useRef<gsap.core.Tween | null>(null);
+  const layer = MOCKUP_LAYERS[1];
 
   useEffect(() => {
-    if (tweenRef.current) {
-      tweenRef.current.kill();
-    }
-
+    tweenRef.current?.kill();
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (isActive) {
-      const obj = { val: 0 };
+      if (reduce) {
+        tweenRef.current = gsap.to(
+          { val: 1 },
+          { val: 1, duration: 0, onComplete: () => setRingProgress(1) }
+        );
+        return;
+      }
+      const obj = { val: 0.25 };
       tweenRef.current = gsap.to(obj, {
         val: 1,
-        duration: 1.3,
-        delay: 0.15,
-        ease: 'power4.out',
+        duration: 0.9,
+        delay: 0.05,
+        ease: "power3.out",
         onUpdate: () => setRingProgress(obj.val),
       });
     } else {
-      tweenRef.current = gsap.to({ val: 0 }, {
-        val: 0,
-        duration: 0,
-        onComplete: () => setRingProgress(0),
-      });
+      tweenRef.current = gsap.to(
+        { val: 0 },
+        { val: 0, duration: 0, onComplete: () => setRingProgress(0) }
+      );
     }
-
     return () => {
-      if (tweenRef.current) {
-        tweenRef.current.kill();
-      }
+      tweenRef.current?.kill();
     };
   }, [isActive]);
 
-  const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    
-    const normX = (x / rect.width) * 180;
-    const normY = (y / rect.height) * 180;
-    
-    const dx = normX - 90;
-    const dy = normY - 90;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-    
-    // Rings are at radii: 74, 64, 54, 44, 34
-    if (dist >= 69 && dist <= 79) setHoveredRingIndex(0);
-    else if (dist >= 59 && dist <= 69) setHoveredRingIndex(1);
-    else if (dist >= 49 && dist <= 59) setHoveredRingIndex(2);
-    else if (dist >= 39 && dist <= 49) setHoveredRingIndex(3);
-    else if (dist >= 29 && dist <= 39) setHoveredRingIndex(4);
-    else setHoveredRingIndex(null);
-  };
+  const dtAvg = Math.round(
+    (layer.traits[0].val + layer.traits[1].val + layer.traits[2].val) / 3
+  );
 
   return (
-    <div 
+    <div
       className={cn(
-        "absolute inset-0 flex items-center justify-between gap-4 transition-all duration-500 ease-in-out",
-        isActive ? "opacity-100 z-10 pointer-events-auto scale-100" : "opacity-0 z-0 pointer-events-none scale-[0.97]"
+        "absolute inset-0 flex items-center justify-between gap-4 transition-all duration-400 ease-out",
+        isActive
+          ? "opacity-100 z-10 pointer-events-auto scale-100"
+          : "opacity-0 z-0 pointer-events-none scale-[0.98]"
       )}
     >
-      {/* Left Legend */}
-      <div className="flex-1 flex flex-col gap-1.5 z-20">
-        {MOCKUP_LAYERS[1].traits.map((trait, i) => {
+      <div className="flex-1 flex flex-col gap-1.5 z-20 min-w-0">
+        {layer.traits.map((trait, i) => {
           const isHovered = hoveredRingIndex === i;
-          const ringColors = ["#7C3AED", "#A78BFA", "#EC4899", "#06B6D4", "#10B981"];
           return (
-            <div 
-              key={i} 
+            <div
+              key={trait.name}
               className={cn(
-                "flex items-center justify-between py-1 px-1.5 rounded-lg border border-transparent transition-all duration-300 cursor-pointer",
-                isHovered ? "bg-white/[0.04] border-white/5" : ""
+                "flex items-center justify-between py-1.5 px-2 rounded-lg border border-transparent transition-colors duration-200 cursor-pointer",
+                isHovered ? "bg-white/[0.07] border-white/10" : ""
               )}
               onMouseEnter={() => setHoveredRingIndex(i)}
               onMouseLeave={() => setHoveredRingIndex(null)}
             >
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: ringColors[i] }} />
-                <span className={cn(
-                  "text-[9px] font-bold tracking-wider uppercase truncate transition-colors duration-300",
-                  isHovered ? "text-white" : "text-gray-400"
-                )}>
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: RING_COLORS[i] }}
+                />
+                <span
+                  className={cn(
+                    "text-[11px] font-semibold tracking-wide truncate",
+                    isHovered ? "text-white" : "text-zinc-200"
+                  )}
+                >
                   {trait.name}
                 </span>
               </div>
-              <span className={cn(
-                "text-[9.5px] font-mono font-medium transition-colors duration-300"
-              )} style={{ color: isHovered ? ringColors[i] : "#6B7280" }}>
+              <span
+                className="text-xs font-mono font-semibold tabular-nums ml-2"
+                style={{ color: isHovered ? RING_COLORS[i] : "#FFFFFF" }}
+              >
                 {trait.val}%
               </span>
             </div>
           );
         })}
       </div>
-      {/* Right SVG */}
-      <div className="w-[180px] h-[180px] flex items-center justify-center relative z-10">
-        <svg 
-          width={180} 
-          height={180} 
+
+      <div className="w-[184px] h-[184px] shrink-0 flex items-center justify-center relative z-10">
+        <svg
+          width={184}
+          height={184}
+          viewBox="0 0 184 184"
           className="overflow-visible select-none"
-          onMouseMove={handleSvgMouseMove}
-          onMouseLeave={() => setHoveredRingIndex(null)}
+          role="img"
+          aria-label="Sample Dark Triad and context rings matching displayed scores"
         >
-          {MOCKUP_LAYERS[1].traits.map((trait, i) => {
+          {layer.traits.map((trait, i) => {
             const r = 74 - i * 10;
             const c = 2 * Math.PI * r;
-            const ringColors = ["#7C3AED", "#A78BFA", "#EC4899", "#06B6D4", "#10B981"];
             const isHovered = hoveredRingIndex === i;
             const isFaded = hoveredRingIndex !== null && hoveredRingIndex !== i;
-            const isPushedOut = hoveredRingIndex !== null && hoveredRingIndex < i;
-            
-            const strokeDashoffset = c - (c * (trait.val / 100)) * ringProgress;
-
             return (
-              <g key={i}>
-                {/* Background Track */}
+              <g key={trait.name}>
                 <circle
-                  cx={90}
-                  cy={90}
+                  cx={92}
+                  cy={92}
                   r={r}
                   fill="none"
-                  stroke="rgba(255, 255, 255, 0.05)"
-                  strokeWidth={5}
-                  className="transition-[opacity,transform] duration-300"
-                  style={{
-                    opacity: isFaded ? 0.3 : 1,
-                    transform: isHovered ? "scale(1.03)" : isPushedOut ? "scale(1.02)" : "scale(1)",
-                    transformOrigin: "90px 90px"
-                  }}
+                  stroke="rgba(255, 255, 255, 0.09)"
+                  strokeWidth={5.5}
+                  style={{ opacity: isFaded ? 0.35 : 1 }}
                 />
-                {/* Active Progress Ring */}
                 <circle
-                  cx={90}
-                  cy={90}
+                  cx={92}
+                  cy={92}
                   r={r}
                   fill="none"
-                  stroke={ringColors[i]}
-                  strokeWidth={5}
+                  stroke={RING_COLORS[i]}
+                  strokeWidth={5.5}
                   strokeDasharray={c}
-                  strokeDashoffset={strokeDashoffset}
+                  strokeDashoffset={c - c * (trait.val / 100) * ringProgress}
                   strokeLinecap="round"
-                  transform="rotate(-90 90 90)"
-                  className="transition-[opacity,transform,filter] duration-300"
+                  transform="rotate(-90 92 92)"
                   style={{
                     opacity: isFaded ? 0.4 : 1,
-                    transform: `rotate(-90deg) ${isHovered ? "scale(1.03)" : isPushedOut ? "scale(1.02)" : "scale(1)"}`,
-                    transformOrigin: "90px 90px",
-                    filter: isHovered ? `drop-shadow(0 0 6px ${ringColors[i]})` : "none"
+                    filter: isHovered ? `drop-shadow(0 0 6px ${RING_COLORS[i]})` : "none",
                   }}
                 />
               </g>
             );
           })}
-          {/* Center Info Text */}
-          <text x={90} y={85} textAnchor="middle" fill="#6B7280" className="text-[7px] font-bold tracking-widest uppercase transition-all duration-300">
-            {hoveredRingIndex !== null ? MOCKUP_LAYERS[1].traits[hoveredRingIndex].name : "Dark Triad"}
+          <text
+            x={92}
+            y={86}
+            textAnchor="middle"
+            fill="#A1A1AA"
+            className="text-[8px] font-bold tracking-widest uppercase"
+          >
+            {hoveredRingIndex !== null ? "TRAIT" : "DTDD AVG"}
           </text>
-          <text x={90} y={102} textAnchor="middle" fill="#FFFFFF" className="text-[14px] font-bold font-mono transition-all duration-300">
-            {hoveredRingIndex !== null 
-              ? `${MOCKUP_LAYERS[1].traits[hoveredRingIndex].val}%` 
-              : `${Math.round(MOCKUP_LAYERS[1].traits.reduce((acc, t) => acc + t.val, 0) / 5)}%`
-            }
+          <text
+            x={92}
+            y={104}
+            textAnchor="middle"
+            fill="#FFFFFF"
+            className="text-[15px] font-bold font-mono"
+          >
+            {hoveredRingIndex !== null ? `${layer.traits[hoveredRingIndex].val}%` : `${dtAvg}%`}
           </text>
         </svg>
       </div>
@@ -441,76 +379,76 @@ export function ProgressBarSection({ isActive }: { isActive: boolean }) {
   const [barProgress, setBarProgress] = useState(0);
   const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
   const tweenRef = useRef<gsap.core.Tween | null>(null);
+  const layer = MOCKUP_LAYERS[2];
 
   useEffect(() => {
-    if (tweenRef.current) {
-      tweenRef.current.kill();
-    }
-
+    tweenRef.current?.kill();
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (isActive) {
-      const obj = { val: 0 };
+      if (reduce) {
+        tweenRef.current = gsap.to(
+          { val: 1 },
+          { val: 1, duration: 0, onComplete: () => setBarProgress(1) }
+        );
+        return;
+      }
+      const obj = { val: 0.25 };
       tweenRef.current = gsap.to(obj, {
         val: 1,
-        duration: 1.3,
-        delay: 0.15,
-        ease: 'power4.out',
+        duration: 0.9,
+        delay: 0.05,
+        ease: "power3.out",
         onUpdate: () => setBarProgress(obj.val),
       });
     } else {
-      tweenRef.current = gsap.to({ val: 0 }, {
-        val: 0,
-        duration: 0,
-        onComplete: () => setBarProgress(0),
-      });
+      tweenRef.current = gsap.to(
+        { val: 0 },
+        { val: 0, duration: 0, onComplete: () => setBarProgress(0) }
+      );
     }
-
     return () => {
-      if (tweenRef.current) {
-        tweenRef.current.kill();
-      }
+      tweenRef.current?.kill();
     };
   }, [isActive]);
 
   return (
-    <div 
+    <div
       className={cn(
-        "absolute inset-0 space-y-5 transition-all duration-500 ease-in-out z-10 pointer-events-auto",
-        isActive ? "opacity-100 z-10 pointer-events-auto scale-100" : "opacity-0 z-0 pointer-events-none scale-[0.97]"
+        "absolute inset-0 flex flex-col justify-center gap-3.5 transition-all duration-400 ease-out",
+        isActive
+          ? "opacity-100 z-10 pointer-events-auto scale-100"
+          : "opacity-0 z-0 pointer-events-none scale-[0.98]"
       )}
     >
-      {MOCKUP_LAYERS[2].traits.map((trait, i) => {
+      {layer.traits.map((trait, i) => {
         const isHovered = hoveredBarIndex === i;
         const isDimmed = hoveredBarIndex !== null && hoveredBarIndex !== i;
         return (
-          <div 
-            key={i} 
+          <div
+            key={trait.name}
             className={cn(
-              "flex flex-col gap-1.5 overflow-hidden cursor-pointer transition-all duration-300 py-1 px-1.5 rounded-lg border border-transparent",
-              isHovered ? "bg-white/[0.04] border-white/5" : "",
-              isDimmed ? "opacity-40" : "opacity-100"
+              "flex flex-col gap-1.5 cursor-pointer transition-opacity duration-200 py-1 px-2 rounded-lg border border-transparent",
+              isHovered ? "bg-white/[0.06] border-white/10" : "",
+              isDimmed ? "opacity-45" : "opacity-100"
             )}
             onMouseEnter={() => setHoveredBarIndex(i)}
             onMouseLeave={() => setHoveredBarIndex(null)}
           >
-            <div className="flex justify-between items-end">
-              <span className={cn(
-                "text-[10px] font-bold tracking-widest uppercase transition-colors duration-300",
-                isHovered ? "text-white" : "text-gray-400"
-              )}>
+            <div className="flex justify-between items-baseline">
+              <span className="text-[11px] font-semibold tracking-wide text-zinc-200">
                 {trait.name}
               </span>
-              <span className={cn(
-                "text-[10px] font-mono font-medium transition-colors duration-300",
-                isHovered ? "text-[#A78BFA]" : "text-gray-500"
-              )}>
+              <span className="text-xs font-mono font-semibold tabular-nums text-white">
                 {trait.val}%
               </span>
             </div>
-            <div className="h-1.5 bg-gray-800/40 rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-gradient-to-r from-[#7C3AED] to-[#A78BFA]" 
+            <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-[#7C3AED] to-[#C4B5FD] rounded-full"
                 style={{ width: `${trait.val * barProgress}%` }}
-              ></div>
+              />
             </div>
           </div>
         );
@@ -518,4 +456,3 @@ export function ProgressBarSection({ isActive }: { isActive: boolean }) {
     </div>
   );
 }
-

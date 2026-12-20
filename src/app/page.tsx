@@ -18,6 +18,7 @@ if (typeof window !== 'undefined') {
 }
 
 import { MOCKUP_LAYERS, RadarChartSection, RingChartSection, ProgressBarSection } from "@/components/landing/FrameworkVisualMockups";
+import { MARKETING_SAMPLE_META } from "@/lib/psychology/marketing-sample";
 export default function LandingPage() {
   const containerRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
@@ -51,10 +52,15 @@ export default function LandingPage() {
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) {
+    const isDesktop =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(min-width: 768px)').matches;
+    if (prefersReducedMotion || !isDesktop) {
       video.pause();
+      video.preload = 'none';
       return;
     }
+    video.preload = 'metadata';
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch(() => {
@@ -142,20 +148,23 @@ export default function LandingPage() {
         { opacity: 1, filter: 'blur(0px)', y: 0, duration: 1.5, stagger: 0.3, ease: 'power2.out', scrollTrigger: { trigger: darkSectionRef.current, start: 'top 70%' } }
       );
 
-      // Report Preview
-      gsap.fromTo('.report-text', { x: -100, opacity: 0 }, { x: 0, opacity: 1, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '.report-text', start: 'top 75%' } });
-      gsap.fromTo('.report-card', { x: 100, opacity: 0, rotationZ: 10 }, { x: 0, opacity: 1, rotationZ: 0, duration: 1.2, ease: 'power3.out', scrollTrigger: { trigger: '.report-card', start: 'top 75%' } });
-      gsap.fromTo('.progress-bar-fill', { width: '0%' }, { width: (i, el) => el.getAttribute('data-width'), duration: 1.5, ease: 'power4.out', scrollTrigger: { trigger: '.report-card', start: 'top 60%' } });
+      // Report Preview (fast, legible settle without tilt mismatch against LaserFlow bounds)
+      gsap.fromTo('.report-text', { x: -24, opacity: 0.75 }, { x: 0, opacity: 1, duration: 0.45, ease: 'power2.out', scrollTrigger: { trigger: '.report-text', start: 'top 88%' } });
+      gsap.fromTo('.report-card', { y: 18, opacity: 0.6 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power2.out', scrollTrigger: { trigger: '.report-card', start: 'top 88%' } });
+      if (document.querySelectorAll('.progress-bar-fill').length > 0) {
+        gsap.fromTo('.progress-bar-fill', { width: '0%' }, { width: (i, el) => el.getAttribute('data-width'), duration: 1.2, ease: 'power4.out', scrollTrigger: { trigger: '.report-card', start: 'top 65%' } });
+      }
 
-      // Floating lock animation + Parallax
-      gsap.to('.floating-lock', {
-        y: -15,
-        rotationZ: 2,
-        duration: 3,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut'
-      });
+      // Restrained Obsidian lock hover/float motion (respects reduced motion)
+      if (!prefersReducedMotion) {
+        gsap.to('.floating-lock', {
+          y: -8,
+          duration: 3.4,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut'
+        });
+      }
 
       const reportCard = document.querySelector('.report-card');
       const floatingLock = document.querySelector('.floating-lock');
@@ -190,79 +199,149 @@ export default function LandingPage() {
         });
       }
 
-      // Neural Canvas Image Sequence Scrubbing (The Apple Method)
-      // We replaced the continuous video with a 240-frame image sequence for mathematically perfect scrubbing
+      // Neural Canvas WebP Sequence — Lazy IntersectionObserver + Bounded Sliding Buffer
+      // 0 bytes downloaded on initial cold load or when prefers-reduced-motion is active.
+      // Mobile (< 768px) renders only a single 25KB WebP poster lazily.
+      let neuralObserver: IntersectionObserver | null = null;
       if (neuralSectionRef.current) {
         const canvas = document.getElementById("neural-canvas") as HTMLCanvasElement;
-        const ctx = canvas?.getContext("2d");
+        const c2d = canvas?.getContext("2d");
 
-        if (canvas && ctx) {
-          canvas.width = 1920; 
-          canvas.height = 1080;
+        if (canvas && c2d) {
+          canvas.width = 854;
+          canvas.height = 480;
+          const isDesktop = window.matchMedia('(min-width: 768px)').matches;
 
-          const frameCount = 240;
-          const currentFrame = (index: number) => 
-            `/assets/neural_sequence/ezgif-frame-${(index + 1).toString().padStart(3, '0')}.jpg`;
+          if (prefersReducedMotion) {
+            // Leave canvas empty over #0F0F0F CSS atmosphere — 0 animation bytes downloaded.
+          } else if (!isDesktop) {
+            neuralObserver = new IntersectionObserver(
+              (entries) => {
+                if (!entries.some((e) => e.isIntersecting)) return;
+                neuralObserver?.disconnect();
+                const poster = new window.Image();
+                poster.src = '/assets/neural_sequence_webp/poster.webp';
+                poster.onload = () => {
+                  c2d.clearRect(0, 0, canvas.width, canvas.height);
+                  c2d.drawImage(poster, 0, 0, canvas.width, canvas.height);
+                };
+              },
+              { rootMargin: '300px 0px' }
+            );
+            neuralObserver.observe(neuralSectionRef.current);
+          } else {
+            const frameCount = 48;
+            const currentFrame = (index: number) =>
+              `/assets/neural_sequence_webp/frame-${Math.max(0, Math.min(frameCount - 1, index)).toString().padStart(3, '0')}.webp`;
 
-          const images: HTMLImageElement[] = [];
-          const seq = { frame: 0 };
+            const frameCache = new Map<number, HTMLImageElement>();
+            const seq = { frame: 0 };
+            let sequenceActivated = false;
 
-          // Preload images into memory
-          for (let i = 0; i < frameCount; i++) {
-            const img = new window.Image();
-            img.src = currentFrame(i);
-            images.push(img);
+            const renderFrame = (targetIdx: number) => {
+              const img = frameCache.get(targetIdx);
+              if (img && img.complete && img.naturalWidth > 0) {
+                c2d.clearRect(0, 0, canvas.width, canvas.height);
+                c2d.drawImage(img, 0, 0, canvas.width, canvas.height);
+                return;
+              }
+              // Fall back to nearest already-decoded frame while target loads
+              let bestDist = Infinity;
+              let bestImg: HTMLImageElement | null = null;
+              frameCache.forEach((candidate, idx) => {
+                if (candidate.complete && candidate.naturalWidth > 0) {
+                  const d = Math.abs(idx - targetIdx);
+                  if (d < bestDist) {
+                    bestDist = d;
+                    bestImg = candidate;
+                  }
+                }
+              });
+              if (bestImg) {
+                c2d.clearRect(0, 0, canvas.width, canvas.height);
+                c2d.drawImage(bestImg, 0, 0, canvas.width, canvas.height);
+              }
+            };
+
+            const loadFrameWindow = (center: number) => {
+              const radius = 10;
+              const start = Math.max(0, center - 4);
+              const end = Math.min(frameCount - 1, center + radius);
+              for (let i = start; i <= end; i++) {
+                if (!frameCache.has(i)) {
+                  const img = new window.Image();
+                  img.decoding = 'async';
+                  img.src = currentFrame(i);
+                  if (i === center) {
+                    img.onload = () => renderFrame(Math.round(seq.frame));
+                  }
+                  frameCache.set(i, img);
+                }
+              }
+              // Keep bounded memory footprint (evict farthest frames beyond 28)
+              if (frameCache.size > 28) {
+                const keys = Array.from(frameCache.keys()).sort(
+                  (a, b) => Math.abs(b - center) - Math.abs(a - center)
+                );
+                while (frameCache.size > 24 && keys.length > 0) {
+                  const dropKey = keys.shift();
+                  if (dropKey !== undefined) frameCache.delete(dropKey);
+                }
+              }
+            };
+
+            neuralObserver = new IntersectionObserver(
+              (entries) => {
+                if (!entries.some((e) => e.isIntersecting) || sequenceActivated) return;
+                sequenceActivated = true;
+                neuralObserver?.disconnect();
+                loadFrameWindow(0);
+              },
+              { rootMargin: '600px 0px' }
+            );
+            neuralObserver.observe(neuralSectionRef.current);
+
+            const neuralTl = gsap.timeline({
+              scrollTrigger: {
+                trigger: neuralSectionRef.current,
+                start: 'top top',
+                end: '+=320%',
+                pin: true,
+                scrub: 0.4,
+              }
+            });
+
+            neuralTl.to(seq, {
+              frame: frameCount - 1,
+              snap: "frame",
+              ease: "none",
+              onUpdate: () => {
+                const idx = Math.round(seq.frame);
+                if (sequenceActivated) loadFrameWindow(idx);
+                renderFrame(idx);
+              },
+              duration: 1
+            }, 0);
+
+            neuralTl.fromTo('.neural-headline',
+              { y: 40, opacity: 0, filter: 'blur(8px)' },
+              { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.3, ease: 'power2.out' },
+              0.2
+            );
+            neuralTl.to('.neural-headline',
+              { opacity: 0, filter: 'blur(8px)', duration: 0.2, ease: 'power2.in' },
+              0.7
+            );
+            neuralTl.fromTo('.neural-subline',
+              { y: 24, opacity: 0 },
+              { y: 0, opacity: 1, duration: 0.3, ease: 'power2.out' },
+              0.3
+            );
+            neuralTl.to('.neural-subline',
+              { opacity: 0, duration: 0.2 },
+              0.8
+            );
           }
-
-          // Initial Render
-          images[0].onload = render;
-          
-          function render() {
-            if (images[seq.frame] && images[seq.frame].complete) {
-              ctx?.clearRect(0, 0, canvas.width, canvas.height);
-              ctx?.drawImage(images[seq.frame], 0, 0, canvas.width, canvas.height);
-            }
-          }
-
-          // Use a timeline for pinning and image sequence scrubbing
-          const neuralTl = gsap.timeline({
-            scrollTrigger: {
-              trigger: neuralSectionRef.current,
-              start: 'top top',
-              end: '+=400%', // 4 full screen heights for buttery smooth frame distribution
-              pin: true,
-              scrub: 0.5, // low scrub value for tight, lag-free snapping
-            }
-          });
-
-          // Sequence the canvas frames
-          neuralTl.to(seq, {
-            frame: frameCount - 1,
-            snap: "frame",
-            ease: "none",
-            onUpdate: render,
-            duration: 1
-          }, 0);
-
-          // Animate the copy over the canvas sequence
-          neuralTl.fromTo('.neural-headline', 
-            { y: 50, opacity: 0, filter: 'blur(10px)' }, 
-            { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.3, ease: 'power2.out' },
-            0.2
-          );
-          neuralTl.to('.neural-headline', 
-            { opacity: 0, filter: 'blur(10px)', duration: 0.2, ease: 'power2.in' }, 
-            0.7
-          );
-          neuralTl.fromTo('.neural-subline', 
-            { y: 30, opacity: 0 }, 
-            { y: 0, opacity: 1, duration: 0.3, ease: 'power2.out' },
-            0.3
-          );
-          neuralTl.to('.neural-subline', 
-            { opacity: 0, duration: 0.2 }, 
-            0.8
-          );
         }
       }
 
@@ -283,7 +362,7 @@ export default function LandingPage() {
 
       // Generic Reveals (removed fabricated 12,847 counter animation)
 
-      // Color shifts MUST be declared AFTER pin-spacers (like neural-canvas) 
+      // Color shifts MUST be declared AFTER pin-spacers (like neural-canvas)
       // so ScrollTrigger calculates their top/bottom positions accurately.
       ScrollTrigger.create({
         trigger: ".hero-section-wrapper",
@@ -291,57 +370,67 @@ export default function LandingPage() {
         end: "bottom top",
         onLeave: () => {
           gsap.to('.nav-item', { color: "#111111", duration: 0.15 });
+          gsap.to('.nav-links-pill', { backgroundColor: "rgba(250, 250, 248, 0.88)", borderColor: "rgba(15, 16, 32, 0.1)", duration: 0.15 });
           gsap.to('.nav-button', { backgroundColor: "#111111", color: "#FFFFFF", border: "1px solid transparent", duration: 0.15 });
           if (logoRef.current) gsap.to(logoRef.current, { filter: "invert(0) hue-rotate(0deg)", duration: 0.15 });
         },
         onEnterBack: () => {
           gsap.to('.nav-item', { color: "#F5F0EB", duration: 0.15 });
-          gsap.to('.nav-button', { backgroundColor: "rgba(255, 255, 255, 0.1)", color: "#FFFFFF", border: "1px solid rgba(255, 255, 255, 0.2)", duration: 0.15 });
+          gsap.to('.nav-links-pill', { backgroundColor: "rgba(10, 10, 13, 0.48)", borderColor: "rgba(255, 255, 255, 0.12)", duration: 0.15 });
+          gsap.to('.nav-button', { backgroundColor: "rgba(255, 255, 255, 0.12)", color: "#FFFFFF", border: "1px solid rgba(255, 255, 255, 0.22)", duration: 0.15 });
           if (logoRef.current) gsap.to(logoRef.current, { filter: "invert(0) hue-rotate(0deg)", duration: 0.15 });
         }
       });
       ScrollTrigger.create({
         trigger: darkSectionRef.current,
-        start: "top 50%",
+        start: "top 65%",
         end: "bottom 50%",
         onEnter: () => {
-          gsap.to(containerRef.current, { backgroundColor: "#0F0F0F", color: "#F5F0EB", duration: 0.3 });
+          gsap.set(containerRef.current, { backgroundColor: "#0F0F0F", color: "#F5F0EB" });
           gsap.to('.nav-item', { color: "#F5F0EB", duration: 0.15 });
+          gsap.to('.nav-links-pill', { backgroundColor: "rgba(10, 10, 13, 0.72)", borderColor: "rgba(255, 255, 255, 0.14)", duration: 0.15 });
           if (logoRef.current) gsap.to(logoRef.current, { filter: "invert(1) hue-rotate(180deg)", duration: 0.15 });
           gsap.to('.nav-button', { backgroundColor: "#7C3AED", color: "#FFFFFF", border: "1px solid transparent", duration: 0.15 });
         },
         onLeaveBack: () => {
-          gsap.to(containerRef.current, { backgroundColor: "#FAFAF8", color: "#111111", duration: 0.3 });
+          gsap.set(containerRef.current, { backgroundColor: "#FAFAF8", color: "#111111" });
           gsap.to('.nav-item', { color: "#111111", duration: 0.15 });
+          gsap.to('.nav-links-pill', { backgroundColor: "rgba(250, 250, 248, 0.88)", borderColor: "rgba(15, 16, 32, 0.1)", duration: 0.15 });
           if (logoRef.current) gsap.to(logoRef.current, { filter: "invert(0) hue-rotate(0deg)", duration: 0.15 });
           gsap.to('.nav-button', { backgroundColor: "#111111", color: "#FFFFFF", border: "1px solid transparent", duration: 0.15 });
         },
       });
       ScrollTrigger.create({
         trigger: lightSectionRef.current,
-        start: "top 50%",
+        start: "top 55%",
         end: "bottom 50%",
         onEnter: () => {
-          gsap.to(containerRef.current, { backgroundColor: "#FAFAF8", color: "#111111", duration: 0.3 });
+          gsap.set(containerRef.current, { backgroundColor: "#FAFAF8", color: "#111111" });
           gsap.to('.nav-item', { color: "#111111", duration: 0.15 });
+          gsap.to('.nav-links-pill', { backgroundColor: "rgba(250, 250, 248, 0.88)", borderColor: "rgba(15, 16, 32, 0.1)", duration: 0.15 });
           if (logoRef.current) gsap.to(logoRef.current, { filter: "invert(0) hue-rotate(0deg)", duration: 0.15 });
           gsap.to('.nav-button', { backgroundColor: "#111111", color: "#FFFFFF", border: "1px solid transparent", duration: 0.15 });
         },
         onLeaveBack: () => {
-          gsap.to(containerRef.current, { backgroundColor: "#0F0F0F", color: "#F5F0EB", duration: 0.3 });
+          gsap.set(containerRef.current, { backgroundColor: "#0F0F0F", color: "#F5F0EB" });
           gsap.to('.nav-item', { color: "#F5F0EB", duration: 0.15 });
+          gsap.to('.nav-links-pill', { backgroundColor: "rgba(10, 10, 13, 0.72)", borderColor: "rgba(255, 255, 255, 0.14)", duration: 0.15 });
           if (logoRef.current) gsap.to(logoRef.current, { filter: "invert(1) hue-rotate(180deg)", duration: 0.15 });
           gsap.to('.nav-button', { backgroundColor: "#7C3AED", color: "#FFFFFF", border: "1px solid transparent", duration: 0.15 });
         },
       });
 
+      return () => {
+        neuralObserver?.disconnect();
+        window.removeEventListener('mousemove', handleMouseMove);
+      };
     }, containerRef);
 
     return () => ctx.revert();
   }, []);
 
   return (
-    <div ref={containerRef} className="min-h-screen transition-colors duration-700 bg-[#FAFAF8] text-[#111111] [--padding:16px] md:[--padding:24px] lg:[--padding:32px]">
+    <div ref={containerRef} className="min-h-screen bg-[#FAFAF8] text-[#111111] [--padding:16px] md:[--padding:24px] lg:[--padding:32px]">
       {/* Inline SVG defining the custom rounded notch clip-path for responsive scaling */}
       <svg className="absolute w-0 h-0" width="0" height="0">
         <defs>
@@ -395,12 +484,12 @@ export default function LandingPage() {
         >
           Start Assessment
         </Link>
-        <div className="hidden md:flex items-center gap-8 text-sm font-medium">
-          <a href="#how-it-works" className="nav-item text-white/80 hover:text-white transition-all duration-500">How It Works</a>
-          <a href="#pricing" className="nav-item text-white/80 hover:text-white transition-all duration-500">Pricing</a>
+        <div className="nav-links-pill hidden md:flex items-center gap-6 text-sm font-medium rounded-full px-4 py-1.5 bg-[#0A0A0D]/48 backdrop-blur-md border border-white/12 transition-colors">
+          <a href="#how-it-works" className="nav-item text-white/90 hover:text-white transition-colors">How It Works</a>
+          <a href="#pricing" className="nav-item text-white/90 hover:text-white transition-colors">Pricing</a>
           <Link 
             href="/assessment" 
-            className="nav-button px-5 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-full hover:scale-105 transition-all duration-500 backdrop-blur-sm"
+            className="nav-button px-5 py-2 bg-white/12 hover:bg-white/22 text-white border border-white/22 rounded-full hover:scale-105 transition-transform backdrop-blur-sm"
           >
             Start Assessment
           </Link>
@@ -427,7 +516,7 @@ export default function LandingPage() {
               loop
               muted
               playsInline
-              preload="auto"
+              preload="none"
               poster="/assets/hero-bg-poster.jpg"
               aria-hidden="true"
               className="hero-video absolute inset-0 w-full h-full object-cover object-right saturate-[0.72] contrast-[1.06] pointer-events-none z-0 opacity-75"
@@ -474,8 +563,8 @@ export default function LandingPage() {
 
         {/* Purposeful editorial metadata tucked cleanly inside the bottom-right desktop notch */}
         <div className="hidden md:flex flex-col items-start justify-end gap-2.5 absolute bottom-10 right-12 lg:right-16 w-[28%] z-20 text-[#0F1020]">
-          <div className="text-[11px] font-mono tracking-[0.18em] uppercase text-[#0F1020]/55">
-            54 items · ~10 min · 7 frameworks
+          <div className="text-[11px] font-mono tracking-[0.16em] uppercase text-[#0F1020]/60">
+            54 items · ~10 min · 3 core scales · 7 modules
           </div>
           <a
             href="#how-it-works"
@@ -492,7 +581,10 @@ export default function LandingPage() {
 
         <div className="hiw-header mb-20 text-center relative z-10">
           <span className="text-xs font-bold tracking-[0.3em] uppercase text-[#7C3AED] mb-4 block">How It Works</span>
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter text-black">Seven dimensions. One truth.</h2>
+          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter text-black">Seven dossier modules. Clear provenance.</h2>
+          <p className="text-sm text-zinc-600 mt-4 max-w-2xl mx-auto leading-relaxed">
+            Three directly administered self-report scales (54 items) plus optional communication scenarios produce seven structured modules — each labeled as directly assessed, derived interpretation, or illustrative model.
+          </p>
         </div>
         
         {/* Row 1: 3 cards (Personality Architecture, Shadow Profile, Connection Blueprint) */}
@@ -676,8 +768,8 @@ export default function LandingPage() {
             <div className="w-full pr-[42%] flex flex-col justify-center min-h-[120px] min-w-0 relative z-10">
               <div className="flex items-center gap-1 mb-1">
                 <span className="text-base lg:text-lg font-light text-black/15 tracking-tight font-sans leading-none">04</span>
-                <div className="px-2 py-0.5 border border-black/[0.08] rounded-full text-[7.5px] font-bold text-black/40 uppercase tracking-widest bg-[#F5F5F3] whitespace-nowrap">
-                  COGNITIVE DYNAMICS
+                <div className="px-2 py-0.5 border border-violet-500/20 rounded-full text-[7.5px] font-bold text-violet-700 uppercase tracking-widest bg-violet-50 whitespace-nowrap">
+                  DERIVED · FROM BIG FIVE
                 </div>
               </div>
               <h3 className="text-xs lg:text-[12px] xl:text-[13px] font-bold text-black mb-0.5 tracking-tight leading-tight">Cognitive Wiring</h3>
@@ -728,8 +820,8 @@ export default function LandingPage() {
             <div className="w-full pr-[50%] flex flex-col justify-center min-h-[120px] min-w-0 relative z-10">
               <div className="flex items-center gap-1 mb-1">
                 <span className="text-base lg:text-lg font-light text-black/15 tracking-tight font-sans leading-none">05</span>
-                <div className="px-2 py-0.5 border border-black/[0.08] rounded-full text-[7.5px] font-bold text-black/40 uppercase tracking-widest bg-[#F5F5F3] whitespace-nowrap">
-                  SCHWARTZ VALUES
+                <div className="px-2 py-0.5 border border-violet-500/20 rounded-full text-[7.5px] font-bold text-violet-700 uppercase tracking-widest bg-violet-50 whitespace-nowrap">
+                  DERIVED HEURISTIC
                 </div>
               </div>
               <h3 className="text-xs lg:text-[12px] xl:text-[13px] font-bold text-black mb-0.5 tracking-tight leading-tight">Core Drivers</h3>
@@ -783,8 +875,8 @@ export default function LandingPage() {
             <div className="w-full pr-[50%] flex flex-col justify-center min-h-[120px] min-w-0 relative z-10">
               <div className="flex items-center gap-1 mb-1">
                 <span className="text-base lg:text-lg font-light text-black/15 tracking-tight font-sans leading-none">06</span>
-                <div className="px-2 py-0.5 border border-black/[0.08] rounded-full text-[7.5px] font-bold text-black/40 uppercase tracking-widest bg-[#F5F5F3] whitespace-nowrap">
-                  LINGUISTIC ANALYSIS
+                <div className="px-2 py-0.5 border border-emerald-600/20 rounded-full text-[7.5px] font-bold text-emerald-800 uppercase tracking-widest bg-emerald-50 whitespace-nowrap">
+                  OPTIONAL SCENARIOS
                 </div>
               </div>
               <h3 className="text-xs lg:text-[12px] xl:text-[13px] font-bold text-black mb-0.5 tracking-tight leading-tight">Response Framing Profile</h3>
@@ -837,8 +929,8 @@ export default function LandingPage() {
             <div className="w-full pr-[42%] flex flex-col justify-center min-h-[120px] min-w-0 relative z-10">
               <div className="flex items-center gap-1 mb-1">
                 <span className="text-base lg:text-lg font-light text-black/15 tracking-tight font-sans leading-none">07</span>
-                <div className="px-2 py-0.5 border border-black/[0.08] rounded-full text-[7.5px] font-bold text-black/40 uppercase tracking-widest bg-[#F5F5F3] whitespace-nowrap">
-                  RESILIENCE INDEX
+                <div className="px-2 py-0.5 border border-violet-500/20 rounded-full text-[7.5px] font-bold text-violet-700 uppercase tracking-widest bg-violet-50 whitespace-nowrap">
+                  DERIVED · RESILIENCE
                 </div>
               </div>
               <h3 className="text-xs lg:text-[12px] xl:text-[13px] font-bold text-black mb-0.5 tracking-tight leading-tight">Resilience Index</h3>
@@ -952,7 +1044,7 @@ export default function LandingPage() {
       </section>
 
       {/* Section 3: The Agitation (Dark Mode Trigger) */}
-      <section ref={darkSectionRef} className="py-32 px-8 md:px-16 lg:px-24 min-h-screen flex flex-col justify-center relative overflow-hidden">
+      <section ref={darkSectionRef} className="bg-[#0F0F0F] text-[#F5F0EB] py-32 px-8 md:px-16 lg:px-24 min-h-screen flex flex-col justify-center relative overflow-hidden">
         <div className="max-w-7xl w-full mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-12 lg:gap-8">
           <div className="lg:col-span-7 relative z-10">
             <span className="agitation-text text-sm font-bold tracking-widest uppercase text-[#7C3AED] mb-4 block">The Hidden Tax</span>
@@ -993,22 +1085,26 @@ export default function LandingPage() {
       </section>
 
       {/* Section 4: Report Preview */}
-      <section className="pt-44 pb-32 px-8 md:px-24 overflow-hidden relative">
+      <section className="bg-[#0F0F0F] text-[#F5F0EB] pt-44 pb-32 px-8 md:px-24 overflow-hidden relative">
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-20 pointer-events-none"
+          className="absolute inset-0 z-[5] pointer-events-none"
+          style={{
+            WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.82) 15%, black 28%)',
+            maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.82) 15%, black 28%)',
+          }}
         >
           <LaserFlow
             surfaceRef={reportCardRef}
             beamPosition={0.6}
             beamRelativeToSurface={0.82}
             color="#410abe"
-            intensity={1.8}
-            flare={1.5}
+            intensity={1.75}
+            flare={1.45}
             spread={1.05}
             spill={1}
             fog={0.2}
-            dust={1.6}
+            dust={1.5}
             revealRadius={220}
             revealOpacity={0.6}
             intro={false}
@@ -1017,33 +1113,45 @@ export default function LandingPage() {
         </div>
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16 relative z-10">
           <div className="flex-1 report-text">
-            <span className="text-sm font-bold tracking-widest uppercase text-[#7C3AED] mb-4 block">Your Deep Report</span>
-            <h2 className="text-4xl md:text-6xl font-bold tracking-tighter mb-8">A direct look at how you operate.</h2>
+            <span className="text-sm font-bold tracking-widest uppercase text-[#A78BFA] mb-4 block">Your Deep Report</span>
+            <h2 className="text-4xl md:text-6xl font-bold tracking-tighter mb-6 text-[#F5F0EB]">A direct look at how you operate.</h2>
+            <p className="text-sm text-zinc-400 max-w-md mb-8 leading-relaxed">
+              Every score, chart, and summary below is generated live from one fixed synthetic fixture — inspect how Psypher distinguishes measured scales from derived insights before starting.
+            </p>
             <Link 
               href="/assessment" 
-              className="inline-flex items-center justify-center px-8 py-4 bg-[#7C3AED] text-white font-medium rounded-full hover:bg-[#6D28D9] transition-colors"
+              className="inline-flex items-center justify-center px-8 py-4 bg-[#7C3AED] text-white font-medium rounded-full hover:bg-[#6D28D9] transition-colors shadow-lg shadow-violet-950/50"
             >
               Read your full report
             </Link>
           </div>
-          <div className="flex-1 w-full report-card">
+          <div className="flex-1 w-full report-card relative">
             <div 
               ref={reportCardRef}
-              className="relative w-full aspect-[4/5] bg-[#1A1A1A] rounded-2xl border border-gray-800 p-8 shadow-2xl overflow-hidden flex flex-col"
+              className="relative w-full aspect-[4/5] bg-[#141418] rounded-2xl border border-white/10 p-7 sm:p-8 shadow-2xl overflow-hidden flex flex-col"
             >
-              <div className="flex justify-between items-center mb-8 relative z-20">
-                <div className="text-[10px] font-mono tracking-[0.2em] text-[#7C3AED]">REPORT ID: #PZ-8274</div>
-                <div className="flex items-center gap-1.5 bg-black/40 border border-white/5 rounded-full px-2 py-1 select-none pointer-events-auto">
+              <div className="flex justify-between items-center gap-3 mb-6 relative z-20">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="text-[11px] font-mono tracking-[0.16em] text-[#C4B5FD] font-semibold truncate">
+                    {MARKETING_SAMPLE_META.reportId}
+                  </div>
+                  <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[9px] font-mono uppercase tracking-wider text-zinc-300 whitespace-nowrap">
+                    {MOCKUP_LAYERS[activeLayerIndex].provenanceLabel}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-full px-2 py-1 select-none pointer-events-auto shrink-0">
                   {MOCKUP_LAYERS.map((layer, idx) => (
                     <button
                       key={layer.id}
+                      type="button"
+                      aria-label={`Show ${layer.title}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         setActiveLayerIndex(idx);
                       }}
                       className={cn(
-                        "w-3.5 h-1 rounded-full transition-all duration-300 cursor-pointer",
-                        activeLayerIndex === idx ? "bg-[#7C3AED]" : "bg-gray-700 hover:bg-gray-500"
+                        "w-4 h-1.5 rounded-full transition-all duration-300 cursor-pointer",
+                        activeLayerIndex === idx ? "bg-[#8B5CF6]" : "bg-zinc-600 hover:bg-zinc-400"
                       )}
                       title={layer.title}
                     />
@@ -1051,51 +1159,55 @@ export default function LandingPage() {
                 </div>
               </div>
               
-              <div className="mb-10 h-[220px] relative">
+              <div className="mb-6 h-[215px] relative">
                 <RadarChartSection isActive={activeLayerIndex === 0} />
                 <RingChartSection isActive={activeLayerIndex === 1} />
                 <ProgressBarSection isActive={activeLayerIndex === 2} />
               </div>
 
-              <div className="flex-1 mt-2 relative overflow-hidden">
-                <h4 className="text-[10px] font-bold tracking-[0.2em] text-[#7C3AED] mb-3 uppercase animate-fade-in" key={`title-${activeLayerIndex}`}>
+              <div className="flex-1 relative overflow-hidden">
+                <h4 className="text-[11px] font-bold tracking-[0.18em] text-[#A78BFA] mb-2 uppercase" key={`title-${activeLayerIndex}`}>
                   {MOCKUP_LAYERS[activeLayerIndex].title}
                 </h4>
-                <div className="space-y-4">
-                  <p className="text-[11px] leading-relaxed text-gray-300 font-medium animate-fade-in" key={`desc-${activeLayerIndex}`}>
+                <div className="space-y-3">
+                  <p className="text-[13px] leading-relaxed text-zinc-100 font-medium" key={`desc-${activeLayerIndex}`}>
                     {MOCKUP_LAYERS[activeLayerIndex].desc}
                   </p>
-                  <p className="text-[11px] leading-relaxed text-gray-400 opacity-60 blur-[1.5px] select-none">
-                    Attachment style analysis detects secondary avoidant triggers under high-pressure cognitive load, impacting conflict-resolution speed and long-term team cohesion...
+                  <p className="text-[11px] font-mono text-zinc-400">
+                    {MOCKUP_LAYERS[activeLayerIndex].note}
                   </p>
-                  <p className="text-[11px] leading-relaxed text-gray-500 opacity-40 blur-[2.5px] select-none">
-                    Strategic Machiavellianism markers are effectively utilized for project optimization while maintaining baseline professional trust and organizational velocity...
-                  </p>
-                  <p className="text-[11px] leading-relaxed text-gray-600 opacity-20 blur-[4px] select-none">
-                    Core personality architecture remains stable under pressure, however secondary behavioral friction patterns may emerge in isolation...
-                  </p>
+                  <div className="pt-2 space-y-2 opacity-60 blur-[1.2px] select-none border-t border-white/10">
+                    <p className="text-[11px] leading-relaxed text-zinc-300">
+                      Unlocked dossier includes: Relational Attachment Blueprint, Value Orientation Estimate, Pressure Response Contrast, and Practical Weekly Experiments.
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-zinc-400">
+                      Every section carries published reliability bounds and explicit measurement provenance.
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#1A1A1A]/95 via-[#1A1A1A]/40 to-transparent pointer-events-none flex items-end justify-end pb-10 pr-10">
-                <div className="relative group pointer-events-auto cursor-pointer z-30">
-                  <div className="absolute -inset-0.5 bg-gradient-to-r from-[#7C3AED] to-[#4C1D95] rounded-full blur opacity-30 group-hover:opacity-70 transition duration-500"></div>
-                  <span className="relative flex items-center gap-3 px-6 py-2 bg-[#0A0A0A]/80 border border-white/5 rounded-full text-xs font-bold tracking-[0.2em] uppercase text-[#A78BFA] shadow-2xl backdrop-blur-xl transition-all duration-500 group-hover:-translate-y-1 group-hover:border-[#7C3AED]/40">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-pulse shadow-[0_0_8px_rgba(124,58,237,0.8)]"></span>
-                    Confidential Analysis
+              <div className="absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-[#141418] via-[#141418]/75 to-transparent pointer-events-none flex items-end justify-end pb-7 pr-7">
+                <Link
+                  href="/report?demo=true"
+                  className="relative group pointer-events-auto cursor-pointer z-30"
+                >
+                  <span className="relative flex items-center gap-2.5 px-5 py-2 bg-[#0A0A0D]/90 border border-white/15 rounded-full text-[11px] font-semibold tracking-[0.14em] uppercase text-[#C4B5FD] shadow-2xl transition-colors duration-200 group-hover:border-[#8B5CF6]/60 group-hover:text-white">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6]" />
+                    Inspect Sample Dossier
                   </span>
-                </div>
+                </Link>
               </div>
             </div>
             
-            {/* 3D Floating Lock (Canva Export) */}
+            {/* Nano Banana 3 — L1 Obsidian Clearance Lock */}
             <Image 
-              src="/assets/3D Lock.svg" 
-              alt="Confidential Lock"
-              width={350}
-              height={350}
-              className="absolute -left-16 -bottom-8 w-[350px] h-[350px] max-w-none object-contain drop-shadow-2xl pointer-events-none z-30 floating-lock"
-              style={{ filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))' }}
+              src="/assets/prestige/locks/lock-l1-obsidian-alpha.webp" 
+              alt="Obsidian clearance lock sculpture"
+              width={210}
+              height={330}
+              className="hidden sm:block absolute -left-16 -bottom-10 w-[160px] md:w-[195px] h-auto object-contain pointer-events-none z-30 floating-lock transition-transform duration-500"
+              style={{ filter: 'drop-shadow(0 22px 32px rgba(0,0,0,0.75)) drop-shadow(0 0 18px rgba(109,40,217,0.22))' }}
             />
           </div>
         </div>
@@ -1126,7 +1238,7 @@ export default function LandingPage() {
                 Your Personal Intelligence Dossier — built on behavioral evidence, not vague labels.
               </h3>
               <p className="text-sm text-zinc-400 leading-relaxed max-w-xl">
-                Seven established psychometric frameworks paired with Reference-Based Uncertainty Bands, Response Framing Congruency, and simulated Pressure Response Contrast.
+                Three directly assessed scales (54 items) plus optional scenarios paired with derived interpretations, Reference-Based Uncertainty Bands, and an illustrative Pressure Response Contrast model.
               </p>
               <Link
                 href="/assessment?tier=dossier"
@@ -1223,7 +1335,7 @@ export default function LandingPage() {
               </div>
               <h3 className="text-2xl font-bold mb-2">The Deep Report</h3>
               <div className="text-4xl font-bold mb-6">$29</div>
-              <p className="text-gray-400 mb-8 flex-1">The uncomfortable truth about how you operate. 7 frameworks. Zero sugarcoating.</p>
+              <p className="text-gray-400 mb-8 flex-1">Three directly assessed scales plus four derived & contrast modules — labeled transparently.</p>
               <ul className="space-y-4 mb-8">
                 <li className="flex items-center gap-3 text-sm"><Check className="w-4 h-4 text-[#7C3AED]" /> Dark Triad Decoding</li>
                 <li className="flex items-center gap-3 text-sm"><Check className="w-4 h-4 text-[#7C3AED]" /> Attachment Style Map</li>

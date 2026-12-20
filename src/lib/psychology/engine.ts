@@ -219,7 +219,11 @@ export class ReportEngine {
       .map((v) => normalizeTraitPct(v))
       .join("-");
 
-    const type = report.selfReport.cognitiveWiring || "INTJ";
+    const rawType = typeof report.selfReport.cognitiveWiring === "string"
+      ? report.selfReport.cognitiveWiring.trim().toUpperCase()
+      : "";
+    const hasValidType = rawType.length === 4;
+    const type = hasValidType ? rawType : "";
     const isIntrovert = type.startsWith("I");
     const isIntuitive = type.substring(1, 2) === "N";
     const isThinking = type.substring(2, 3) === "T";
@@ -373,7 +377,10 @@ export class ReportEngine {
     const isEs = locale === "es";
     const bfi = canonicalBfiMap(report.selfReport.bfi);
     const dt = canonicalDtMap(report.selfReport.darkTriad);
-    const wiring = report.selfReport.cognitiveWiring || "INTJ";
+    const rawWiring = typeof report.selfReport.cognitiveWiring === "string"
+      ? report.selfReport.cognitiveWiring.trim().toUpperCase()
+      : "";
+    const wiring = rawWiring.length === 4 ? rawWiring : "Insufficient data";
     const attachmentStyle = String(report.selfReport.attachment.Style || "Secure");
     const machRaw = normalizeTraitRaw(dt.MACHIAVELLIANISM);
     const machPct = normalizeTraitPct(dt.MACHIAVELLIANISM);

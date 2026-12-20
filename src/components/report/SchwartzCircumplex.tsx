@@ -37,17 +37,24 @@ export default function SchwartzCircumplex({
   const circleRefs = useRef<(SVGCircleElement | null)[]>([]);
   const centerRef = useRef<HTMLDivElement>(null);
 
-  // Calculate average index score for default center state
-  const averageScore = Math.round(
-    VALUES_ORDER.reduce((acc, curr) => acc + (data[curr.key] || 50), 0) / VALUES_ORDER.length
-  );
+  const finiteVals = VALUES_ORDER.map((curr) => {
+    const raw = data?.[curr.key];
+    return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
+  });
+  const validVals = finiteVals.filter((v): v is number => v !== null);
+  const hasAnyValue = validVals.length > 0;
+  // Calculate average index score strictly from present finite values (preserving 0!)
+  const averageScore = hasAnyValue
+    ? Math.round(validVals.reduce((acc, curr) => acc + curr, 0) / validVals.length)
+    : null;
 
   useEffect(() => {
     // Staggered ring drawing animation on mount
     circleRefs.current.forEach((circle, i) => {
       if (!circle) return;
       const item = VALUES_ORDER[i];
-      const score = data[item.key] || 50;
+      const raw = data?.[item.key];
+      const score = typeof raw === "number" && Number.isFinite(raw) ? raw : 0;
       const r = 95 + i * 9;
       const circumference = 2 * Math.PI * r;
       const targetOffset = circumference * (1 - score / 100);
@@ -67,9 +74,16 @@ export default function SchwartzCircumplex({
   // Determine active display details based on hover
   const activeItem = VALUES_ORDER.find(item => item.key === hoveredValue);
   const ActiveIcon = activeItem ? activeItem.icon : Activity;
-  const activeValueScore = activeItem ? (data[activeItem.key] || 50) : averageScore;
+  const activeRaw = activeItem ? data?.[activeItem.key] : undefined;
+  const activeValueScore = activeItem
+    ? (typeof activeRaw === "number" && Number.isFinite(activeRaw) ? activeRaw : null)
+    : averageScore;
   const activeLabel = activeItem ? activeItem.label : "DRIVERS INDEX";
-  const activeSublabel = activeItem ? activeItem.quadrant : "Psypher Calibration";
+  const activeSublabel = activeItem
+    ? activeItem.quadrant
+    : hasAnyValue
+      ? "Heuristic Estimate"
+      : "Insufficient Information";
   const activeColor = activeItem ? activeItem.color : "#6D28D9";
 
   // Clean fade transitions for center HUD content on change
@@ -105,7 +119,7 @@ export default function SchwartzCircumplex({
             style={{ color: activeColor }} 
           />
           <span className="text-[32px] font-bold tracking-tighter text-white font-mono leading-none">
-            {activeValueScore}%
+            {activeValueScore !== null ? `${activeValueScore}%` : "—"}
           </span>
           <span 
             className="text-[9.5px] font-mono tracking-widest font-black uppercase mt-1.5 px-2 py-0.5 rounded transition-all duration-300"

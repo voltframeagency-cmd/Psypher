@@ -28,3 +28,11 @@
 
 ## 4. Local Visual Review Gallery
 - Interactive dual-theme review page available at `/visual-gallery` (`src/app/visual-gallery/page.tsx`), protected by `X-Robots-Tag: noindex` and `robots.txt` disallow. Includes Light/Dark theme toggle, Reduced Motion preview toggle, Concepts A–C, Wave 2 Preview Kit, Existing Prestige Assets, and 6-layer architecture breakdown.
+
+## Wave 3B — Nano Banana 3 Lock Redesign & Asset Archiving (2026-12-20)
+- Generated 3 security artifacts referencing `preview-checkout-vault.jpg`:
+  - `public/assets/prestige/locks/lock-l1-obsidian-alpha.webp` (`20 KB`, `356×560`, active in Section 4)
+  - `public/assets/prestige/locks/lock-l2-vault-alpha.webp` (`37 KB`, `560×513`, `/visual-gallery`)
+  - `public/assets/prestige/locks/lock-l3-optical-seal-alpha.webp` (`29 KB`, `560×548`, `/visual-gallery`)
+- Raw PNG/MP4/JPEG masters archived outside `public/` in `assets-masters/` (`report/`, `neural_sequence/`, `landing/`, `prestige/locks/`).
+- Active neural sequence: `public/assets/neural_sequence_webp/` (48 frames + poster, `1.63 MB`).

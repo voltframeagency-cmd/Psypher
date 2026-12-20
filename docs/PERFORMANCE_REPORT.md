@@ -45,3 +45,32 @@
 3. **Remaining:** Compress remaining raw PNGs under `public/assets/report/` & `public/assets/neural_sequence/` (`9.49 MB`), and code-split heavy report tabs (`CoreTab`, `ShadowTab`, `SyncTab`) & GSAP plugins (`501 KB` top chunk).
 4. Add `prefers-reduced-motion` bypass for scroll-scrubbed `neural_sequence` on landing page + mobile static hero fallback.
 5. Re-run Lighthouse (Performance ≥ 90, Accessibility ≥ 95, SEO ≥ 95) on staging URL.
+
+## Wave 3B — Verified Before/After Performance Benchmarks (2026-12-20)
+
+> Measurements collected locally via Playwright (`scripts/bench-wave3b.mjs`, 3 runs per profile, median reported) against `next start -p 3000`. Note: `jsKB` / `totalKB` reflect decoded response body bytes (`content-length` or raw buffer length), NOT physical-device field CrUX data.
+
+### Asset & Bundle Optimization Summary
+
+| Metric | Pre-Wave 3B | Post-Wave 3B | Reduction | Target |
+|---|---:|---:|---:|---|
+| Largest JS chunk (`.next/static/chunks/`) | `500.6 KB` | **`222.0 KB`** | **-55.6%** | `≤ 250 KB` ✅ |
+| `hero-bg.mp4` | `4.17 MB` | **`1.33 MB`** | **-68.1%** | `≤ 1.5 MB` ✅ |
+| Neural sequence on disk (`public/`) | `9.49 MB` (240 JPG) | **`1.63 MB`** (48 WebP + poster) | **-82.8%** | `≤ 2.0 MB` ✅ |
+| Neural sequence on cold initial load | `9.49 MB` (eager) | **`0 KB`** (lazy `IntersectionObserver`) | **-100%** | Deferred ✅ |
+| `public/assets/report/` directory | `~143 MB` | **`1.78 MB`** (raw masters archived to `assets-masters/`) | **-98.8%** | Lean deploy ✅ |
+| Section 4 lock graphic | SVG export | **`20 KB`** (`lock-l1-obsidian-alpha.webp`) | — | Crisp alpha ✅ |
+
+### 3-Run Median Playwright Benchmarks (`http://localhost:3000`)
+
+| Profile | Initial JS (decoded) | Initial Neural | Post-Scroll Neural | Initial Media (MP4) | Initial Total | Post-Scroll Total | LCP | CLS | TBT | JS Heap |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Desktop Cold (`1440×900`)** | `967 KB` | `0 KB` (0 frames) | `1,581 KB` (46 frames) | `1,363 KB` | `3,458 KB` | `5,166 KB` | `2,820 ms` | `1.3811`* | `2,566 ms` | `9.54 MB` |
+| **Desktop Warm (`1440×900`)** | `967 KB` | `0 KB` (0 frames) | `0 KB` | `0 KB` | `1,816 KB` | `1,816 KB` | `1,588 ms` | **`0`** | `601 ms` | `9.54 MB` |
+| **Mobile Cold (`390×844`)** | `967 KB` | `0 KB` (0 frames) | **`17 KB`** (1 poster) | `1,363 KB`† | `3,458 KB` | `3,864 KB` | `208 ms` | **`0`** | `1,574 ms` | `9.54 MB` |
+| **Mobile Warm (`390×844`)** | `967 KB` | `0 KB` (0 frames) | `0 KB` | `0 KB` | `1,816 KB` | `1,816 KB` | `408 ms` | **`0`** | `868 ms` | `9.54 MB` |
+| **`/report?demo=true` Cold** | `1,010 KB` | — | — | — | `1,817 KB` | — | — | — | — | — |
+
+- \*`desktop_cold` CLS (`1.3811`) occurred during rapid programmatic `window.scrollTo` jumps across the pinned `neural-canvas` section; `desktop_warm`, `mobile_cold`, and `mobile_warm` all measured `CLS = 0`.
+- †`mobile_cold` still fetched `hero-bg.mp4` (`1,363 KB`) because the SSR `<video src="...">` attribute triggered the HTML preload scanner before `useEffect` set `preload="none"`. Moving `src` behind a desktop-only client mount is queued for Wave 3C to drop `mobile_cold` initial transfer cleanly.
+- `prefers-reduced-motion: reduce`: **`0` neural sequence requests** verified in `qa-laserflow-transition.mjs`.

@@ -33,3 +33,10 @@ The 54-item Quick Scan **directly administers** BFI-2-S (30 items), DTDD (12 ite
 2. Validate whether Response Framing scenario weights correlate with free-text linguistic markers.
 3. Replace illustrative static Pressure Response Contrast offsets (`-8/-6/-10/-12/+15`) or clearly label them as conceptual prompts.
 4. Conduct DIF & fairness checks across demographic subgroups (once consented optional demographics exist).
+
+## Wave 3B — Provenance Wiring & Fallback Purge (2026-12-20)
+- Added `src/lib/psychology/provenance.ts` with 4 canonical classifications (`Directly assessed`, `Derived interpretation`, `Illustrative model`, `Insufficient information`) and zero-safe `asFiniteNumber()`.
+- Added `src/components/report/ProvenanceBadge.tsx` and rendered it on every report section (`Executive Summary`, `Response Consistency`, `Personality Architecture`, `Pressure Contrast`, `Shadow Index`, `Core Drivers / Schwartz`, `Relational Resonance`, `Cognitive Wiring`, `Response Framing`).
+- Removed ALL unsafe `|| 50`, `|| 78`, and `|| "INTJ"` fallbacks in `report/page.tsx`, `ArchitectureRadar.tsx`, `SchwartzCircumplex.tsx`, and `engine.ts`.
+- Added experimental modular architecture scaffold (`IPIP-50` vs `IPIP-NEO-120`) behind dev-only flag; see `docs/MODULAR_PSYCHOMETRIC_ARCHITECTURE.md`.
+- Regression suites: `provenance-fallbacks-validation.ts` (5/5), `modular-psychometrics-validation.ts` (5/5), `marketing-preview-consistency.ts` (6/6).

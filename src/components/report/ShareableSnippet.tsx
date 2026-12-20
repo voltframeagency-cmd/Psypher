@@ -3,7 +3,6 @@
 import React, { useRef, useState } from "react";
 import Image from "next/image";
 import { Download } from "lucide-react";
-import html2canvas from "html2canvas";
 
 type AspectPreset = "1:1" | "4:5" | "9:16";
 type CardTheme = "obsidian" | "stockholm";
@@ -50,6 +49,7 @@ export default function ShareableSnippet({
 
   const handleDownload = async () => {
     if (!cardRef.current) return;
+    const { default: html2canvas } = await import("html2canvas");
     const canvas = await html2canvas(cardRef.current, {
       scale: 2,
       useCORS: true,

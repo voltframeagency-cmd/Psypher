@@ -44,3 +44,12 @@
 - Live Resend email delivery to controlled test inbox
 - Real physical iOS Safari & Android Chrome verification
 - Print/PDF multi-page visual export & full Spanish E2E flow
+
+## Wave 3B — Multi-Browser Customer Journey & Transition QA (2026-12-20)
+> All browser runs are **local synthetic emulation** (Playwright headless on Windows), NOT physical-device certification.
+
+- **Automated Unit/Integration Suites (7 suites):** **361 passed, 0 failed** (`scoring` 66, `security-pricing` 152, `checkout-recovery` 13, `personalization` 114, `marketing-preview` 6, `provenance-fallbacks` 5, `modular-psychometrics` 5).
+- **LaserFlow 9-Frame Filmstrip (`scripts/qa-laserflow-transition.mjs`):** `0ms, 250ms, 500ms, 750ms, 1000ms, 1250ms, 1500ms, 1800ms, 2500ms` + `laserflow_transition_walkthrough.webm`. Result: `bloom=1` on all 9 frames, `0` grey washout, `0` errors, `0` GSAP warnings, `0` neural requests under `prefers-reduced-motion`, `contextLost=false`, `overflowX=0`.
+- **Chromium (`scripts/qa-wave3b-journey.mjs`):** **19/20 checks passed** — all 11 desktop routes `HTTP 200` / `0px` overflow; all 4 `@360px` mobile routes `0px` overflow; provenance badges (`3` visible), Shadow tab, print media, and assessment render passed. `report_expired_state` mock (`410`) did not match the client-side error text regex (tracked for Wave 3C follow-up).
+- **WebKit:** **11/11 routes `HTTP 200`, `0px` overflow, `0` errors**.
+- **Firefox:** Timed out after `35,000 ms` (same headless launch/WebGL stall documented in Wave 2; unresolved in headless environment).

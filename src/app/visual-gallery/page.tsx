@@ -62,6 +62,30 @@ const PREVIEW_KIT_CARDS = [
   },
 ];
 
+const LOCK_CONCEPTS = [
+  {
+    id: "lock-l1",
+    title: "L1 — Obsidian Clearance Lock",
+    file: "/assets/prestige/locks/lock-l1-obsidian-alpha.webp",
+    note: "Selected for Section 4 preview. Matte veined obsidian, brushed titanium bevels, recessed #6D28D9 violet crystal keyhole.",
+    badge: "Active in Section 4",
+  },
+  {
+    id: "lock-l2",
+    title: "L2 — Cognitive Vault",
+    file: "/assets/prestige/locks/lock-l2-vault-alpha.webp",
+    note: "Swiss-horology concentric obsidian & titanium rings surrounding a recessed luminous violet cube.",
+    badge: "Alternative",
+  },
+  {
+    id: "lock-l3",
+    title: "L3 — Optical Seal",
+    file: "/assets/prestige/locks/lock-l3-optical-seal-alpha.webp",
+    note: "Smoked-crystal octagonal security seal with suspended violet refractive core.",
+    badge: "Alternative",
+  },
+];
+
 const EXISTING_PRESTIGE = [
   {
     title: "Authority Monolith",
@@ -222,7 +246,53 @@ export default function VisualGalleryPage() {
 
         <section className="space-y-6">
           <h2 className="font-mono text-xs uppercase tracking-[0.3em] opacity-60">
-            03 // Existing Prestige Assets
+            03 // Section 4 Security Artifact Redesign (Transparent WebP Alpha)
+          </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {LOCK_CONCEPTS.map((lock) => (
+              <div
+                key={lock.id}
+                className={`rounded-2xl overflow-hidden border ${
+                  dark ? "border-white/10 bg-[#0F1020]/60" : "border-black/10 bg-white"
+                } flex flex-col`}
+              >
+                <div className="grid grid-cols-2">
+                  <div className="relative h-56 bg-[#0F0F0F] flex items-center justify-center p-4">
+                    <Image
+                      src={lock.file}
+                      alt={`${lock.title} on dark background`}
+                      width={200}
+                      height={200}
+                      className="max-h-44 w-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.65)]"
+                    />
+                  </div>
+                  <div className="relative h-56 bg-[#FAFAF8] flex items-center justify-center p-4 border-l border-black/10">
+                    <Image
+                      src={lock.file}
+                      alt={`${lock.title} on light background`}
+                      width={200}
+                      height={200}
+                      className="max-h-44 w-auto object-contain drop-shadow-[0_10px_18px_rgba(15,16,32,0.16)]"
+                    />
+                  </div>
+                </div>
+                <div className="p-5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-serif text-lg">{lock.title}</h3>
+                    <span className="px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-wider bg-[#6D28D9]/15 text-[#6D28D9]">
+                      {lock.badge}
+                    </span>
+                  </div>
+                  <p className="text-xs opacity-70 leading-relaxed">{lock.note}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-6">
+          <h2 className="font-mono text-xs uppercase tracking-[0.3em] opacity-60">
+            04 // Existing Prestige Assets
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {EXISTING_PRESTIGE.map((asset) => (
