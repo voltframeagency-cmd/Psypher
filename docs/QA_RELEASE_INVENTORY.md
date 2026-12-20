@@ -1,9 +1,20 @@
-# Psypher — QA Release Inventory (Wave 5B / 5C Concepts)
+# Psypher — QA Release Inventory (Wave 5C)
 
 - **Updated:** 2026-12-20
 - **Rule:** Never classify an untested route, browser, or device as verified.
 
-## 0. Latest Wave 5B Verification Snapshot
+## 0. Latest Wave 5C Verification Snapshot
+- **ESLint:** `0` errors, `0` warnings
+- **TypeScript (`tsc --noEmit`):** `0` errors
+- **Unit & Integration Suites (`npm run test:unit`):** **16/16 suites PASSED** (`wave5-dossier-architecture.ts` **9/9**, incl. real WebP alpha transparency, EN/ES Explorer purity, balanced question-led copy)
+- **NEO-120 Quality Lab V2 (`npm run lab:neo120`):** `1,000` profiles (`1,000` EN + `250` ES), **`79,258` numerical tokens audited**, `0` stray trait `%`, `0` defects, **`11/11` mutations caught**
+- **Production Build (`npm run build`):** **29/29 routes** compiled cleanly
+- **Playwright Runtime QA (Chromium, local `next start`):** **12/12 PASSED** (all 5 `-alpha.webp` cutouts, keyboard `ArrowRight`/`End` nav, 6-facet evidence drawer + methodology toggle, Spanish zero-truncation, `0` console errors, `0px` desktop & `360px` mobile ES Stockholm overflow)
+- **Prior Remote CI (Wave 5B `ecc2c15`):** Run `#50641007494` **5/5 PASSED** (Desktop LCP `796 ms` / TBT `0 ms` / CLS `0.0002`; Mobile LCP `3,754 ms` / TBT `13 ms` / CLS `0`)
+
+---
+
+## 0a. Previous Wave 5B Verification Snapshot
 - **ESLint:** `0` errors, `0` warnings
 - **TypeScript (`tsc --noEmit`):** `0` errors
 - **Unit & Integration Suites (`npm run test:unit`):** **16/16 suites PASSED** (`wave5-dossier-architecture.ts` `7/7`, incl. `/100` scale & zero internal NB3 DOM notes)

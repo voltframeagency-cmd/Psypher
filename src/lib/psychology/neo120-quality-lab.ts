@@ -20,6 +20,7 @@ import {
   FACET_COPY_EN,
   FACET_COPY_ES,
 } from "@/lib/psychology/modular/neo120-locales";
+import { buildExplorerDimensionNarrative } from "@/lib/psychology/modular/explorer-narratives";
 
 export interface Neo120LabProfile {
   id: string;
@@ -311,8 +312,22 @@ export function auditSingleNeo120Report(
     }
   }
 
+  const explorerNarratives = report.domainAnalyses.map((d) =>
+    buildExplorerDimensionNarrative(d, report.locale)
+  );
+  for (const en of explorerNarratives) {
+    if (en.facets.length !== 6) {
+      missingEvidenceCount++;
+      issues.push(`Explorer narrative ${en.domainId} expected 6 facets, got ${en.facets.length}`);
+    }
+  }
+
   const fullText = [
     report.executiveSummary,
+    ...explorerNarratives.map(
+      (n) =>
+        `${n.eyebrow} ${n.headline} ${n.interpretation} ${n.reflectionQuestion} ${n.connectionRationale} ${n.measurementLimitation}`
+    ),
     report.commissionedCover.editorialTitle,
     report.commissionedCover.subtitle,
     report.commissionedCover.openingObservation,

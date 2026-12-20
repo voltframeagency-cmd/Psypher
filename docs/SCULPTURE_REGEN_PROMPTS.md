@@ -1,7 +1,8 @@
 # Psypher — Nano Banana 3 Sculpture Regeneration Prompts (4 Interim Slots)
 
-- **Status:** Queued — NB3 quota probe on 2026-12-20 returned HTTP 429 (`RESOURCE_EXHAUSTED`; reset reported: **4h07m04s**).
-- **Current Pilot State:** `11` bespoke Wave 5 NB3 renders + `2` interim tension-graded variants + `2` curated prestige NB3 reuses (`15` WebP assets total, `~325 KB`).
+- **Status:** Queued — NB3 quota probe on 2026-12-20 returned HTTP 429 (`RESOURCE_EXHAUSTED`; reset reported: **2h43m47s**).
+- **Visual Benchmark Rule (Wave 5C Founder Sign-Off):** `agreeableness-ceramic-alpha` (9.5/10) is the gold standard — **NO pedestals, NO base slabs, NO stands, NO floor shadows touching edges**. Every standalone dimension and overextension sculpture MUST be generated as a self-contained **plinthless floating object** (native transparent PNG when generated outside the built-in JPG subagent, or high-contrast flat studio background for razor-sharp alpha extraction).
+- **Current Pilot State:** `11` bespoke Wave 5 NB3 renders + `2` interim tension-graded variants + `2` curated prestige NB3 reuses (`15` WebP assets total, `~325 KB`) + `5` alpha-isolated `-alpha.webp` dimension cutouts (`23.1–70.9 KB` each; Conscientiousness pedestal slab cleanly trimmed in Wave 5C pending native plinthless regeneration).
 - **Action Once Quota Resets:** Generate each render below (1:1 or 16:9 as noted), visually inspect with zero text/logos/watermarks, encode to WebP (`≤ 120 KB`) replacing the target file, switch `assetOrigin` in `src/lib/psychology/modular/sculpture-selector.ts` to `"bespoke_nb3_wave5"`, and update the origin-count test in `src/tests/wave5-dossier-architecture.ts`.
 
 ---

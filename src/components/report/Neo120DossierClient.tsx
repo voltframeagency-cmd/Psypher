@@ -25,9 +25,10 @@ import {
   type Neo120Locale,
 } from "@/lib/psychology/modular/neo120-locales";
 import { WAVE5_UI } from "@/lib/psychology/modular/neo120-wave5-locales";
-import DossierCoverReveal from "@/components/report/dossier/DossierCoverReveal";
+import FiveDimensionExplorer from "@/components/report/dossier/FiveDimensionExplorer";
 import HiddenCostsInteractive from "@/components/report/dossier/HiddenCostsInteractive";
 import OperatingManualSection from "@/components/report/dossier/OperatingManualSection";
+import { Compass } from "lucide-react";
 
 export default function Neo120DossierClient() {
   const [personaId, setPersonaId] = useState<SyntheticPersonaId>("warm-connector");
@@ -393,18 +394,47 @@ export default function Neo120DossierClient() {
         {/* Single Full 5-Layer / 9-Chapter Dossier */}
         {viewMode === "single" && (
           <>
-            {/* LAYER 01 — The Reveal (Chapter 01) */}
-            <DossierCoverReveal
+            {/* LAYER 01 — Interactive Five-Dimension Sculpture Explorer (Chapter 01) */}
+            <FiveDimensionExplorer
               report={report}
-              personaName={personaLabel(persona)}
-              personaDescription={personaDesc(persona)}
-              syntheticNotice={ui.syntheticNotice}
-              methodologyLabel={ui.methodologyLabel}
               locale={locale}
-              isLight={isLight}
-              cardClass={card}
-              subtleText={subtleText}
-              chipClass={chip}
+              theme={theme}
+              showSyntheticBadge
+              testId="deep-dossier-cover"
+              footerSlot={
+                <div
+                  data-testid="chapter-nav-strip"
+                  className={`border-t px-6 sm:px-9 py-4 print:hidden ${
+                    isLight ? "border-zinc-200 bg-[#FAFAF8]" : "border-white/[0.06] bg-black/30"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-[#7C3AED]">
+                      <Compass className="w-3 h-3" />
+                      {w5.chaptersStripLabel}
+                    </div>
+                    <span className={`text-[10px] font-mono ${subtleText}`}>
+                      {personaLabel(persona)} · {report.commissionedCover.editorialTitle}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {report.chapters.map((ch) => (
+                      <a
+                        key={ch.id}
+                        href={`#${ch.id}`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-[10px] font-mono transition-colors duration-150 ${
+                          isLight
+                            ? "border-zinc-200 bg-white text-zinc-800 hover:border-[#6D28D9]"
+                            : "border-white/10 bg-white/[0.03] text-zinc-200 hover:border-violet-400"
+                        }`}
+                      >
+                        <span className="text-[#7C3AED] font-semibold">{ch.number}</span>
+                        <span>{ch.title}</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              }
             />
 
             {/* LAYER 02 — 60-Second Executive Overview (Chapter 02) */}

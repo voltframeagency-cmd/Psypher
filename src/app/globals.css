@@ -350,3 +350,59 @@ body {
   );
 }
 
+/* Wave 5C Sculpture Stage Ambient Motion (8s restrained cycle, reduced-motion safe) */
+@keyframes psypher-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes psypher-shadow-breathe {
+  0%, 100% {
+    transform: scaleX(1) scaleY(1);
+    opacity: 0.52;
+  }
+  50% {
+    transform: scaleX(0.88) scaleY(0.82);
+    opacity: 0.32;
+  }
+}
+
+@keyframes psypher-aura-breathe {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.psypher-float {
+  animation: psypher-float 8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.psypher-shadow-breathe {
+  animation: psypher-shadow-breathe 8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.psypher-aura-breathe {
+  animation: psypher-aura-breathe 8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .psypher-float,
+  .psypher-shadow-breathe,
+  .psypher-aura-breathe {
+    animation: none !important;
+  }
+}
+
+

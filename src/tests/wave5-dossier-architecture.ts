@@ -8,6 +8,7 @@ import {
 } from "@/lib/psychology/modular/neo120-report";
 import { SCULPTURE_CATALOG } from "@/lib/psychology/modular/sculpture-selector";
 import { DOMAIN_HIDDEN_COSTS } from "@/lib/psychology/modular/neo120-wave5-locales";
+import { buildExplorerDimensionNarrative } from "@/lib/psychology/modular/explorer-narratives";
 import { EXPERIMENT_LIBRARY, instantiateExperiment } from "@/lib/psychology/experiments";
 
 let passed = 0;
@@ -145,6 +146,67 @@ check("Wave 5B: Customer-facing dossier uses /100 scores and hides internal NB3 
   assert.match(sample.commissionedCover.openingObservation, /\d+\/100/);
   assert.doesNotMatch(sample.commissionedCover.openingObservation, /\d+%/);
   assert.match(sample.executiveSnapshot.dominantSignal, /\d+\/100/);
+});
+
+check("Wave 5C: All 5 -alpha.webp dimension cutouts exist with genuine WebP alpha transparency", () => {
+  const alphaNames = [
+    "agreeableness-ceramic-alpha.webp",
+    "conscientiousness-titanium-alpha.webp",
+    "extraversion-aluminium-alpha.webp",
+    "neuroticism-smoked-glass-alpha.webp",
+    "openness-crystal-alpha.webp",
+  ];
+  for (const name of alphaNames) {
+    const file = path.join(ROOT, "public/assets/sculptures/dimensions", name);
+    assert.ok(fs.existsSync(file), `Missing alpha cutout: ${file}`);
+    const buf = fs.readFileSync(file);
+    assert.ok(buf.length > 1024 && buf.length <= 150 * 1024, `Out-of-range size (${buf.length}B): ${name}`);
+    assert.equal(buf.subarray(0, 4).toString("ascii"), "RIFF", `${name} is not a RIFF container`);
+    assert.equal(buf.subarray(8, 12).toString("ascii"), "WEBP", `${name} is not WEBP`);
+    const hasAlphaChunk = buf.includes(Buffer.from("ALPH", "ascii"));
+    const hasVp8xAlpha =
+      buf.subarray(12, 16).toString("ascii") === "VP8X" && (buf[20] & 0x10) === 0x10;
+    assert.ok(hasAlphaChunk || hasVp8xAlpha, `${name} missing WebP alpha transparency metadata`);
+  }
+});
+
+check("Wave 5C: Customer-facing FiveDimensionExplorer excludes debug controls & supports all 7 personas × 5 dims × EN/ES", () => {
+  const explorerSrc = fs.readFileSync(
+    path.join(ROOT, "src/components/report/dossier/FiveDimensionExplorer.tsx"),
+    "utf8"
+  );
+  assert.doesNotMatch(explorerSrc, /Switch:\s*Sentinel|5-Dimension Explorer Prototype|ASCII\s*\/\s*Blinds|Replay Reveal/i);
+  assert.match(explorerSrc, /Explore your five personality dimensions/);
+  assert.match(explorerSrc, /Explora tus cinco dimensiones de personalidad/);
+  assert.match(explorerSrc, /ArrowRight/);
+  assert.doesNotMatch(explorerSrc, /overextendedAsset/);
+
+  for (const p of SYNTHETIC_NEO120_PERSONAS) {
+    for (const locale of ["en", "es"] as const) {
+      const { report } = buildPersonaNeo120Report(p.id, locale);
+      for (const dom of report.domainAnalyses) {
+        const n = buildExplorerDimensionNarrative(dom, locale);
+        assert.equal(n.facets.length, 6);
+        const joined = `${n.eyebrow} ${n.headline} ${n.interpretation} ${n.reflectionQuestion} ${n.connectionRationale}`;
+        assert.doesNotMatch(joined, /\d+%/, `Disallowed % in ${p.id}/${dom.domainId}/${locale}`);
+        if (locale === "es") {
+          assert.doesNotMatch(
+            joined,
+            /Your responses|Think about the last|Whether strong warmth|Raw linear 0–100/i,
+            `English leak in ES explorer narrative: ${p.id}/${dom.domainId}`
+          );
+        }
+      }
+    }
+  }
+
+  // Moderate Conscientiousness check (question-led framing rather than over-certainty)
+  const warmC = buildPersonaNeo120Report("warm-connector", "en").report.domainAnalyses.find(
+    (d) => d.domainId === "CONSCIENTIOUSNESS"
+  )!;
+  const nWarmC = buildExplorerDimensionNarrative(warmC, "en");
+  assert.equal(nWarmC.band, "balanced");
+  assert.match(nWarmC.headline, /\?$/);
 });
 
 console.log(`\nWave 5 Dossier Architecture suite passed: ${passed} assertions.`);

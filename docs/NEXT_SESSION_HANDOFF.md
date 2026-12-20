@@ -1,30 +1,36 @@
-# Psypher — Next Session Handoff (Post-Wave 5B & Wave 5C Concepts)
+# Psypher — Next Session Handoff (Post-Wave 5C)
 
 - **Date:** 2026-12-20
 - **Repository:** `C:\Users\mahdi\Downloads\psypher`
 - **Active Branch:** `feat/wave2-prestige-hardening` (**`master` strictly untouched at `31ec6e3`**)
 - **Payments / Pricing:** Live Stripe strictly disabled (`sk_live_` blocked). Final commercial pricing undecided. Production 54-item `scoring.ts` isolated from experimental `neo120-exp-3.0.0`.
 
-## Wave 5B Completed Deliverables
-1. **Server Component Hero Split (Mobile LCP Optimization):**
-   - Converted `src/app/page.tsx` into a pure Server Component with responsive WebP `<link rel="preload" as="image" />` for mobile/desktop hero posters, removed `priority` from `/logo.webp`, and dropped full-bleed mobile CSS filters (`md:saturate-[0.72] md:contrast-[1.06]`).
-   - Extracted Sections 2–7 + GSAP/ScrollTrigger into `src/components/landing/LandingInteractiveClient.tsx`, deferring mobile GSAP init until first interaction or `2.6s` idle fallback (zero impact on desktop `280ms` boot or reduced-motion skips).
-2. **Scientific `/100` Scale & Customer Cleanliness:**
-   - Replaced all non-normative trait/domain/facet `%` displays with explicit `/100` scores across NEO-120 engine, locales, and UI (`80%` retained strictly for item-completion threshold).
-   - Quality Lab V2 (`neo120-quality-lab.ts`) now actively rejects stray trait `%` tokens (`51,053` tokens audited, `0` defects, `11/11` mutations caught).
-   - Removed all internal NB3 production notes (`derivedAssetNote`, `reusedAssetNote`) from customer DOM components.
-   - Added collapsible **`Publication View` / `Lab Controls`** toggle on `/report/deep-preview`.
-3. **NB3 Quota Probe:** Returned HTTP 429 (`4h07m04s` reset remaining). Stopped immediately with zero retries and saved the 4 upgraded prompts in `docs/SCULPTURE_REGEN_PROMPTS.md`.
-
-## Wave 5C Planning Deliverables (Ready for Founder Review)
-- Written blueprint: `docs/WAVE5C_EDITORIAL_REDESIGN_PLAN.md`
-- Interactive 3-concept live showcase (`/internal/editorial-concepts`, `noindex`, real `/100` scores, Finn collaborative openers, expandable `"Why this appears in your report"`, interactive 7-day single-focus experiment tracker):
-  - **01 — The Monograph** (*The Economist* × Luxury Art Catalogue · EB Garamond on warm charcoal/ivory)
-  - **02 — Stockholm Atelier** (Bang & Olufsen × Scandinavian Exhibition · EB Garamond on alabaster `#F6F5F1`)
-  - **03 — Obsidian Instrument** (Apple Hardware × WHOOP / Oura · half-viewport sculpture theater + tabular `/100` readout)
+## Wave 5C Completed Deliverables
+1. **Customer-Facing `FiveDimensionExplorer` (`src/components/report/dossier/FiveDimensionExplorer.tsx`):**
+   - Integrated as flagship Layer 01 inside `/report/deep-preview` (with 9-chapter jump strip below) and reused cleanly inside `/internal/editorial-concepts` (`noindex`, internal bar strictly separated).
+   - **Zero internal debug controls** in customer UI (`ASCII/Blinds/Still`, `Switch: Sentinel`, `Replay`, technical environment captions excluded).
+   - **Upper Explorer locked strictly to `strengthAsset` (`-alpha.webp`)** — never renders opaque overextension boxes.
+   - **5 adaptive `GradientASCII` environments** on Obsidian (Converging Currents for Agreeableness benchmark, Eclipse + subtle optical caustics for Openness, Geometric Matrix for Conscientiousness, Outward Radial Waves for Extraversion, Concentric Oscillations for Neuroticism) + serene daylight alabaster floating mode on Stockholm.
+   - **Accessible zero-truncation selector:** Heading `"Explore your five personality dimensions"` / `"Explora tus cinco dimensiones de personalidad"`, `role="tablist"` with `ArrowRight`/`ArrowLeft`/`Home`/`End` keyboard nav, stacked `flex-col` layout eliminating overflow/truncation even on Spanish `Responsabilidad`.
+   - **Restrained 450–650ms transitions** (`520ms` dissolve with timer cleanup on rapid switching, `DecryptedText` strictly on initial reveal/replay, full `prefers-reduced-motion` safety).
+   - **Redesigned 6-facet visual evidence drawer:** All 6 underlying facets with horizontal `0–100` bars + `35/65` band ticks, `"How these findings connect"` rationale, measurement limitation, and nested expandable `"Methodology details"`.
+2. **Evidence-Sensitive EN/ES Narratives (`src/lib/psychology/modular/explorer-narratives.ts`):**
+   - Covers all 5 dimensions × 3 bands × within-domain divergence (`≥ 25` pts) in EN & ES.
+   - Moderate/balanced scores use question-led inquiry (e.g., `"How much structure do you actually need?"` / `"¿Cuánta estructura necesitas realmente?"`).
+3. **5 Plinthless / Alpha-Isolated Dimension Cutouts (`public/assets/sculptures/dimensions/*-alpha.webp`):**
+   - `agreeableness-ceramic-alpha.webp` (`25.8 KB`, 9.5/10 benchmark)
+   - `conscientiousness-titanium-alpha.webp` (`20.3 KB`, pedestal slab cleanly trimmed below waist `y=564`)
+   - `extraversion-aluminium-alpha.webp` (`70.9 KB`)
+   - `neuroticism-smoked-glass-alpha.webp` (`33.3 KB`)
+   - `openness-crystal-alpha.webp` (`26.8 KB`)
+   - Single NB3 quota probe returned HTTP 429 (`2h43m47s` remaining); stopped immediately and recorded plinthless benchmark rules in `docs/SCULPTURE_REGEN_PROMPTS.md`.
+4. **Verification:**
+   - `eslint`: **0 errors, 0 warnings** · `tsc`: **0 errors** · `build`: **29/29 routes**
+   - `test:unit`: **16/16 suites PASSED** (`wave5-dossier-architecture.ts` **9/9**)
+   - `lab:neo120`: **1,000 profiles (`1,000` EN + `250` ES), `79,258` numerical tokens audited, `0` defects, `11/11` mutations caught**
+   - Chromium `qa:runtime`: **12/12 PASSED** (keyboard nav, 6-facet drawer, Spanish zero-truncation, `0` console errors, `0px` mobile `360px` ES Stockholm overflow) + 7 inspected screenshots & walkthrough video (`wave5c_explorer_walkthrough.webm`).
 
 ## Next Recommended Actions
-1. Review the 3 Wave 5C concept screenshots and select the winning direction before rolling it out across all 9 chapters.
-2. Regenerate the 4 interim NB3 sculptures after quota resets (prompts in `docs/SCULPTURE_REGEN_PROMPTS.md`), plus native daylight alabaster renders if Stockholm Atelier is chosen.
-3. Optionally acquire *Refactoring UI*, *Storytelling with Data*, *Information Dashboard Design*, and *Visual Thinking for Design* to deepen the 4 `.agents/skills/` before Wave 5C full rollout.
-4. Remaining external launch blockers unchanged: staging credentials, instrument licensing decision, legal counsel review, final pricing, native Spanish editorial review, physical iOS/Android QA.
+- **Native Plinthless NB3 Regeneration (once quota resets ~2.5h):** Replace the 4 post-processed cutouts + 4 interim Chapter/Overextension slots using `docs/SCULPTURE_REGEN_PROMPTS.md` (`agreeableness-ceramic-alpha` as benchmark).
+- **Wave 5D (Intellectual Depth Workstream — 40% focus):** Deepen facet-combination storytelling across Chapters 02–09 and run native Spanish editorial review.
+- **External Launch Blockers:** Staging credentials, licensing decision for 54-item production scales vs public-domain IPIP-50/NEO-120, legal review, final pricing, physical iOS/Android QA.

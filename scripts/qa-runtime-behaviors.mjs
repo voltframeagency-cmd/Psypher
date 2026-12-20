@@ -535,7 +535,7 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
           await assertNoAppCrash(page, diag, "deep-preview-a");
           await waitForPainted();
 
-          // Wave 5: verify cover sculpture loads cleanly
+          // Wave 5C: verify cover sculpture loads cleanly (-alpha.webp), keyboard nav + 6-facet evidence drawer
           const coverImgState = await page.evaluate(async () => {
             const img = document.querySelector('[data-testid="dossier-cover-sculpture"]');
             if (!img) return { exists: false, complete: false, width: 0, src: "" };
@@ -549,12 +549,52 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
             return { exists: true, complete: img.complete, width: img.naturalWidth, src: img.getAttribute("src") || "" };
           });
           assert.ok(coverImgState.exists && coverImgState.complete && coverImgState.width > 0, `Cover sculpture failed to load: ${JSON.stringify(coverImgState)}`);
+          assert.match(coverImgState.src, /-alpha\.webp$/, `Expected alpha cutout in Explorer, got ${coverImgState.src}`);
+
+          // Test rapid click across Extraversion (verify strictly strengthAsset -alpha.webp, never overextension box)
+          await page.locator('[data-testid="explorer-dim-EXTRAVERSION"]').click();
+          await page.waitForFunction(
+            () => (document.querySelector('[data-testid="dossier-cover-sculpture"]')?.getAttribute("src") || "").includes("extraversion-aluminium-alpha.webp"),
+            undefined,
+            { timeout: 6000 }
+          );
+          const extImgSrc = await page.locator('[data-testid="dossier-cover-sculpture"]').getAttribute("src");
+          assert.match(extImgSrc || "", /extraversion-aluminium-alpha\.webp/);
+
+          // Keyboard navigation: focus Extraversion tab -> ArrowRight -> Openness, Home -> Neuroticism, End -> Conscientiousness
+          await page.locator('[data-testid="explorer-dim-EXTRAVERSION"]').focus();
+          await page.keyboard.press("ArrowRight");
+          await page.waitForFunction(
+            () => document.querySelector('[data-testid="explorer-dim-OPENNESS"]')?.getAttribute("aria-selected") === "true",
+            undefined,
+            { timeout: 4000 }
+          );
+          await page.keyboard.press("End");
+          await page.waitForFunction(
+            () => document.querySelector('[data-testid="explorer-dim-CONSCIENTIOUSNESS"]')?.getAttribute("aria-selected") === "true",
+            undefined,
+            { timeout: 4000 }
+          );
+
+          // Open premium 6-facet evidence drawer + nested methodology details
+          await page.locator('[data-testid="why-drawer-toggle"]').click();
+          await page.locator('[data-testid="evidence-facet-list"]').waitFor({ state: "visible", timeout: 4000 });
+          const facetRowCount = await page.locator('[data-testid^="evidence-facet-row-"]').count();
+          assert.equal(facetRowCount, 6, `Expected 6 underlying facet rows in evidence drawer, got ${facetRowCount}`);
+          await page.locator('[data-testid="methodology-details-toggle"]').click();
+          await page.locator('[data-testid="methodology-details-body"]').waitFor({ state: "visible", timeout: 4000 });
+          await page.locator('[data-testid="why-drawer-toggle"]').click();
+
+          // Return to Agreeableness benchmark
+          await page.locator('[data-testid="explorer-dim-AGREEABLENESS"]').click();
+          await page.waitForTimeout(300);
 
           const scoreA = await page.locator('[data-testid="domain-score-EXTRAVERSION"]').innerText();
           const textA = await page.evaluate(() => document.body.innerText);
           assert.match(scoreA, /79\/100/, `Expected Person A Extraversion 79/100, got ${scoreA}`);
           assert.match(textA, /Sociable Connector Profile/i);
           assert.doesNotMatch(textA, /pending bespoke NB3|NB3 prestige plate|Tension-graded visual/i, "Internal production note leaked into customer DOM");
+          assert.doesNotMatch(textA, /Switch: Sentinel|Replay Reveal|CONVERGING ASCII CURRENTS/i, "Internal prototype control leaked into customer DOM");
           if (ENGINE === "chromium") {
             await page.locator('[data-testid="toggle-lab-controls-btn"]').click();
             await page.waitForTimeout(150);
@@ -621,7 +661,7 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
           // Switch to Person C + Stockholm Light theme
           await page.locator('[data-testid="persona-btn-analytical-sentinel"]').click();
           await page.waitForFunction(
-            () => /Analytical Sentinel/i.test(document.querySelector("h1")?.textContent || ""),
+            () => /Analytical Sentinel/i.test(document.querySelector('[data-testid="chapter-nav-strip"]')?.textContent || ""),
             undefined,
             { timeout: 6000 }
           );
@@ -632,13 +672,24 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
             await page.screenshot({ path: path.join(ART_DIR, "wave5_cover_stockholm.png"), fullPage: false });
           }
 
-          // Switch to Spanish locale and verify zero English executive/Wave 5 leaks
+          // Switch to Spanish locale and verify zero English executive/Wave 5 leaks & zero label truncation
           await page.locator('[data-testid="locale-toggle-btn"]').click();
           await page.waitForFunction(
             () => /Síntesis Ejecutiva/i.test(document.body.innerText),
             undefined,
             { timeout: 6000 }
           );
+          const esLabelCheck = await page.evaluate(() => {
+            const labels = Array.from(document.querySelectorAll('[data-testid^="explorer-dim-label-"]'));
+            return labels.map((el) => ({
+              text: el.textContent?.trim(),
+              truncated: el.scrollWidth > el.clientWidth + 1,
+            }));
+          });
+          assert.equal(esLabelCheck.length, 5, `Expected 5 ES dimension labels, got ${esLabelCheck.length}`);
+          for (const lbl of esLabelCheck) {
+            assert.equal(lbl.truncated, false, `Spanish dimension label truncated: ${lbl.text}`);
+          }
           const esText = await page.evaluate(() => document.body.innerText);
           assert.doesNotMatch(
             esText,
