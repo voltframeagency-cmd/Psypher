@@ -19,6 +19,7 @@ if (typeof window !== 'undefined') {
 
 import { MOCKUP_LAYERS, RadarChartSection, RingChartSection, ProgressBarSection } from "@/components/landing/FrameworkVisualMockups";
 import { MARKETING_SAMPLE_META } from "@/lib/psychology/marketing-sample";
+import LazyMount from "@/components/ui/LazyMount";
 export default function LandingPage() {
   const containerRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
@@ -26,6 +27,7 @@ export default function LandingPage() {
   const footerLogoRef = useRef<HTMLImageElement>(null);
   const darkSectionRef = useRef<HTMLDivElement>(null);
   const lightSectionRef = useRef<HTMLDivElement>(null);
+  const neuralTrackRef = useRef<HTMLDivElement>(null);
   const neuralSectionRef = useRef<HTMLDivElement>(null);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
   const reportCardRef = useRef<HTMLDivElement>(null);
@@ -55,18 +57,27 @@ export default function LandingPage() {
     const isDesktop =
       typeof window !== 'undefined' &&
       window.matchMedia('(min-width: 768px)').matches;
-    if (prefersReducedMotion || !isDesktop) {
-      video.pause();
-      video.preload = 'none';
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+    const saveData = Boolean(nav.connection?.saveData);
+    const hasHardware = (navigator.hardwareConcurrency ?? 4) >= 4;
+    if (prefersReducedMotion || !isDesktop || saveData || !hasHardware) {
       return;
     }
-    video.preload = 'metadata';
-    const playPromise = video.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {
-        // Autoplay may be deferred by browser policy; poster remains visible.
-      });
-    }
+    const attach = () => {
+      if (!video.src) {
+        video.src = '/assets/hero-bg.mp4';
+        video.preload = 'metadata';
+        video.load();
+      }
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          // Poster remains visible if autoplay is deferred.
+        });
+      }
+    };
+    const timer = window.setTimeout(attach, 250);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -303,10 +314,9 @@ export default function LandingPage() {
 
             const neuralTl = gsap.timeline({
               scrollTrigger: {
-                trigger: neuralSectionRef.current,
+                trigger: neuralTrackRef.current || neuralSectionRef.current,
                 start: 'top top',
-                end: '+=320%',
-                pin: true,
+                end: 'bottom bottom',
                 scrub: 0.4,
               }
             });
@@ -510,17 +520,24 @@ export default function LandingPage() {
             className="relative flex-1 flex flex-col justify-center overflow-hidden bg-[#0F0F0F] text-[#F5F0EB] z-10 transition-all duration-500 hero-clip-notched"
           >
             <div className="noise-overlay" />
+            <Image
+              src="/assets/hero-bg-poster.jpg"
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              aria-hidden="true"
+              className="object-cover object-right saturate-[0.72] contrast-[1.06] pointer-events-none z-0 opacity-75"
+            />
             <video
               ref={heroVideoRef}
-              autoPlay
               loop
               muted
               playsInline
               preload="none"
               poster="/assets/hero-bg-poster.jpg"
               aria-hidden="true"
-              className="hero-video absolute inset-0 w-full h-full object-cover object-right saturate-[0.72] contrast-[1.06] pointer-events-none z-0 opacity-75"
-              src="/assets/hero-bg.mp4"
+              className="hero-video absolute inset-0 w-full h-full object-cover object-right saturate-[0.72] contrast-[1.06] pointer-events-none z-0 opacity-0"
             />
             {/* Directional editorial scrim: crisp contrast on left & mobile right edge, clear sculptural face on desktop right */}
             <div
@@ -1017,31 +1034,37 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Section 2.5: The Neural Reveal (Scroll-Based Scrubbing) */}
-      <section 
-        ref={neuralSectionRef} 
-        className="relative h-screen flex items-center justify-center bg-[#0F0F0F] overflow-hidden"
+      {/* Section 2.5: The Neural Reveal (Pure CSS Sticky Track — Zero CLS pin-spacer mutation) */}
+      <div
+        ref={neuralTrackRef}
+        className="relative bg-[#0F0F0F] h-screen md:h-[280vh]"
       >
-        <div className="absolute inset-0 z-0">
-          <canvas 
-            id="neural-canvas"
-            className="w-full h-full object-cover opacity-80"
-          />
-          <div className="absolute inset-0 bg-black/40 mix-blend-multiply" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0F0F0F] via-transparent to-[#0F0F0F]" />
-          {/* Heavy bottom gradient to hide video watermark and blend into the next black section */}
-          <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#0F0F0F] via-[#0F0F0F]/95 to-transparent" />
-        </div>
-        
-        <div className="relative z-10 text-center max-w-4xl px-8 space-y-12">
-          <h2 className="neural-headline text-5xl md:text-8xl font-bold tracking-tighter text-[#F5F0EB]">
-            Your decisions aren&apos;t random<span className="text-[#7C3AED]">.</span>
-          </h2>
-          <p className="neural-subline text-xl md:text-2xl text-gray-400 font-light leading-relaxed max-w-2xl mx-auto">
-            Psypher maps your self-reported traits, attachment tendencies, and scenario framing patterns into one structured personal dossier.
-          </p>
-        </div>
-      </section>
+        <section
+          ref={neuralSectionRef}
+          className="sticky top-0 h-screen flex items-center justify-center bg-[#0F0F0F] overflow-hidden"
+        >
+          <div className="absolute inset-0 z-0">
+            <canvas
+              id="neural-canvas"
+              width={854}
+              height={480}
+              className="w-full h-full object-cover opacity-80 block"
+            />
+            <div className="absolute inset-0 bg-black/40 mix-blend-multiply" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#0F0F0F] via-transparent to-[#0F0F0F]" />
+            <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#0F0F0F] via-[#0F0F0F]/95 to-transparent" />
+          </div>
+
+          <div className="relative z-10 text-center max-w-4xl px-8 space-y-12">
+            <h2 className="neural-headline text-5xl md:text-8xl font-bold tracking-tighter text-[#F5F0EB]">
+              Your decisions aren&apos;t random<span className="text-[#7C3AED]">.</span>
+            </h2>
+            <p className="neural-subline text-xl md:text-2xl text-gray-400 font-light leading-relaxed max-w-2xl mx-auto">
+              Psypher maps your self-reported traits, attachment tendencies, and scenario framing patterns into one structured personal dossier.
+            </p>
+          </div>
+        </section>
+      </div>
 
       {/* Section 3: The Agitation (Dark Mode Trigger) */}
       <section ref={darkSectionRef} className="bg-[#0F0F0F] text-[#F5F0EB] py-32 px-8 md:px-16 lg:px-24 min-h-screen flex flex-col justify-center relative overflow-hidden">
@@ -1063,12 +1086,16 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Showcase CrystalizedBall Orb (Dark Theme) */}
+          {/* Showcase CrystalizedBall Orb (Dark Theme — LazyMounted below the fold) */}
           <div
             aria-hidden="true"
             className="lg:col-span-5 flex items-center justify-center pointer-events-none"
           >
-            <div className="w-[340px] h-[340px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] xl:w-[600px] xl:h-[600px] shrink-0">
+            <LazyMount
+              rootMargin="600px 0px"
+              skipWhenReducedMotion
+              className="w-[340px] h-[340px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] xl:w-[600px] xl:h-[600px] shrink-0"
+            >
               <CrystalizedBall
                 preset="plasma"
                 theme="dark"
@@ -1079,38 +1106,43 @@ export default function LandingPage() {
                 interactive
                 hoverStrength={0.7}
               />
-            </div>
+            </LazyMount>
           </div>
         </div>
       </section>
 
       {/* Section 4: Report Preview */}
       <section className="bg-[#0F0F0F] text-[#F5F0EB] pt-44 pb-32 px-8 md:px-24 overflow-hidden relative">
-        <div
-          aria-hidden="true"
+        <LazyMount
+          rootMargin="700px 0px"
           className="absolute inset-0 z-[5] pointer-events-none"
-          style={{
-            WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.82) 15%, black 28%)',
-            maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.82) 15%, black 28%)',
-          }}
         >
-          <LaserFlow
-            surfaceRef={reportCardRef}
-            beamPosition={0.6}
-            beamRelativeToSurface={0.82}
-            color="#410abe"
-            intensity={1.75}
-            flare={1.45}
-            spread={1.05}
-            spill={1}
-            fog={0.2}
-            dust={1.5}
-            revealRadius={220}
-            revealOpacity={0.6}
-            intro={false}
-            dpr={1.5}
-          />
-        </div>
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.82) 15%, black 28%)',
+              maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.82) 15%, black 28%)',
+            }}
+          >
+            <LaserFlow
+              surfaceRef={reportCardRef}
+              beamPosition={0.6}
+              beamRelativeToSurface={0.82}
+              color="#410abe"
+              intensity={1.75}
+              flare={1.45}
+              spread={1.05}
+              spill={1}
+              fog={0.2}
+              dust={1.5}
+              revealRadius={220}
+              revealOpacity={0.6}
+              intro={false}
+              dpr={1.5}
+            />
+          </div>
+        </LazyMount>
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16 relative z-10">
           <div className="flex-1 report-text">
             <span className="text-sm font-bold tracking-widest uppercase text-[#A78BFA] mb-4 block">Your Deep Report</span>
@@ -1176,7 +1208,7 @@ export default function LandingPage() {
                   <p className="text-[11px] font-mono text-zinc-400">
                     {MOCKUP_LAYERS[activeLayerIndex].note}
                   </p>
-                  <div className="pt-2 space-y-2 opacity-60 blur-[1.2px] select-none border-t border-white/10">
+                  <div className="pt-2 pb-10 sm:pl-24 space-y-2 opacity-60 blur-[1.2px] select-none border-t border-white/10">
                     <p className="text-[11px] leading-relaxed text-zinc-300">
                       Unlocked dossier includes: Relational Attachment Blueprint, Value Orientation Estimate, Pressure Response Contrast, and Practical Weekly Experiments.
                     </p>
@@ -1200,14 +1232,14 @@ export default function LandingPage() {
               </div>
             </div>
             
-            {/* Nano Banana 3 — L1 Obsidian Clearance Lock */}
+            {/* Nano Banana 3 — L1 Obsidian Clearance Lock (anchored clear of teaser copy) */}
             <Image 
               src="/assets/prestige/locks/lock-l1-obsidian-alpha.webp" 
               alt="Obsidian clearance lock sculpture"
-              width={210}
-              height={330}
-              className="hidden sm:block absolute -left-16 -bottom-10 w-[160px] md:w-[195px] h-auto object-contain pointer-events-none z-30 floating-lock transition-transform duration-500"
-              style={{ filter: 'drop-shadow(0 22px 32px rgba(0,0,0,0.75)) drop-shadow(0 0 18px rgba(109,40,217,0.22))' }}
+              width={172}
+              height={272}
+              className="hidden sm:block absolute -left-20 -bottom-14 w-[144px] md:w-[168px] h-auto object-contain pointer-events-none z-30 floating-lock transition-transform duration-500"
+              style={{ filter: 'drop-shadow(0 22px 32px rgba(0,0,0,0.82)) drop-shadow(0 0 18px rgba(109,40,217,0.24))' }}
             />
           </div>
         </div>
@@ -1293,7 +1325,11 @@ export default function LandingPage() {
 
       {/* Section 6: Pricing */}
       <section id="pricing" className="relative py-32 px-8 md:px-24 bg-[#FAFAF8] text-[#111111] overflow-hidden">
-        <div aria-hidden="true" className="absolute inset-0 z-0 pointer-events-none opacity-90">
+        <LazyMount
+          rootMargin="600px 0px"
+          skipWhenReducedMotion
+          className="absolute inset-0 z-0 pointer-events-none opacity-90"
+        >
           <GlassCoins
             colors={['#937cc4', '#bb00ce']}
             backgroundColor="#fafaf8"
@@ -1304,7 +1340,7 @@ export default function LandingPage() {
             ior={1.45}
             dispersion={0.5}
           />
-        </div>
+        </LazyMount>
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="text-center mb-20">
             <span className="block text-[#7C3AED] text-xs font-bold tracking-[0.4em] uppercase mb-4">One-Time Payment</span>

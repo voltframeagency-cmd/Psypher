@@ -53,3 +53,9 @@
 - **Chromium (`scripts/qa-wave3b-journey.mjs`):** **19/20 checks passed** — all 11 desktop routes `HTTP 200` / `0px` overflow; all 4 `@360px` mobile routes `0px` overflow; provenance badges (`3` visible), Shadow tab, print media, and assessment render passed. `report_expired_state` mock (`410`) did not match the client-side error text regex (tracked for Wave 3C follow-up).
 - **WebKit:** **11/11 routes `HTTP 200`, `0px` overflow, `0` errors**.
 - **Firefox:** Timed out after `35,000 ms` (same headless launch/WebGL stall documented in Wave 2; unresolved in headless environment).
+
+## Wave 3C — Expired Report `410`, CLS Matrix & Firefox Diagnosis (2026-12-20)
+- **Automated Suites (8 suites):** **366 passed, 0 failed** (361 Wave 3B baseline + 5 new Wave 3C hardening assertions).
+- **Expired Report (`HTTP 410 REPORT_EXPIRED`):** Both `?token=` and `HttpOnly` cookie session paths return/handle `410` cleanly, displaying `Report Access Expired` with `Request New Magic Link` (`/restore`) CTA and support policy link (`wave3c_report_expired_state.png`).
+- **Mobile Cold Network Audit:** `mp4Requests: []`, `neuralRequests: []` (`0 B` video & animation on mobile).
+- **Firefox Control Diagnostic (`scripts/qa-firefox-diag.mjs`):** `firefox.launch()` completes in `1,024 ms`, then **both** `default_headless` and `software_webrender_no_webgl` time out at `12,000 ms` during `newContext()`/`newPage()`. Root cause is **Playwright `firefox-1532` Windows headless IPC** (not WebGL or application code). Classified honestly as **Environment-Blocked on Windows Headless — validate in isolated Linux CI**.

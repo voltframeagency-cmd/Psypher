@@ -36,3 +36,8 @@
   - `public/assets/prestige/locks/lock-l3-optical-seal-alpha.webp` (`29 KB`, `560×548`, `/visual-gallery`)
 - Raw PNG/MP4/JPEG masters archived outside `public/` in `assets-masters/` (`report/`, `neural_sequence/`, `landing/`, `prestige/locks/`).
 - Active neural sequence: `public/assets/neural_sequence_webp/` (48 frames + poster, `1.63 MB`).
+
+## Wave 3C — Lock Refinement & Archival Policy (2026-12-20)
+- Refined `public/assets/prestige/locks/lock-l1-obsidian-alpha.webp` (`24 KB`, `352×560`) with tightened matte + outer border color decontamination; anchored clear of blurred teaser line in Section 4 (`wave3c_section4_l1_clean.png`).
+- Added Section `03B` side-by-side in-component `#PZ-8274` card comparison of **L1**, **L2**, and **L3** in `/visual-gallery` (`wave3c_locks_in_context.png`).
+- Added `assets-masters/README.md` and ignored local-only raw backup dirs (`assets-masters/landing/`, `assets-masters/prestige/`) in `.gitignore` while keeping all originals preserved on disk.

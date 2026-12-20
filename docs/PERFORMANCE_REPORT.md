@@ -74,3 +74,32 @@
 - \*`desktop_cold` CLS (`1.3811`) occurred during rapid programmatic `window.scrollTo` jumps across the pinned `neural-canvas` section; `desktop_warm`, `mobile_cold`, and `mobile_warm` all measured `CLS = 0`.
 - †`mobile_cold` still fetched `hero-bg.mp4` (`1,363 KB`) because the SSR `<video src="...">` attribute triggered the HTML preload scanner before `useEffect` set `preload="none"`. Moving `src` behind a desktop-only client mount is queued for Wave 3C to drop `mobile_cold` initial transfer cleanly.
 - `prefers-reduced-motion: reduce`: **`0` neural sequence requests** verified in `qa-laserflow-transition.mjs`.
+
+## Wave 3C — Main-Thread TBT, CLS, Mobile Media & Throttled Benchmarks (2026-12-20)
+
+> Collected locally via Playwright + CDP (`scripts/bench-wave3c.mjs`, 3-run medians, `next start -p 3000`). Wire KB = `Network.loadingFinished.encodedDataLength`. Decoded KB = raw response body bytes. Field CrUX/real-user data not yet available.
+
+### Root Causes Fixed
+1. **`SmoothScrollProvider.tsx`:** Removed global eager `gsap`, `ScrollTrigger`, unused `CustomEase`, and `Lenis` imports; deferred `Lenis` via `requestIdleCallback` on desktop fine-pointer only; fixed uncanceled `requestAnimationFrame` leak.
+2. **Below-the-Fold WebGL2 (`LazyMount.tsx`):** Wrapped `CrystalizedBall`, `LaserFlow`, and `GlassCoins` in `IntersectionObserver` gates (`600–700px` rootMargin) and skipped `CrystalizedBall`/`GlassCoins` under `prefers-reduced-motion`.
+3. **CLS (`1.3811` → `0.000`):** `PerformanceObserver` attributed `CLS = 1.00` to GSAP `pin: true` on `#neural-canvas`. Replaced with pure CSS `position: sticky` track (`neuralTrackRef`).
+4. **Mobile Hero Video (`1,363 KB` → `0 KB`):** Removed SSR `src` from `<video>`, added `priority` `<Image>` poster, and attached `hero-bg.mp4` only in `useEffect` when desktop (`≥768px`), motion allowed, `!saveData`, and `hardwareConcurrency ≥ 4`.
+
+### Before vs After (3-Run Medians)
+
+| Profile | Wire KB | Decoded KB | JS Wire KB | JS Decoded KB | Media MP4 KB | Neural KB | FCP | LCP | CLS | TBT | Long Tasks | Heap MB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Desktop Broadband Cold | `2,520 KB` | `3,351 KB` | `267 KB` | `839 KB` | `1,364 KB` | `0 KB` | `210 ms` | **`1,250 ms`** *(was `2,820`)* | **`0`** *(was `1.3811`)* | **`42 ms`** *(was `2,566`)* | `1` | `9.54` |
+| Desktop Broadband Warm | `8 KB` | `1,548 KB` | `0 KB` | `839 KB` | `0 KB` | `0 KB` | `152 ms` | `1,056 ms` | **`0`** | **`0 ms`** *(was `601`)* | `0` | `10.11` |
+| Mobile Cold (Unthrottled) | **`1,146 KB`** | `1,971 KB` | `264 KB` | `828 KB` | **`0 KB`** *(was `1,363`)* | `0 KB` | `184 ms` | `408 ms` | **`0`** | **`26 ms`** *(was `1,574`)* | `1` | `9.54` |
+| **Mobile 4G + 4× CPU Cold** | **`971 KB`** | `1,798 KB` | `264 KB` | `828 KB` | `0 KB` | `0 KB` | `2,120 ms` | `3,928 ms` | **`0`** | **`1,541 ms`** | `5` | `9.54` |
+| Desktop Reduced Motion | `1,152 KB` | `1,977 KB` | `264 KB` | `828 KB` | `0 KB` | `0 KB` | `212 ms` | `1,148 ms` | **`0`** | **`54 ms`** | `1` | `9.54` |
+
+### 7-Scenario Desktop CLS Matrix (`scripts/qa-cls-matrix.mjs`)
+- `1_initial_load_no_interaction`: **`0`**
+- `2_gradual_user_scroll`: **`0.001`** (`#PZ-8274` blurred teaser block auto-cycle height)
+- `3_fast_scroll`: **`0`**
+- `4_reverse_scroll`: **`0`**
+- `5_programmatic_scroll`: **`0`**
+- `6_viewport_resize`: **`0`**
+- `7_refresh_at_scroll_position`: **`0`**

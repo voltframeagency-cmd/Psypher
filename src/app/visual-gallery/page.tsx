@@ -67,8 +67,9 @@ const LOCK_CONCEPTS = [
     id: "lock-l1",
     title: "L1 — Obsidian Clearance Lock",
     file: "/assets/prestige/locks/lock-l1-obsidian-alpha.webp",
-    note: "Selected for Section 4 preview. Matte veined obsidian, brushed titanium bevels, recessed #6D28D9 violet crystal keyhole.",
-    badge: "Active in Section 4",
+    note: "Provisionally approved for Section 4. Matte veined obsidian, brushed titanium bevels, recessed #6D28D9 violet crystal keyhole.",
+    badge: "Provisionally Approved",
+    posClass: "-left-10 -bottom-6 w-24 h-auto",
   },
   {
     id: "lock-l2",
@@ -76,6 +77,7 @@ const LOCK_CONCEPTS = [
     file: "/assets/prestige/locks/lock-l2-vault-alpha.webp",
     note: "Swiss-horology concentric obsidian & titanium rings surrounding a recessed luminous violet cube.",
     badge: "Alternative",
+    posClass: "-left-10 -bottom-6 w-28 h-auto",
   },
   {
     id: "lock-l3",
@@ -83,6 +85,7 @@ const LOCK_CONCEPTS = [
     file: "/assets/prestige/locks/lock-l3-optical-seal-alpha.webp",
     note: "Smoked-crystal octagonal security seal with suspended violet refractive core.",
     badge: "Alternative",
+    posClass: "-left-10 -bottom-6 w-28 h-auto",
   },
 ];
 
@@ -284,6 +287,54 @@ export default function VisualGalleryPage() {
                     </span>
                   </div>
                   <p className="text-xs opacity-70 leading-relaxed">{lock.note}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-6">
+          <h2 className="font-mono text-xs uppercase tracking-[0.3em] opacity-60">
+            03B // In-Component Section 4 Application Preview (L1 vs L2 vs L3)
+          </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-2 pb-6">
+            {LOCK_CONCEPTS.map((lock) => (
+              <div key={`${lock.id}-ctx`} className="space-y-3">
+                <div className="relative rounded-2xl bg-[#0F0F0F] p-6 pt-6 pb-8 border border-white/10 overflow-visible">
+                  <div className="relative rounded-xl bg-[#141418] border border-white/10 p-5 space-y-4 shadow-2xl">
+                    <div className="flex items-center justify-between text-[9px] font-mono tracking-widest uppercase text-purple-300">
+                      <span>SAMPLE #PZ-8274</span>
+                      <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-zinc-300">
+                        BFI-2-S
+                      </span>
+                    </div>
+                    <div className="space-y-1.5 text-[11px] font-mono text-zinc-300">
+                      <div className="flex justify-between"><span>Openness</span><span className="text-white">92%</span></div>
+                      <div className="flex justify-between"><span>Extraversion</span><span className="text-white">92%</span></div>
+                      <div className="flex justify-between"><span>Agreeableness</span><span className="text-white">29%</span></div>
+                    </div>
+                    <p className="text-[10px] text-zinc-500 pl-20 leading-relaxed blur-[0.8px] select-none">
+                      Full dossier includes attachment blueprint, values estimate, and practical plays.
+                    </p>
+                    <div className="flex justify-end pt-1">
+                      <span className="px-3 py-1 rounded-full bg-[#0A0A0D] border border-white/15 text-[9px] font-mono uppercase tracking-wider text-purple-300">
+                        Inspect Sample
+                      </span>
+                    </div>
+                    <Image
+                      src={lock.file}
+                      alt={`${lock.title} mounted in Section 4 card`}
+                      width={160}
+                      height={160}
+                      className={`pointer-events-none absolute object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)] ${lock.posClass}`}
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center justify-between px-1">
+                  <span className="font-serif text-base">{lock.title}</span>
+                  <span className="font-mono text-[9px] uppercase tracking-wider text-[#6D28D9]">
+                    {lock.badge}
+                  </span>
                 </div>
               </div>
             ))}

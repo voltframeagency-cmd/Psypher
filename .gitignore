@@ -46,3 +46,7 @@ lint_report.json
 # Temporary Playwright QA screenshots
 public/qa-screenshots/
 
+# Local-only raw source master backups (preserved on disk, excluded from git)
+assets-masters/landing/
+assets-masters/prestige/
+

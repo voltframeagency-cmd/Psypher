@@ -253,10 +253,16 @@ export async function GET(req: Request) {
       assessment.expires_at &&
       new Date(assessment.expires_at).getTime() < Date.now()
     ) {
-      return NextResponse.json(
-        { error: "Access link expired. Request a new link at /restore." },
-        { status: 403 }
+      const expiredRes = NextResponse.json(
+        {
+          error:
+            "Your report access link has expired. Request a new private link at /restore.",
+          code: "REPORT_EXPIRED",
+        },
+        { status: 410 }
       );
+      clearReportSessionCookie(expiredRes);
+      return expiredRes;
     }
 
     const clearanceCode = assessment.clearance_code || generateClearanceCode();

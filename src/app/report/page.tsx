@@ -730,6 +730,16 @@ function ReportContent() {
             const cookieRes = await fetch("/api/report", {
               credentials: "same-origin",
             });
+            if (cookieRes.status === 410) {
+              const expiredData = await cookieRes.json().catch(() => ({}));
+              setAuthError(
+                expiredData?.error ||
+                  "Your report access link has expired. Request a new private link at /restore."
+              );
+              setIsUnlocked(false);
+              setLoading(false);
+              return;
+            }
             if (cookieRes.ok) {
               const cookieData = await cookieRes.json();
               if (cookieData?.authorized) {
@@ -960,33 +970,40 @@ function ReportContent() {
   };
 
   if (authError && !scores) {
+    const isExpired = /expired/i.test(authError);
     return (
       <main className="min-h-screen bg-[#07070A] text-white flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-[#0D0D14] border border-white/10 rounded-3xl p-10 text-center space-y-6 shadow-2xl">
           <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-purple-300">
-            Access Authorization Required
+            {isExpired ? "Link Expired · HTTP 410" : "Access Authorization Required"}
           </p>
           <h1
             className="text-3xl font-normal tracking-tight text-white"
             style={{ fontFamily: "var(--font-eb-garamond), Georgia, serif" }}
           >
-            Private Dossier Protected
+            {isExpired ? "Report Access Expired" : "Private Dossier Protected"}
           </h1>
           <p className="text-sm text-zinc-400 leading-relaxed">{authError}</p>
           <div className="flex flex-col gap-3 pt-2">
             <button
-              onClick={() => router.push("/unlock")}
+              onClick={() => router.push(isExpired ? "/restore" : "/unlock")}
               className="w-full py-3.5 rounded-full bg-[#6D28D9] hover:bg-[#5B21B6] text-white font-mono text-xs uppercase tracking-widest font-bold transition-colors"
             >
-              Open Access Portal
+              {isExpired ? "Request New Magic Link" : "Open Access Portal"}
             </button>
             <button
-              onClick={() => router.push("/restore")}
+              onClick={() => router.push(isExpired ? "/unlock" : "/restore")}
               className="w-full py-3.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 font-mono text-xs uppercase tracking-widest transition-colors"
             >
-              Request Magic-Link Restoration
+              {isExpired ? "Open Access Portal" : "Request Magic-Link Restoration"}
             </button>
           </div>
+          <p className="text-xs text-zinc-500">
+            Need help recovering a purchase?{" "}
+            <a href="/refunds" className="underline text-zinc-300 hover:text-white">
+              Support &amp; Billing Policy
+            </a>
+          </p>
         </div>
       </main>
     );
