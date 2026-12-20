@@ -127,3 +127,60 @@ export function LiquidChromeFallback({ className = "" }: { className?: string })
     />
   );
 }
+
+export function GradientAsciiFallback({ className = "" }: { className?: string }) {
+  return (
+    <div
+      data-webgl-state="fallback"
+      data-webgl-component="gradient-ascii"
+      aria-hidden="true"
+      className={`absolute inset-0 pointer-events-none overflow-hidden bg-[#0F0F0F] ${className}`}
+    >
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 68% 36% at 50% 50%, rgba(246,248,255,0.28) 0%, rgba(237,178,237,0.34) 24%, rgba(150,36,227,0.36) 52%, rgba(78,24,150,0.22) 72%, rgba(15,15,15,0) 92%)",
+        }}
+      />
+      <div
+        className="absolute inset-0 opacity-20"
+        style={{
+          backgroundImage:
+            "radial-gradient(rgba(237,178,237,0.65) 1px, transparent 1px)",
+          backgroundSize: "14px 18px",
+          maskImage:
+            "radial-gradient(ellipse 75% 42% at 50% 50%, black 10%, transparent 88%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 75% 42% at 50% 50%, black 10%, transparent 88%)",
+        }}
+      />
+    </div>
+  );
+}
+
+export function GradientBlindsFallback({ className = "" }: { className?: string }) {
+  return (
+    <div
+      data-webgl-state="fallback"
+      data-webgl-component="gradient-blinds"
+      aria-hidden="true"
+      className={`absolute inset-0 pointer-events-none overflow-hidden bg-[#0A0A0A] ${className}`}
+    >
+      <div
+        className="absolute inset-0 opacity-75"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(110deg, rgba(65,23,131,0.52) 0px, rgba(49,23,151,0.22) 28px, rgba(10,10,14,0.88) 60px)",
+        }}
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(circle at 52% 48%, rgba(65,23,131,0.38) 0%, rgba(49,23,151,0.16) 44%, rgba(10,10,10,0.92) 82%)",
+        }}
+      />
+    </div>
+  );
+}

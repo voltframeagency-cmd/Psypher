@@ -10,12 +10,16 @@ import WebGLErrorBoundary from "@/components/ui/WebGLErrorBoundary";
 import {
   CrystalizedBallFallback,
   GlassCoinsFallback,
+  GradientAsciiFallback,
+  GradientBlindsFallback,
   LaserFlowFallback,
 } from "@/components/ui/WebGLStaticFallbacks";
 
 const CrystalizedBall = dynamic(() => import('@/components/ui/CrystalizedBall'), { ssr: false });
 const LaserFlow = dynamic(() => import('@/components/ui/LaserFlow'), { ssr: false });
 const GlassCoins = dynamic(() => import('@/components/ui/GlassCoins'), { ssr: false });
+const GradientBlinds = dynamic(() => import('@/components/ui/GradientBlinds'), { ssr: false });
+const GradientASCII = dynamic(() => import('@/components/ui/GradientASCII'), { ssr: false });
 const ReportPreviewShowcase = dynamic(
   () => import('@/components/landing/ReportPreviewShowcase'),
   {
@@ -1175,8 +1179,40 @@ export default function LandingPage() {
       <section ref={lightSectionRef} className="py-32 px-8 md:px-24 bg-[#FAFAF8] text-[#111111]">
         <div className="max-w-7xl mx-auto">
           {/* Prestige Editorial Moment: Before Assessment (Authority, Curiosity, Trust) */}
-          <div className="grid md:grid-cols-12 gap-12 items-center mb-24 p-8 md:p-12 rounded-3xl bg-[#0A0A0A] text-white border border-white/10 shadow-2xl">
-            <div className="md:col-span-5 relative aspect-[4/3] rounded-2xl overflow-hidden border border-white/10">
+          <div className="relative overflow-hidden grid md:grid-cols-12 gap-12 items-center mb-24 p-8 md:p-12 rounded-3xl bg-[#0A0A0A] text-white border border-white/10 shadow-2xl">
+            <LazyMount
+              testId="lazy-gradient-blinds"
+              rootMargin="600px 0px"
+              skipWhenReducedMotion
+              fallback={<GradientBlindsFallback />}
+              className="absolute inset-0 z-0 pointer-events-none"
+            >
+              <WebGLErrorBoundary
+                name="GradientBlinds"
+                fallback={<GradientBlindsFallback />}
+              >
+                <GradientBlinds
+                  gradientColors={['#411783', '#311797']}
+                  angle={20}
+                  blindCount={19}
+                  blindMinWidth={60}
+                  spotlightRadius={0.44}
+                  shine={0.61}
+                  relief={0.5}
+                  glow={0.41}
+                  sway={0.35}
+                  hoverTilt={0.6}
+                  clickEffect="none"
+                  noise={0.62}
+                  lightColor="#411783"
+                  spotlightSoftness={0.7}
+                  distortAmount={11}
+                  mouseDampening={0.24}
+                  mirrorGradient
+                />
+              </WebGLErrorBoundary>
+            </LazyMount>
+            <div className="relative z-10 md:col-span-5 aspect-[4/3] rounded-2xl overflow-hidden border border-white/10">
               <Image
                 src="/assets/prestige/moment-authority-monolith.jpg"
                 alt="Smoked obsidian glass prism representing psychometric analytical clarity"
@@ -1185,7 +1221,7 @@ export default function LandingPage() {
                 className="object-cover"
               />
             </div>
-            <div className="md:col-span-7 space-y-5">
+            <div className="relative z-10 md:col-span-7 space-y-5">
               <span className="text-[10px] font-mono tracking-[0.4em] uppercase text-purple-300 font-bold block">
                 Psychometric Intelligence Platform
               </span>
@@ -1195,7 +1231,7 @@ export default function LandingPage() {
               >
                 Your Personal Intelligence Dossier — built on behavioral evidence, not vague labels.
               </h3>
-              <p className="text-sm text-zinc-400 leading-relaxed max-w-xl">
+              <p className="text-sm text-zinc-300 leading-relaxed max-w-xl">
                 Three directly assessed scales (54 items) plus optional scenarios paired with derived interpretations, Reference-Based Uncertainty Bands, and an illustrative Pressure Response Contrast model.
               </p>
               <Link
@@ -1338,19 +1374,58 @@ export default function LandingPage() {
       </section>
 
       {/* Section 7: Final CTA & Footer */}
-      <section className="py-32 px-8 md:px-24 bg-[#0F0F0F] text-[#F5F0EB] text-center">
-        <div className="max-w-3xl mx-auto">
-          <h2 className="text-5xl md:text-7xl font-bold tracking-tighter mb-6 reveal-text">Ready to decode your psychology?</h2>
-          <p className="text-xl text-gray-400 mb-12 reveal-text">The cost of staying stuck is far greater than $29.</p>
+      <section className="relative overflow-hidden py-32 px-8 md:px-24 bg-[#0F0F0F] text-[#F5F0EB] text-center">
+        <LazyMount
+          testId="lazy-gradient-ascii"
+          rootMargin="600px 0px"
+          skipWhenReducedMotion
+          fallback={<GradientAsciiFallback />}
+          className="absolute inset-0 z-0 pointer-events-none"
+        >
+          <WebGLErrorBoundary
+            name="GradientASCII"
+            fallback={<GradientAsciiFallback />}
+          >
+            <GradientASCII
+              colors={['#9624e3', '#f6f8ff', '#edb2ed', '#4e1896']}
+              shape="pinch"
+              characters=" =+xX0S8#@"
+              cellSize={18}
+              density={0.8}
+            />
+          </WebGLErrorBoundary>
+        </LazyMount>
+        {/* Subtle edge vignette to blend top/bottom borders while keeping CTA crisp */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-[1] pointer-events-none"
+          style={{
+            background:
+              'linear-gradient(to bottom, #0F0F0F 0%, rgba(15,15,15,0.18) 18%, rgba(15,15,15,0.32) 50%, rgba(15,15,15,0.22) 82%, #0F0F0F 100%)',
+          }}
+        />
+        <div className="max-w-3xl mx-auto relative z-10">
+          <h2
+            className="text-5xl md:text-7xl font-bold tracking-tighter mb-6 reveal-text"
+            style={{ textShadow: '0 4px 28px rgba(8, 8, 12, 0.72)' }}
+          >
+            Ready to decode your psychology?
+          </h2>
+          <p
+            className="text-xl text-zinc-200 mb-12 reveal-text"
+            style={{ textShadow: '0 2px 18px rgba(8, 8, 12, 0.8)' }}
+          >
+            The cost of staying stuck is far greater than $29.
+          </p>
           <Link 
             href="/assessment" 
-            className="inline-flex items-center justify-center px-10 py-5 bg-[#7C3AED] text-white font-medium rounded-full hover:bg-[#6D28D9] transition-colors text-lg reveal-text"
+            className="inline-flex items-center justify-center px-10 py-5 bg-[#7C3AED] text-white font-medium rounded-full hover:bg-[#6D28D9] transition-colors text-lg reveal-text shadow-[0_12px_40px_rgba(124,58,237,0.42)]"
           >
             Start my free assessment
           </Link>
         </div>
         
-        <footer className="mt-32 pt-8 border-t border-gray-800 flex flex-col md:flex-row items-center justify-between text-sm text-gray-500">
+        <footer className="relative z-10 mt-32 pt-8 border-t border-white/15 flex flex-col md:flex-row items-center justify-between text-sm text-zinc-300">
           <div className="flex items-center gap-2 mb-4 md:mb-0">
             <Image 
               ref={footerLogoRef}
@@ -1362,10 +1437,10 @@ export default function LandingPage() {
             />
           </div>
           <div className="flex flex-wrap justify-center gap-6">
-            <Link href="/privacy" className="hover:text-gray-300 transition-colors">Privacy</Link>
-            <Link href="/terms" className="hover:text-gray-300 transition-colors">Terms</Link>
-            <Link href="/refunds" className="hover:text-gray-300 transition-colors">Refunds</Link>
-            <Link href="/restore" className="hover:text-gray-300 transition-colors">Restore Access</Link>
+            <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
+            <Link href="/terms" className="hover:text-white transition-colors">Terms</Link>
+            <Link href="/refunds" className="hover:text-white transition-colors">Refunds</Link>
+            <Link href="/restore" className="hover:text-white transition-colors">Restore Access</Link>
           </div>
         </footer>
       </section>
