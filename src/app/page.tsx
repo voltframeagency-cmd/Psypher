@@ -87,34 +87,17 @@ export default function LandingPage() {
       gsap.registerPlugin(ScrollTrigger);
 
       const ctx = gsap.context(() => {
-      // Initialize states with safety checks (preserve white logo & violet dot on dark mobile hero)
+      // Initialize states with safety checks (CSS already sets initial hero logo inversion cleanly)
       if (logoRef.current) {
-        const isDesktop = window.matchMedia('(min-width: 768px)').matches;
-        gsap.set(logoRef.current, {
-          filter: isDesktop ? "invert(0) hue-rotate(0deg)" : "invert(1) hue-rotate(180deg)",
-          maxWidth: "180px",
-        });
+        logoRef.current.style.maxWidth = "180px";
       }
       if (footerLogoRef.current) gsap.set(footerLogoRef.current, { filter: "invert(1) hue-rotate(180deg)", maxWidth: "120px" });
       gsap.set('.nav-item', { color: "#F5F0EB" });
       gsap.set('.nav-button', { backgroundColor: "rgba(255, 255, 255, 0.1)", color: "#FFFFFF", border: "1px solid rgba(255, 255, 255, 0.2)" });
 
-      // Moved color shift ScrollTriggers to the bottom of the GSAP ctx scope 
-      // to ensure they calculate their positions after the pin-spacers are injected.
-
-      // Hero Entrance Sequence (never hides LCP headline/desc/CTA at opacity:0 on SSR)
+      // Hero Entrance Sequence (never hides LCP headline/poster/desc/CTA on SSR first paint)
       const heroTl = gsap.timeline();
-      heroTl
-        .fromTo('#hero-reveal-circle', 
-          { attr: { r: 0 } },
-          { 
-            attr: { r: 1.5 },
-            duration: 1.4,
-            ease: 'power3.inOut'
-          },
-          0
-        )
-        .to('.hero-video', { opacity: prefersReducedMotion ? 0.55 : 0.78, duration: 1.2, ease: 'power2.out' }, 0.1);
+      heroTl.to('.hero-video', { opacity: prefersReducedMotion ? 0.55 : 0.78, duration: 1.2, ease: 'power2.out' }, 0.1);
       
       // Hero Mouse Parallax
       const handleMouseMove = (e: MouseEvent) => {
@@ -447,7 +430,7 @@ export default function LandingPage() {
       <svg className="absolute w-0 h-0" width="0" height="0">
         <defs>
           <clipPath id="hero-clip-reveal" clipPathUnits="objectBoundingBox">
-            <circle id="hero-reveal-circle" cx="0.5" cy="0.5" r="0" />
+            <circle id="hero-reveal-circle" cx="0.5" cy="0.5" r="1.5" />
           </clipPath>
           <clipPath id="hero-clip-notched" clipPathUnits="objectBoundingBox">
             <path 
@@ -486,6 +469,7 @@ export default function LandingPage() {
             width={180}
             height={48}
             priority
+            fetchPriority="high"
             className="h-8 md:h-12 w-auto invert hue-rotate-180 md:invert-0 md:hue-rotate-0 transition-all duration-500"
           />
         </div>
@@ -528,6 +512,7 @@ export default function LandingPage() {
               alt=""
               fill
               priority
+              fetchPriority="high"
               sizes="100vw"
               aria-hidden="true"
               className="object-cover object-right saturate-[0.72] contrast-[1.06] pointer-events-none z-0 opacity-75"
@@ -538,7 +523,6 @@ export default function LandingPage() {
               muted
               playsInline
               preload="none"
-              poster="/assets/hero-bg-poster.jpg"
               aria-hidden="true"
               className="hero-video absolute inset-0 w-full h-full object-cover object-right saturate-[0.72] contrast-[1.06] pointer-events-none z-0 opacity-0"
             />

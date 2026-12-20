@@ -34,6 +34,40 @@ function median(arr) {
   return s.length % 2 === 0 ? Number(((s[m - 1] + s[m]) / 2).toFixed(4)) : Number(s[m].toFixed(4));
 }
 
+function extractLcpDetails(audits) {
+  const lcpAudit = audits["largest-contentful-paint-element"];
+  const listItems = lcpAudit?.details?.items || [];
+  // Lighthouse 12 returns details.type="list" with [table(node), table(phases)]
+  const nodeItem =
+    listItems[0]?.items?.[0]?.node ||
+    listItems[0]?.node ||
+    null;
+
+  const phaseRows = listItems[1]?.items || [];
+  const phases = {};
+  for (const row of phaseRows) {
+    if (row.phase && typeof row.timing === "number") {
+      const key = String(row.phase).toLowerCase().replace(/\s+/g, "_");
+      phases[key] = Math.round(row.timing);
+    }
+  }
+
+  const discovery = audits["lcp-discovery-insight"]?.details?.items?.[0]?.items || null;
+
+  return {
+    lcpElement: nodeItem
+      ? {
+          snippet: nodeItem.snippet || null,
+          selector: nodeItem.selector || null,
+          nodeLabel: nodeItem.nodeLabel || null,
+          boundingRect: nodeItem.boundingRect || null,
+        }
+      : null,
+    lcpPhasesMs: Object.keys(phases).length > 0 ? phases : null,
+    lcpDiscovery: discovery,
+  };
+}
+
 function runSingleLighthouse(mode, runIdx, chromePath, localBin) {
   const baseOut = path.join(ART_DIR, `lighthouse-${mode}-run${runIdx}`);
   const jsonFile = `${baseOut}.report.json`;
@@ -75,6 +109,7 @@ function runSingleLighthouse(mode, runIdx, chromePath, localBin) {
   const data = JSON.parse(fs.readFileSync(jsonFile, "utf8"));
   const a = data.audits;
   const c = data.categories;
+  const lcpInfo = extractLcpDetails(a);
   return {
     run: runIdx,
     status: "ok",
@@ -89,8 +124,10 @@ function runSingleLighthouse(mode, runIdx, chromePath, localBin) {
     tbtMs: Math.round(a["total-blocking-time"]?.numericValue || 0),
     cls: Number((a["cumulative-layout-shift"]?.numericValue || 0).toFixed(4)),
     speedIndexMs: Math.round(a["speed-index"]?.numericValue || 0),
-    lcpElement: a["largest-contentful-paint-element"]?.details?.items?.[0]?.node?.snippet || null,
-    lcpUrl: a["largest-contentful-paint-element"]?.details?.items?.[0]?.node?.nodeLabel || null,
+    lcpElement: lcpInfo.lcpElement,
+    lcpPhasesMs: lcpInfo.lcpPhasesMs,
+    lcpDiscovery: lcpInfo.lcpDiscovery,
+    lcpUrl: lcpInfo.lcpElement?.nodeLabel || null,
   };
 }
 
@@ -139,6 +176,8 @@ function runProfile(mode, chromePath, localBin) {
     cls: median(okRuns.map((r) => r.cls)),
     speedIndexMs: median(okRuns.map((r) => r.speedIndexMs)),
     lcpElement: medianPass.lcpElement,
+    lcpPhasesMs: medianPass.lcpPhasesMs,
+    lcpDiscovery: medianPass.lcpDiscovery,
     artifacts: {
       json: path.basename(canonicalJson),
       html: fs.existsSync(canonicalHtml) ? path.basename(canonicalHtml) : null,
@@ -156,6 +195,7 @@ function runProfile(mode, chromePath, localBin) {
       cls: r.cls,
       speedIndexMs: r.speedIndexMs,
       lcpElement: r.lcpElement,
+      lcpPhasesMs: r.lcpPhasesMs,
       error: r.error,
     })),
   };

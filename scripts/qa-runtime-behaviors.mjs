@@ -512,6 +512,84 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
         return { beforeState, afterState };
       }
     );
+
+    // 12. Experimental 30-facet IPIP-NEO-120 deep dossier renders 3 distinct personas (Person A & B share 79% Extraversion)
+    // Run in a fresh browser instance so Chromium's compositor isn't tainted by Check 11's simulated webglcontextlost.
+    const browser2 = await launcher.launch({ headless: true });
+    try {
+      await runCheckWithContext(
+        browser2,
+        "12_deep_preview_30_facet_personas_render_distinctly",
+        { viewport: { width: 1440, height: 900 } },
+        async ({ page, diag }) => {
+          const waitForPainted = () =>
+            page.evaluate(
+              () =>
+                new Promise((resolve) =>
+                  requestAnimationFrame(() => requestAnimationFrame(resolve))
+                )
+            );
+
+          await page.goto(`${BASE}/report/deep-preview`, { waitUntil: "load" });
+          await page.locator('[data-testid="deep-dossier-cover"]').waitFor({ state: "visible", timeout: 12000 });
+          await assertNoAppCrash(page, diag, "deep-preview-a");
+          await waitForPainted();
+
+          const scoreA = await page.locator('[data-testid="domain-score-EXTRAVERSION"]').innerText();
+          const textA = await page.evaluate(() => document.body.innerText);
+          assert.match(scoreA, /79%/, `Expected Person A Extraversion 79%, got ${scoreA}`);
+          assert.match(textA, /Sociable Connector Profile/i);
+          if (ENGINE === "chromium") {
+            await page.screenshot({ path: path.join(ART_DIR, "wave4a_dossier_persona_a.png"), fullPage: false });
+          }
+
+          // Switch to Person B (same 79% Extraversion, opposite facet driver)
+          await page.locator('[data-testid="persona-btn-assertive-driver"]').click();
+          await page.waitForFunction(
+            () => /Assertive Driver Profile/i.test(document.body.innerText),
+            undefined,
+            { timeout: 6000 }
+          );
+          const scoreB = await page.locator('[data-testid="domain-score-EXTRAVERSION"]').innerText();
+          assert.match(scoreB, /79%/, `Expected Person B Extraversion 79%, got ${scoreB}`);
+          await page.waitForTimeout(250);
+          await waitForPainted();
+          if (ENGINE === "chromium") {
+            await page.screenshot({ path: path.join(ART_DIR, "wave4a_dossier_persona_b.png"), fullPage: false });
+          }
+
+          // Switch to Person C + Stockholm Light theme
+          await page.locator('[data-testid="persona-btn-analytical-sentinel"]').click();
+          await page.waitForFunction(
+            () => /Analytical Sentinel/i.test(document.querySelector("h1")?.textContent || ""),
+            undefined,
+            { timeout: 6000 }
+          );
+          await page.locator('[data-testid="theme-toggle-btn"]').click();
+          await page.waitForTimeout(250);
+          await waitForPainted();
+          if (ENGINE === "chromium") {
+            await page.screenshot({ path: path.join(ART_DIR, "wave4a_dossier_persona_c_stockholm.png"), fullPage: false });
+          }
+
+          const overflowDesktop = await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth
+          );
+          assert.ok(overflowDesktop <= 1, `Desktop overflow on /report/deep-preview: ${overflowDesktop}px`);
+
+          await page.setViewportSize({ width: 360, height: 800 });
+          await page.waitForTimeout(200);
+          const overflowMobile = await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth
+          );
+          assert.ok(overflowMobile <= 1, `Mobile 360px overflow on /report/deep-preview: ${overflowMobile}px`);
+
+          return { scoreA, scoreB, overflowDesktop, overflowMobile };
+        }
+      );
+    } finally {
+      await browser2.close();
+    }
   } finally {
     await browser.close();
   }

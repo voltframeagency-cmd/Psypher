@@ -18,29 +18,39 @@ export interface TraitInteractionInsight {
   experiment: string;
 }
 
-function pct(val: number | undefined): number {
+function pct(val: number | undefined, alreadyNormalized: boolean): number {
   if (typeof val !== "number" || !Number.isFinite(val)) return 50;
-  if (val > 5) return Math.max(0, Math.min(100, Math.round(val)));
+  if (alreadyNormalized) return Math.max(0, Math.min(100, Math.round(val)));
   return Math.max(0, Math.min(100, Math.round(((val - 1) / 4) * 100)));
 }
 
 function getBfiPct(report: HybridReport) {
   const b = report.selfReport?.bfi || {};
+  const isNorm =
+    typeof b.Openness === "number" ||
+    typeof b.Conscientiousness === "number" ||
+    typeof b.Extraversion === "number" ||
+    typeof b.Agreeableness === "number" ||
+    typeof b.Neuroticism === "number";
   return {
-    O: pct(b.OPEN_MINDEDNESS ?? b.Openness),
-    C: pct(b.CONSCIENTIOUSNESS ?? b.Conscientiousness),
-    E: pct(b.EXTRAVERSION ?? b.Extraversion),
-    A: pct(b.AGREEABLENESS ?? b.Agreeableness),
-    N: pct(b.NEGATIVE_EMOTIONALITY ?? b.Neuroticism),
+    O: pct(b.OPEN_MINDEDNESS ?? b.Openness, isNorm),
+    C: pct(b.CONSCIENTIOUSNESS ?? b.Conscientiousness, isNorm),
+    E: pct(b.EXTRAVERSION ?? b.Extraversion, isNorm),
+    A: pct(b.AGREEABLENESS ?? b.Agreeableness, isNorm),
+    N: pct(b.NEGATIVE_EMOTIONALITY ?? b.Neuroticism, isNorm),
   };
 }
 
 function getDtPct(report: HybridReport) {
   const d = report.selfReport?.darkTriad || {};
+  const isNorm =
+    typeof d.Machiavellianism === "number" ||
+    typeof d.Narcissism === "number" ||
+    typeof d.Psychopathy === "number";
   return {
-    M: pct(d.MACHIAVELLIANISM ?? d.Machiavellianism),
-    Na: pct(d.NARCISSISM ?? d.Narcissism),
-    P: pct(d.PSYCHOPATHY ?? d.Psychopathy),
+    M: pct(d.MACHIAVELLIANISM ?? d.Machiavellianism, isNorm),
+    Na: pct(d.NARCISSISM ?? d.Narcissism, isNorm),
+    P: pct(d.PSYCHOPATHY ?? d.Psychopathy, isNorm),
   };
 }
 

@@ -3,6 +3,11 @@ import bricksES from "../data/locales/es/bricks.json";
 import rolesData from "../data/roles.json";
 import { HybridReport } from "./scoring";
 import { generateTraitInteractions } from "./interactions";
+import {
+  instantiateExperiment,
+  type EvidenceReference,
+  type StructuredExperiment,
+} from "./experiments";
 
 /**
  * PSYPHER ANALYTICAL ENGINE: DETERMINISTIC REPORT SYNTHESIS
@@ -643,5 +648,106 @@ ${relationalDynamics}
 1. ${playbook1}.
 2. ${playbook2}.
 3. ${playbook3}.`;
+  }
+
+  /**
+   * Builds structured, evidence-traceable insights for the 54-item executive
+   * summary so automated quality audits verify every insight links to exact
+   * source domains, scores, rule identifiers, provenance, and uncertainty notes.
+   */
+  static buildStructuredExecutiveInsights(
+    report: HybridReport,
+    locale?: string
+  ): {
+    reportVersion: string;
+    insights: Array<{ id: string; text: string; evidence: EvidenceReference[] }>;
+    experiments: StructuredExperiment[];
+  } {
+    const isEs = locale === "es";
+    const loc: "en" | "es" = isEs ? "es" : "en";
+    const bfiNorm = isNormalizedBfi(report.selfReport.bfi);
+    const dtNorm = isNormalizedDt(report.selfReport.darkTriad);
+    const bfi = canonicalBfiMap(report.selfReport.bfi);
+    const dt = canonicalDtMap(report.selfReport.darkTriad);
+    const openPct = normalizeTraitPct(bfi.OPEN_MINDEDNESS, bfiNorm);
+    const consPct = normalizeTraitPct(bfi.CONSCIENTIOUSNESS, bfiNorm);
+    const extraPct = normalizeTraitPct(bfi.EXTRAVERSION, bfiNorm);
+    const agreePct = normalizeTraitPct(bfi.AGREEABLENESS, bfiNorm);
+    const neuroPct = normalizeTraitPct(bfi.NEGATIVE_EMOTIONALITY, bfiNorm);
+    const machPct = normalizeTraitPct(dt.MACHIAVELLIANISM, dtNorm);
+    const narcPct = normalizeTraitPct(dt.NARCISSISM, dtNorm);
+    const psychPct = normalizeTraitPct(dt.PSYCHOPATHY, dtNorm);
+    const attachmentStyle = String(report.selfReport.attachment.Style || "Secure");
+    const version = "bfi2s-exec-2.0.0";
+    const note = isEs
+      ? "Estimación lineal 0–100 de autoinforme basada en literatura externa; no diagnóstica ni normativa."
+      : "Non-diagnostic 0–100 linear self-report estimate with reference-based uncertainty bounds.";
+
+    const ev = (
+      domain: string,
+      score: number | null,
+      ruleId: string,
+      provenance: EvidenceReference["provenance"] = "directly_assessed"
+    ): EvidenceReference => ({
+      instrumentId: "bfi2s-dtdd-aas-54-v1",
+      domain,
+      score,
+      scale: "0-100_linear_non_normative",
+      ruleId,
+      provenance,
+      locale: loc,
+      reportVersion: version,
+      uncertaintyNote: note,
+    });
+
+    const insights = [
+      {
+        id: "exec_core_traits",
+        text: `Openness ${openPct}%, Conscientiousness ${consPct}%, Extraversion ${extraPct}%, Agreeableness ${agreePct}%, Emotional Sensitivity ${neuroPct}%.`,
+        evidence: [
+          ev("OPENNESS", openPct, "bfi_openness"),
+          ev("CONSCIENTIOUSNESS", consPct, "bfi_conscientiousness"),
+          ev("EXTRAVERSION", extraPct, "bfi_extraversion"),
+          ev("AGREEABLENESS", agreePct, "bfi_agreeableness"),
+          ev("NEUROTICISM", neuroPct, "bfi_neuroticism"),
+        ],
+      },
+      {
+        id: "exec_shadow_profile",
+        text: `Machiavellianism ${machPct}%, Narcissism ${narcPct}%, Psychopathy ${psychPct}%.`,
+        evidence: [
+          ev("MACHIAVELLIANISM", machPct, "dtdd_mach"),
+          ev("NARCISSISM", narcPct, "dtdd_narc"),
+          ev("PSYCHOPATHY", psychPct, "dtdd_psych"),
+        ],
+      },
+      {
+        id: "exec_attachment",
+        text: `Attachment style: ${attachmentStyle}.`,
+        evidence: [ev("ATTACHMENT", null, `aas_${attachmentStyle.toLowerCase().replace(/[^a-z]+/g, "_")}`)],
+      },
+    ];
+
+    const picked = new Set<string>();
+    const experiments: StructuredExperiment[] = [];
+    const addExp = (id: string, refs: EvidenceReference[]) => {
+      if (picked.has(id) || experiments.length >= 3) return;
+      picked.add(id);
+      experiments.push(instantiateExperiment(id, refs, loc));
+    };
+
+    if (openPct >= 65 && consPct <= 45) addExp("exp_one_artifact_cap", [ev("OPENNESS", openPct, "exp_oc"), ev("CONSCIENTIOUSNESS", consPct, "exp_oc")]);
+    if (consPct >= 65 && openPct <= 45) addExp("exp_unfamiliar_method_30m", [ev("CONSCIENTIOUSNESS", consPct, "exp_co"), ev("OPENNESS", openPct, "exp_co")]);
+    if (neuroPct >= 65) addExp("exp_written_cooldown_15m", [ev("NEUROTICISM", neuroPct, "exp_n")]);
+    if (machPct >= 65) addExp("exp_transparent_tradeoff", [ev("MACHIAVELLIANISM", machPct, "exp_m")]);
+    if (agreePct >= 65) addExp("exp_warmth_boundary_draft", [ev("AGREEABLENESS", agreePct, "exp_a_hi")]);
+    if (agreePct <= 35) addExp("exp_paraphrase_before_objection", [ev("AGREEABLENESS", agreePct, "exp_a_lo")]);
+    if (attachmentStyle.includes("Avoidant")) addExp("exp_delegate_single_checkpoint", [ev("ATTACHMENT", null, "exp_att_avd")]);
+    if (attachmentStyle.includes("Anxious")) addExp("exp_reply_window_agreement", [ev("ATTACHMENT", null, "exp_att_anx")]);
+    if (experiments.length < 3) addExp("exp_assumption_stress_test", [ev("OPENNESS", openPct, "exp_default_1")]);
+    if (experiments.length < 3) addExp("exp_quiet_voice_prompt", [ev("EXTRAVERSION", extraPct, "exp_default_2")]);
+    if (experiments.length < 3) addExp("exp_values_alignment_check", [ev("CONSCIENTIOUSNESS", consPct, "exp_default_3")]);
+
+    return { reportVersion: version, insights, experiments };
   }
 }

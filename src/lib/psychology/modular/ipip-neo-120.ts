@@ -680,7 +680,7 @@ export const IPIP_NEO_120_ITEMS: IpipNeo120Item[] = [
     "facetCode": "O6",
     "facetLabel": "Liberalism",
     "keyed": "+",
-    "prompt": "Believe that there is no absolute right and wrong"
+    "prompt": "Believe that there is no absolute right or wrong"
   },
   {
     "id": "neo_a6_2",

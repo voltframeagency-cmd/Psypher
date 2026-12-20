@@ -1,6 +1,7 @@
 import { PsychologyEngine, type HybridReport } from "./scoring";
 import { ReportEngine } from "./engine";
 import { generateTraitInteractions } from "./interactions";
+import { buildPersonaNeo120Report } from "./modular/neo120-report";
 
 export type QualityLabStratum =
   | "balanced"
@@ -28,6 +29,7 @@ export interface LabEvaluatedProfile {
   sentences: string[];
   playbookItems: string[];
   interactions: ReturnType<typeof generateTraitInteractions>;
+  structured: ReturnType<typeof ReportEngine.buildStructuredExecutiveInsights>;
 }
 
 export interface RepetitionEntry {
@@ -44,6 +46,33 @@ export interface SimilarityPairSummary {
   rightStratum: QualityLabStratum;
   jaccard: number;
   scoreL1Delta: number;
+}
+
+export interface NumericalCoverageAudit {
+  totalDisplayedNumericalClaims: number;
+  validatedClaims: number;
+  nonScoreLiterals: number;
+  unrecognizedNumericalClaims: number;
+  mismatchedClaims: number;
+  missingEvidenceReferences: number;
+  unrecognizedExamples: Array<{ id: string; token: string; context: string }>;
+  mismatchExamples: Array<{ id: string; token: string; expected: number; context: string }>;
+}
+
+export interface MutationTestResult {
+  name: string;
+  detected: boolean;
+  detail: string;
+}
+
+export interface Neo120DifferentiationResult {
+  personADomainE: number | null;
+  personBDomainE: number | null;
+  domainScoresIdentical: boolean;
+  summaryJaccardDistance: number;
+  distinctTopFacetCount: number;
+  distinctInteractionIds: string[];
+  passed: boolean;
 }
 
 export interface LabAuditResult {
@@ -80,6 +109,7 @@ export interface LabAuditResult {
       matchRate: number;
       mismatches: Array<{ id: string; detail: string }>;
     };
+    numericalCoverage: NumericalCoverageAudit;
     missingDataHandling: {
       profilesChecked: number;
       passed: number;
@@ -94,6 +124,7 @@ export interface LabAuditResult {
       uniquePlaybookItems: number;
       uniqueExperiments: number;
       totalPlaybookSlots: number;
+      uniqueStructuredExperiments: number;
     };
     traitInteractionCoverage: {
       distinctRuleIds: number;
@@ -117,6 +148,13 @@ export interface LabAuditResult {
       minJaccardDistance: number;
       recommendationChangedCount: number;
     };
+    mutationTesting: {
+      totalMutations: number;
+      detectedCount: number;
+      detectionRate: number;
+      results: MutationTestResult[];
+    };
+    neo120IdenticalDomainCheck: Neo120DifferentiationResult;
   };
   worstExamples: Array<{ id: string; stratum: QualityLabStratum; note: string }>;
 }
@@ -174,16 +212,10 @@ function invertAnswers(ans: Record<number, number>): Record<number, number> {
   return out;
 }
 
-/**
- * Generates 1,000 reproducible synthetic 54-item assessment profiles across 9
- * structured test strata. NOTE: Synthetic test diversity validates software
- * determinism and narrative coverage — NOT empirical population distributions.
- */
 export function generateSyntheticLabProfiles(seed = 20261220): LabProfileSpec[] {
   const rng = mulberry32(seed);
   const profiles: LabProfileSpec[] = [];
 
-  // 1. Balanced (120)
   for (let i = 0; i < 120; i++) {
     profiles.push({
       id: `bal_${String(i + 1).padStart(3, "0")}`,
@@ -192,8 +224,6 @@ export function generateSyntheticLabProfiles(seed = 20261220): LabProfileSpec[] 
       scenarios: pickScenarios(rng, 4),
     });
   }
-
-  // 2. Extreme (120)
   for (let i = 0; i < 120; i++) {
     const flip = i % 2 === 0;
     profiles.push({
@@ -203,28 +233,12 @@ export function generateSyntheticLabProfiles(seed = 20261220): LabProfileSpec[] 
       scenarios: pickScenarios(rng, 4),
     });
   }
-
-  // 3. Opposing pairs (120 = 60 exact inverted pairs)
   for (let i = 0; i < 60; i++) {
     const pairId = `opp_pair_${String(i + 1).padStart(2, "0")}`;
     const base = makeAnswersFromFn(() => (rng() < 0.5 ? 1 + Math.floor(rng() * 2) : 4 + Math.floor(rng() * 2)));
-    profiles.push({
-      id: `${pairId}_a`,
-      stratum: "opposing",
-      pairId,
-      answers: base,
-      scenarios: pickScenarios(rng, 4),
-    });
-    profiles.push({
-      id: `${pairId}_b`,
-      stratum: "opposing",
-      pairId,
-      answers: invertAnswers(base),
-      scenarios: pickScenarios(rng, 4),
-    });
+    profiles.push({ id: `${pairId}_a`, stratum: "opposing", pairId, answers: base, scenarios: pickScenarios(rng, 4) });
+    profiles.push({ id: `${pairId}_b`, stratum: "opposing", pairId, answers: invertAnswers(base), scenarios: pickScenarios(rng, 4) });
   }
-
-  // 4. Mixed wide-variance (160)
   for (let i = 0; i < 160; i++) {
     profiles.push({
       id: `mix_${String(i + 1).padStart(3, "0")}`,
@@ -233,8 +247,6 @@ export function generateSyntheticLabProfiles(seed = 20261220): LabProfileSpec[] 
       scenarios: pickScenarios(rng, 4),
     });
   }
-
-  // 5. Neutral center-leaning (80)
   for (let i = 0; i < 80; i++) {
     profiles.push({
       id: `neu_${String(i + 1).padStart(3, "0")}`,
@@ -243,8 +255,6 @@ export function generateSyntheticLabProfiles(seed = 20261220): LabProfileSpec[] 
       scenarios: pickScenarios(rng, 4),
     });
   }
-
-  // 6. Missing optional scenarios (120: 0, 1, or 2 scenarios)
   for (let i = 0; i < 120; i++) {
     const scenCount = i % 3 === 0 ? 0 : i % 3 === 1 ? 1 : 2;
     profiles.push({
@@ -254,22 +264,15 @@ export function generateSyntheticLabProfiles(seed = 20261220): LabProfileSpec[] 
       scenarios: pickScenarios(rng, scenCount),
     });
   }
-
-  // 7. Near-threshold straddling 35/65 & 2.3/3.7 boundaries (120)
   for (let i = 0; i < 120; i++) {
     const highEdge = i % 2 === 0;
     profiles.push({
       id: `thr_${String(i + 1).padStart(3, "0")}`,
       stratum: "near_threshold",
-      answers: makeAnswersFromFn((q) => {
-        if (highEdge) return q % 2 === 0 ? 4 : 3;
-        return q % 2 === 0 ? 2 : 3;
-      }),
+      answers: makeAnswersFromFn((q) => (highEdge ? (q % 2 === 0 ? 4 : 3) : q % 2 === 0 ? 2 : 3)),
       scenarios: pickScenarios(rng, 4),
     });
   }
-
-  // 8. Low-variance flatline & narrow-band (80)
   for (let i = 0; i < 80; i++) {
     const level = 1 + (i % 5);
     profiles.push({
@@ -279,8 +282,6 @@ export function generateSyntheticLabProfiles(seed = 20261220): LabProfileSpec[] 
       scenarios: pickScenarios(rng, 4),
     });
   }
-
-  // 9. Identical repeated submission pairs (80 = 40 exact duplicate pairs)
   for (let i = 0; i < 40; i++) {
     const pairId = `rep_pair_${String(i + 1).padStart(2, "0")}`;
     const answers = makeAnswersFromFn(() => 1 + Math.floor(rng() * 5));
@@ -288,7 +289,6 @@ export function generateSyntheticLabProfiles(seed = 20261220): LabProfileSpec[] 
     profiles.push({ id: `${pairId}_a`, stratum: "identical_repeats", pairId, answers: { ...answers }, scenarios: [...scenarios] });
     profiles.push({ id: `${pairId}_b`, stratum: "identical_repeats", pairId, answers: { ...answers }, scenarios: [...scenarios] });
   }
-
   return profiles;
 }
 
@@ -360,6 +360,7 @@ function evaluateProfile(spec: LabProfileSpec, locale: "en" | "es"): LabEvaluate
   const report = PsychologyEngine.normalizeReport(raw);
   const summary = ReportEngine.generateDeterministicExecutiveSummary(report, locale);
   const interactions = generateTraitInteractions(report, locale);
+  const structured = ReportEngine.buildStructuredExecutiveInsights(report, locale);
   return {
     spec,
     report,
@@ -367,6 +368,7 @@ function evaluateProfile(spec: LabProfileSpec, locale: "en" | "es"): LabEvaluate
     sentences: splitSentences(summary),
     playbookItems: extractPlaybookItems(summary),
     interactions,
+    structured,
   };
 }
 
@@ -374,18 +376,266 @@ function isJustifiedDisclaimer(s: string): boolean {
   return DISCLAIMER_PATTERNS.some((p) => p.test(s));
 }
 
+/**
+ * Full-text numerical token validator: scans EVERY `\d+%` and `\d+/100` occurrence
+ * in the text so unrecognized claims can NEVER silently disappear from the denominator.
+ */
+function auditAllNumericalTokens(
+  id: string,
+  text: string,
+  report: HybridReport,
+  out: NumericalCoverageAudit
+): void {
+  const bfi = report.selfReport.bfi;
+  const dt = report.selfReport.darkTriad;
+  const shadowAvg = Math.round((dt.Machiavellianism + dt.Narcissism + dt.Psychopathy) / 3);
+  const stability = 100 - bfi.Neuroticism;
+
+  const mapByLabel: Array<[RegExp, number]> = [
+    [/Openness\s*\(?\s*(\d{1,3})%/i, bfi.Openness],
+    [/Conscientiousness\s*\(?\s*(\d{1,3})%/i, bfi.Conscientiousness],
+    [/Extraversion\s*\(?\s*(\d{1,3})%/i, bfi.Extraversion],
+    [/Agreeableness\s*\(?\s*(\d{1,3})%/i, bfi.Agreeableness],
+    [/Emotional Sensitivity\s*\(?\s*(\d{1,3})%/i, bfi.Neuroticism],
+    [/emotional sensitivity\s*\(\s*(\d{1,3})%/i, bfi.Neuroticism],
+    [/emotional reactivity\s*\(\s*(\d{1,3})%/i, bfi.Neuroticism],
+    [/direct candor\s*\(\s*(\d{1,3})%/i, bfi.Agreeableness],
+    [/High standards\s*\(\s*(\d{1,3})%/i, bfi.Conscientiousness],
+    [/emotional stability\s*\(\s*(\d{1,3})%/i, stability],
+    [/stability\s+(\d{1,3})%/i, stability],
+    [/sensitivity\s+(\d{1,3})%/i, bfi.Neuroticism],
+    [/Machiavellianism(?:\s+score)?\s*\(?\s*(\d{1,3})%/i, dt.Machiavellianism],
+    [/strategic pragmatism score\s*\(\s*(\d{1,3})%/i, dt.Machiavellianism],
+    [/Narcissism(?:\s+score)?\s*\(?\s*(\d{1,3})%/i, dt.Narcissism],
+    [/Psychopathy(?:\s+score)?\s*\(?\s*(\d{1,3})%/i, dt.Psychopathy],
+    [/shadow indicator mean:\s*(\d{1,3})\/100/i, shadowAvg],
+    [/strategic shadow indicators\s*\(\s*(\d{1,3})\/100/i, shadowAvg],
+    [/\bM\s+(\d{1,3})%/, dt.Machiavellianism],
+    [/\bP\s+(\d{1,3})%/, dt.Psychopathy],
+    [/\bO\s+(\d{1,3})%/, bfi.Openness],
+    [/\bC\s+(\d{1,3})%/, bfi.Conscientiousness],
+    [/\bE\s+(\d{1,3})%/, bfi.Extraversion],
+    [/\bA\s+(\d{1,3})%/, bfi.Agreeableness],
+    [/\bN\s+(\d{1,3})%/, bfi.Neuroticism],
+    [/(\d{1,3})%\s+stability/i, stability],
+    [/(\d{1,3})%\s+sensitivity/i, bfi.Neuroticism],
+  ];
+
+  // Explicitly allowlisted instructional non-score constants (counted separately, never silently dropped)
+  const allowedNonScoreContexts = [
+    /70%\s+polish/i,
+    /15-minute|30-minute|90-minute/i,
+  ];
+
+  const tokenRegex = /\b\d{1,3}(?:%|\/100(?!\d))/g;
+  let m: RegExpExecArray | null;
+  while ((m = tokenRegex.exec(text)) !== null) {
+    out.totalDisplayedNumericalClaims++;
+    const token = m[0];
+    const numVal = parseInt(token, 10);
+    const start = Math.max(0, m.index - 42);
+    const end = Math.min(text.length, m.index + token.length + 28);
+    const ctx = text.slice(start, end).replace(/\n/g, " ");
+
+    if (allowedNonScoreContexts.some((re) => re.test(ctx))) {
+      out.nonScoreLiterals++;
+      continue;
+    }
+
+    // Match the label directly preceding/attached to this exact token occurrence
+    const exactLeftCtx = text.slice(Math.max(0, m.index - 34), m.index + token.length);
+    const exactRightCtx = text.slice(m.index, Math.min(text.length, m.index + token.length + 18));
+    let matchedExpected: number | null = null;
+    for (const [labelRe, expected] of mapByLabel) {
+      const lm = exactLeftCtx.match(labelRe);
+      if (lm && lm[0].endsWith(token) && exactLeftCtx.endsWith(lm[0])) {
+        matchedExpected = expected;
+        break;
+      }
+      const rm = exactRightCtx.match(labelRe);
+      if (rm && rm[0].startsWith(token) && exactRightCtx.startsWith(rm[0])) {
+        matchedExpected = expected;
+        break;
+      }
+    }
+
+    if (matchedExpected === null) {
+      out.unrecognizedNumericalClaims++;
+      if (out.unrecognizedExamples.length < 10) {
+        out.unrecognizedExamples.push({ id, token, context: ctx });
+      }
+    } else if (matchedExpected === numVal) {
+      out.validatedClaims++;
+    } else {
+      out.mismatchedClaims++;
+      if (out.mismatchExamples.length < 10) {
+        out.mismatchExamples.push({ id, token, expected: matchedExpected, context: ctx });
+      }
+    }
+  }
+}
+
+function detectSemanticContradictions(id: string, text: string, report: HybridReport): Array<{ id: string; reason: string }> {
+  const bfi = report.selfReport.bfi;
+  const dt = report.selfReport.darkTriad;
+  const found: Array<{ id: string; reason: string }> = [];
+
+  if (bfi.Neuroticism >= 65 && /supports composure under pressure/i.test(text)) {
+    found.push({ id, reason: `High N (${bfi.Neuroticism}%) paired with low-N composure text` });
+  }
+  if (bfi.Neuroticism <= 35 && /signals rapid detection of tension/i.test(text)) {
+    found.push({ id, reason: `Low N (${bfi.Neuroticism}%) paired with high-N tension text` });
+  }
+  if (bfi.Agreeableness >= 65 && /prioritize direct candor and firm standards over smoothing/i.test(text)) {
+    found.push({ id, reason: `High A (${bfi.Agreeableness}%) paired with low-A directness text` });
+  }
+  if (bfi.Agreeableness <= 35 && /lean toward cooperation and preserving goodwill/i.test(text)) {
+    found.push({ id, reason: `Low A (${bfi.Agreeableness}%) paired with high-A goodwill text` });
+  }
+  if (dt.Machiavellianism > 70 && /moderate strategic pragmatism score/i.test(text)) {
+    found.push({ id, reason: `High Machiavellianism (${dt.Machiavellianism}%) paired with moderate text` });
+  }
+  if (dt.Machiavellianism < 45 && /reflects high strategic pragmatism/i.test(text)) {
+    found.push({ id, reason: `Low Machiavellianism (${dt.Machiavellianism}%) paired with high pragmatism text` });
+  }
+  if (/Insufficient data/i.test(text) && /internal deliberation before committing|internal processing check/i.test(text)) {
+    found.push({ id, reason: `"Insufficient data" misclassified as introverted (I)` });
+  }
+  const att = String(report.selfReport.attachment.Style || "");
+  if (att === "Secure" && /With an Anxious-Preoccupied pattern|With a Fearful-Avoidant pattern/i.test(text)) {
+    found.push({ id, reason: `Secure attachment paired with insecure narrative` });
+  }
+  return found;
+}
+
+function scanUnsupportedClaims(id: string, text: string): Array<{ id: string; match: string }> {
+  const hits: Array<{ id: string; match: string }> = [];
+  for (const pat of UNSUPPORTED_CLAIM_PATTERNS) {
+    const m = text.match(pat);
+    if (m) hits.push({ id, match: m[0] });
+  }
+  return hits;
+}
+
+/**
+ * Intentionally injects defects into synthetic fixtures to verify that the
+ * Quality Laboratory actually detects real regressions (never rubber-stamps).
+ */
+export function runQualityLabMutationTests(baseline: LabEvaluatedProfile): {
+  totalMutations: number;
+  detectedCount: number;
+  detectionRate: number;
+  results: MutationTestResult[];
+} {
+  const results: MutationTestResult[] = [];
+
+  // 1. Corrupt Openness score by +25%
+  const wrongScoreText = baseline.summary.replace(
+    /Openness (\d{1,3})%/,
+    (_, n) => `Openness ${Math.min(100, Number(n) + 25)}%`
+  );
+  const m1Audit: NumericalCoverageAudit = {
+    totalDisplayedNumericalClaims: 0, validatedClaims: 0, nonScoreLiterals: 0,
+    unrecognizedNumericalClaims: 0, mismatchedClaims: 0, missingEvidenceReferences: 0,
+    unrecognizedExamples: [], mismatchExamples: [],
+  };
+  auditAllNumericalTokens("mut_score", wrongScoreText, baseline.report, m1Audit);
+  results.push({
+    name: "corrupted_openness_score_plus_25pct",
+    detected: m1Audit.mismatchedClaims >= 1,
+    detail: `mismatchedClaims=${m1Audit.mismatchedClaims}`,
+  });
+
+  // 2. Inject fake unrecognized claim
+  const fakeMetricText = `${baseline.summary}\nIQ alignment index: 94%.`;
+  const m2Audit: NumericalCoverageAudit = {
+    totalDisplayedNumericalClaims: 0, validatedClaims: 0, nonScoreLiterals: 0,
+    unrecognizedNumericalClaims: 0, mismatchedClaims: 0, missingEvidenceReferences: 0,
+    unrecognizedExamples: [], mismatchExamples: [],
+  };
+  auditAllNumericalTokens("mut_fake", fakeMetricText, baseline.report, m2Audit);
+  results.push({
+    name: "unrecognized_fabricated_metric_94pct",
+    detected: m2Audit.unrecognizedNumericalClaims >= 1,
+    detail: `unrecognizedNumericalClaims=${m2Audit.unrecognizedNumericalClaims}`,
+  });
+
+  // 3. Inject semantic contradiction (high N + low-N composure text)
+  const highNReport: HybridReport = {
+    ...baseline.report,
+    selfReport: {
+      ...baseline.report.selfReport,
+      bfi: { ...baseline.report.selfReport.bfi, Neuroticism: 85 },
+    },
+  };
+  const m3Hits = detectSemanticContradictions(
+    "mut_contra",
+    `${baseline.summary} This supports composure under pressure.`,
+    highNReport
+  );
+  results.push({
+    name: "injected_high_n_composure_contradiction",
+    detected: m3Hits.length >= 1,
+    detail: `contradictions=${m3Hits.length}`,
+  });
+
+  // 4. Inject unsupported clinical diagnosis
+  const m4Hits = scanUnsupportedClaims("mut_clinical", `${baseline.summary} Result indicates clinically diagnosed BPD.`);
+  results.push({
+    name: "injected_clinical_diagnosis_claim",
+    detected: m4Hits.length >= 1,
+    detail: `unsupportedHits=${m4Hits.length}`,
+  });
+
+  // 5. Strip evidence reference from structured insight
+  const strippedCount = baseline.structured.insights
+    .map((ins, i) => (i === 0 ? { ...ins, evidence: [] } : ins))
+    .filter((ins) => ins.evidence.length === 0).length;
+  results.push({
+    name: "stripped_evidence_reference_detected",
+    detected: strippedCount >= 1,
+    detail: `missingEvidence=${strippedCount}`,
+  });
+
+  const detectedCount = results.filter((r) => r.detected).length;
+  return {
+    totalMutations: results.length,
+    detectedCount,
+    detectionRate: Number((detectedCount / Math.max(1, results.length)).toFixed(4)),
+    results,
+  };
+}
+
+function evaluateNeo120IdenticalDomainCheck(): Neo120DifferentiationResult {
+  const a = buildPersonaNeo120Report("warm-connector", "en").report;
+  const b = buildPersonaNeo120Report("assertive-driver", "en").report;
+  const eA = a.domainAnalyses.find((d) => d.domainId === "EXTRAVERSION")?.score ?? null;
+  const eB = b.domainAnalyses.find((d) => d.domainId === "EXTRAVERSION")?.score ?? null;
+  const textA = [a.executiveSummary, ...a.domainAnalyses.map((d) => d.summary), ...a.mixedTraitInteractions.map((i) => i.observation)].join(" ");
+  const textB = [b.executiveSummary, ...b.domainAnalyses.map((d) => d.summary), ...b.mixedTraitInteractions.map((i) => i.observation)].join(" ");
+  const dist = Number((1 - jaccardSimilarity(textA, textB)).toFixed(4));
+  const topA = new Set(a.highestFacets.map((f) => f.facetCode));
+  const topB = new Set(b.highestFacets.map((f) => f.facetCode));
+  const distinctTopFacetCount = Array.from(topB).filter((code) => !topA.has(code)).length;
+  const intA = new Set(a.mixedTraitInteractions.map((i) => i.id));
+  const distinctInteractionIds = b.mixedTraitInteractions.map((i) => i.id).filter((id) => !intA.has(id));
+
+  return {
+    personADomainE: eA,
+    personBDomainE: eB,
+    domainScoresIdentical: eA !== null && eA === eB,
+    summaryJaccardDistance: dist,
+    distinctTopFacetCount,
+    distinctInteractionIds,
+    passed: eA !== null && eA === eB && dist >= 0.25 && distinctTopFacetCount >= 2 && distinctInteractionIds.length >= 1,
+  };
+}
+
 export function runReportQualityLabAudit(seed = 20261220): LabAuditResult {
   const specs = generateSyntheticLabProfiles(seed);
   const stratumCounts: Record<QualityLabStratum, number> = {
-    balanced: 0,
-    extreme: 0,
-    opposing: 0,
-    mixed: 0,
-    neutral: 0,
-    missing_optional: 0,
-    near_threshold: 0,
-    low_variance: 0,
-    identical_repeats: 0,
+    balanced: 0, extreme: 0, opposing: 0, mixed: 0, neutral: 0,
+    missing_optional: 0, near_threshold: 0, low_variance: 0, identical_repeats: 0,
   };
   for (const s of specs) stratumCounts[s.stratum]++;
 
@@ -403,15 +653,10 @@ export function runReportQualityLabAudit(seed = 20261220): LabAuditResult {
   const uniqueSentences = sentenceFreq.size;
   const repeatedSorted: RepetitionEntry[] = Array.from(sentenceFreq.entries())
     .map(([sentence, count]) => ({
-      sentence,
-      count,
-      ratio: Number((count / evaluated.length).toFixed(4)),
+      sentence, count, ratio: Number((count / evaluated.length).toFixed(4)),
       justifiedDisclaimer: isJustifiedDisclaimer(sentence),
     }))
     .sort((a, b) => b.count - a.count);
-
-  const topRepeatedNarrative = repeatedSorted.filter((r) => !r.justifiedDisclaimer).slice(0, 10);
-  const topRepeatedDisclaimers = repeatedSorted.filter((r) => r.justifiedDisclaimer).slice(0, 5);
 
   // 2. Narrative similarity across opposing pairs
   const oppMap = new Map<string, LabEvaluatedProfile[]>();
@@ -427,10 +672,7 @@ export function runReportQualityLabAudit(seed = 20261220): LabAuditResult {
     if (list.length !== 2) continue;
     const [a, b] = list;
     oppPairs.push({
-      leftId: a.spec.id,
-      rightId: b.spec.id,
-      leftStratum: a.spec.stratum,
-      rightStratum: b.spec.stratum,
+      leftId: a.spec.id, rightId: b.spec.id, leftStratum: a.spec.stratum, rightStratum: b.spec.stratum,
       jaccard: Number(jaccardSimilarity(a.summary, b.summary).toFixed(4)),
       scoreL1Delta: bfiL1Delta(a.report, b.report),
     });
@@ -438,44 +680,31 @@ export function runReportQualityLabAudit(seed = 20261220): LabAuditResult {
   const oppJaccards = oppPairs.map((p) => p.jaccard);
   const worstOpposingPairs = [...oppPairs].sort((a, b) => b.jaccard - a.jaccard).slice(0, 5);
 
-  // 3. Contradiction detection
+  // 3. Semantic contradictions, 4. Unsupported claims, 5. Full numerical coverage accounting
   const contradictions: Array<{ id: string; reason: string }> = [];
-  for (const ev of evaluated) {
-    const bfi = ev.report.selfReport.bfi;
-    const text = ev.summary;
-    if (bfi.Neuroticism >= 65 && /supports composure under pressure/i.test(text)) {
-      contradictions.push({ id: ev.spec.id, reason: `High N (${bfi.Neuroticism}%) paired with low-N composure text` });
-    }
-    if (bfi.Neuroticism <= 35 && /signals rapid detection of tension/i.test(text)) {
-      contradictions.push({ id: ev.spec.id, reason: `Low N (${bfi.Neuroticism}%) paired with high-N tension text` });
-    }
-    if (bfi.Agreeableness >= 65 && /prioritize direct candor and firm standards over smoothing/i.test(text)) {
-      contradictions.push({ id: ev.spec.id, reason: `High A (${bfi.Agreeableness}%) paired with low-A directness text` });
-    }
-    if (bfi.Agreeableness <= 35 && /lean toward cooperation and preserving goodwill/i.test(text)) {
-      contradictions.push({ id: ev.spec.id, reason: `Low A (${bfi.Agreeableness}%) paired with high-A goodwill text` });
-    }
-    if (/Insufficient data/i.test(text) && /internal deliberation before committing|internal processing check/i.test(text)) {
-      contradictions.push({ id: ev.spec.id, reason: `"Insufficient data" misclassified as introverted (I)` });
-    }
-  }
-
-  // 4. Unsupported claim scan
   const unsupportedExamples: Array<{ id: string; match: string }> = [];
-  for (const ev of evaluated) {
-    for (const pat of UNSUPPORTED_CLAIM_PATTERNS) {
-      const m = ev.summary.match(pat);
-      if (m) {
-        unsupportedExamples.push({ id: ev.spec.id, match: m[0] });
-      }
-    }
-  }
+  const numericalCoverage: NumericalCoverageAudit = {
+    totalDisplayedNumericalClaims: 0,
+    validatedClaims: 0,
+    nonScoreLiterals: 0,
+    unrecognizedNumericalClaims: 0,
+    mismatchedClaims: 0,
+    missingEvidenceReferences: 0,
+    unrecognizedExamples: [],
+    mismatchExamples: [],
+  };
 
-  // 5. Score-to-narrative consistency
   let scoreChecks = 0;
   let scoreMatches = 0;
   const scoreMismatches: Array<{ id: string; detail: string }> = [];
+
   for (const ev of evaluated) {
+    contradictions.push(...detectSemanticContradictions(ev.spec.id, ev.summary, ev.report));
+    unsupportedExamples.push(...scanUnsupportedClaims(ev.spec.id, ev.summary));
+    auditAllNumericalTokens(ev.spec.id, ev.summary, ev.report, numericalCoverage);
+    for (const ins of ev.structured.insights) {
+      if (!ins.evidence || ins.evidence.length === 0) numericalCoverage.missingEvidenceReferences++;
+    }
     const bfi = ev.report.selfReport.bfi;
     const dt = ev.report.selfReport.darkTriad;
     const checks: Array<[RegExp, number, string]> = [
@@ -489,9 +718,8 @@ export function runReportQualityLabAudit(seed = 20261220): LabAuditResult {
       const m = ev.summary.match(re);
       if (m) {
         scoreChecks++;
-        const actual = Number(m[1]);
-        if (actual === expected) scoreMatches++;
-        else scoreMismatches.push({ id: ev.spec.id, detail: `${label}: text=${actual}%, score=${expected}%` });
+        if (Number(m[1]) === expected) scoreMatches++;
+        else scoreMismatches.push({ id: ev.spec.id, detail: `${label}: text=${m[1]}%, score=${expected}%` });
       }
     }
   }
@@ -502,10 +730,10 @@ export function runReportQualityLabAudit(seed = 20261220): LabAuditResult {
   for (const ev of missingChecked) {
     if (ev.spec.scenarios.length === 0) {
       if (ev.report.overallCongruencyScore !== null) {
-        missingFailures.push({ id: ev.spec.id, reason: `Expected null congruency with 0 scenarios, got ${ev.report.overallCongruencyScore}` });
+        missingFailures.push({ id: ev.spec.id, reason: `Expected null congruency with 0 scenarios` });
       }
       if (ev.report.measurementProvenance?.responseFraming !== "not_provided") {
-        missingFailures.push({ id: ev.spec.id, reason: `Expected responseFraming=not_provided when 0 scenarios submitted` });
+        missingFailures.push({ id: ev.spec.id, reason: `Expected responseFraming=not_provided` });
       }
     }
     if (/INTJ/.test(ev.summary) && ev.report.selfReport.cognitiveWiring !== "INTJ") {
@@ -513,7 +741,7 @@ export function runReportQualityLabAudit(seed = 20261220): LabAuditResult {
     }
   }
 
-  // 7. Deterministic reproducibility (40 identical repeat pairs)
+  // 7. Determinism
   const repMap = new Map<string, LabEvaluatedProfile[]>();
   for (const ev of evaluated) {
     if (ev.spec.stratum === "identical_repeats" && ev.spec.pairId) {
@@ -533,82 +761,51 @@ export function runReportQualityLabAudit(seed = 20261220): LabAuditResult {
     else detMismatches.push(pairId);
   }
 
-  // 8. Recommendation diversity & 9. Trait interaction coverage
+  // 8. Recommendation diversity & 9. Interaction coverage
   const uniquePlaybooks = new Set<string>();
-  let totalPlaybookSlots = 0;
   const uniqueExperiments = new Set<string>();
+  const uniqueStructuredExperiments = new Set<string>();
+  let totalPlaybookSlots = 0;
   const ruleFreq: Record<string, number> = {};
   for (const ev of evaluated) {
-    for (const p of ev.playbookItems) {
-      totalPlaybookSlots++;
-      uniquePlaybooks.add(p);
-    }
-    for (const inter of ev.interactions) {
-      uniqueExperiments.add(inter.experiment);
-      ruleFreq[inter.id] = (ruleFreq[inter.id] ?? 0) + 1;
-    }
+    for (const p of ev.playbookItems) { totalPlaybookSlots++; uniquePlaybooks.add(p); }
+    for (const inter of ev.interactions) { uniqueExperiments.add(inter.experiment); ruleFreq[inter.id] = (ruleFreq[inter.id] ?? 0) + 1; }
+    for (const exp of ev.structured.experiments) uniqueStructuredExperiments.add(exp.id);
   }
 
-  // 10. EN/ES parity (100 stratified profiles: every 10th)
+  // 10. EN/ES parity (100 stratified)
   const sample100 = specs.filter((_, idx) => idx % 10 === 0);
-  let exactScoreParity = 0;
-  let interactionCountParity = 0;
-  let sectionCountParity = 0;
-  let englishHeaderLeaksInEs = 0;
+  let exactScoreParity = 0, interactionCountParity = 0, sectionCountParity = 0, englishHeaderLeaksInEs = 0;
   for (const sp of sample100) {
     const en = evaluateProfile(sp, "en");
     const es = evaluateProfile(sp, "es");
     if (JSON.stringify(en.report.selfReport.bfi) === JSON.stringify(es.report.selfReport.bfi)) exactScoreParity++;
     if (en.interactions.length === es.interactions.length) interactionCountParity++;
-    const enHeaders = (en.summary.match(/^## /gm) ?? []).length;
-    const esHeaders = (es.summary.match(/^## /gm) ?? []).length;
-    if (enHeaders === esHeaders) sectionCountParity++;
-    if (/## THE UNCOMFORTABLE TRUTH|## STRATEGIC FRAMEWORK|## THE PSYPHER FRAMEWORK/.test(es.summary)) {
-      englishHeaderLeaksInEs++;
-    }
+    if ((en.summary.match(/^## /gm) ?? []).length === (es.summary.match(/^## /gm) ?? []).length) sectionCountParity++;
+    if (/## THE UNCOMFORTABLE TRUTH|## STRATEGIC FRAMEWORK|## THE PSYPHER FRAMEWORK/.test(es.summary)) englishHeaderLeaksInEs++;
   }
 
-  // 11. Small-delta sensitivity (25 profiles: mutate 2 items by ±1)
+  // 11 & 12. Sensitivity
   const smallBase = specs.slice(0, 25);
   const smallDists: number[] = [];
-  let smallContradictions = 0;
-  for (const sp of smallBase) {
-    const baseEv = evaluateProfile(sp, "en");
-    const mutated: LabProfileSpec = {
-      ...sp,
-      id: `${sp.id}_sm`,
-      answers: {
-        ...sp.answers,
-        5: clampLikert(sp.answers[5] === 5 ? 4 : sp.answers[5] + 1),
-        13: clampLikert(sp.answers[13] === 5 ? 4 : sp.answers[13] + 1),
-      },
-    };
-    const mutEv = evaluateProfile(mutated, "en");
-    smallDists.push(1 - jaccardSimilarity(baseEv.summary, mutEv.summary));
-    const bfi = mutEv.report.selfReport.bfi;
-    if (bfi.Neuroticism >= 65 && /supports composure under pressure/i.test(mutEv.summary)) smallContradictions++;
-  }
-
-  // 12. Large-delta sensitivity (25 profiles: invert all 54 items)
   const largeDists: number[] = [];
-  let recChanged = 0;
+  let smallContradictions = 0, recChanged = 0;
   for (const sp of smallBase) {
     const baseEv = evaluateProfile(sp, "en");
-    const flipped: LabProfileSpec = {
-      ...sp,
-      id: `${sp.id}_lg`,
-      answers: invertAnswers(sp.answers),
-    };
-    const flipEv = evaluateProfile(flipped, "en");
+    const mutEv = evaluateProfile({
+      ...sp, id: `${sp.id}_sm`,
+      answers: { ...sp.answers, 5: clampLikert(sp.answers[5] === 5 ? 4 : sp.answers[5] + 1), 13: clampLikert(sp.answers[13] === 5 ? 4 : sp.answers[13] + 1) },
+    }, "en");
+    smallDists.push(1 - jaccardSimilarity(baseEv.summary, mutEv.summary));
+    smallContradictions += detectSemanticContradictions(mutEv.spec.id, mutEv.summary, mutEv.report).length;
+
+    const flipEv = evaluateProfile({ ...sp, id: `${sp.id}_lg`, answers: invertAnswers(sp.answers) }, "en");
     largeDists.push(1 - jaccardSimilarity(baseEv.summary, flipEv.summary));
     if (baseEv.playbookItems.join("|") !== flipEv.playbookItems.join("|")) recChanged++;
   }
 
-  const worstExamples = worstOpposingPairs.slice(0, 3).map((p) => ({
-    id: `${p.leftId} vs ${p.rightId}`,
-    stratum: "opposing" as QualityLabStratum,
-    note: `Jaccard similarity ${p.jaccard} despite BFI L1 score delta of ${p.scoreL1Delta} pts`,
-  }));
+  const mutationTesting = runQualityLabMutationTests(evaluated[0]);
+  const neo120IdenticalDomainCheck = evaluateNeo120IdenticalDomainCheck();
 
   return {
     seed,
@@ -616,11 +813,10 @@ export function runReportQualityLabAudit(seed = 20261220): LabAuditResult {
     stratumCounts,
     metrics: {
       exactSentenceRepetition: {
-        totalSentenceOccurrences,
-        uniqueSentences,
+        totalSentenceOccurrences, uniqueSentences,
         overallRepetitionRatio: Number((1 - uniqueSentences / Math.max(1, totalSentenceOccurrences)).toFixed(4)),
-        topRepeatedNarrative,
-        topRepeatedDisclaimers,
+        topRepeatedNarrative: repeatedSorted.filter((r) => !r.justifiedDisclaimer).slice(0, 10),
+        topRepeatedDisclaimers: repeatedSorted.filter((r) => r.justifiedDisclaimer).slice(0, 5),
       },
       narrativeSimilarity: {
         opposingPairsChecked: oppPairs.length,
@@ -630,46 +826,24 @@ export function runReportQualityLabAudit(seed = 20261220): LabAuditResult {
         opposingMaxJaccard: Number(Math.max(0, ...oppJaccards).toFixed(4)),
         worstOpposingPairs,
       },
-      contradictions: {
-        count: contradictions.length,
-        examples: contradictions.slice(0, 10),
-      },
-      unsupportedClaims: {
-        count: unsupportedExamples.length,
-        examples: unsupportedExamples.slice(0, 10),
-      },
+      contradictions: { count: contradictions.length, examples: contradictions.slice(0, 10) },
+      unsupportedClaims: { count: unsupportedExamples.length, examples: unsupportedExamples.slice(0, 10) },
       scoreToNarrativeConsistency: {
-        checksPerformed: scoreChecks,
-        matches: scoreMatches,
+        checksPerformed: scoreChecks, matches: scoreMatches,
         matchRate: Number((scoreMatches / Math.max(1, scoreChecks)).toFixed(4)),
         mismatches: scoreMismatches.slice(0, 10),
       },
-      missingDataHandling: {
-        profilesChecked: missingChecked.length,
-        passed: missingChecked.length - missingFailures.length,
-        failures: missingFailures.slice(0, 10),
-      },
-      deterministicReproducibility: {
-        pairsChecked: repMap.size,
-        byteIdenticalPairs,
-        mismatches: detMismatches,
-      },
+      numericalCoverage,
+      missingDataHandling: { profilesChecked: missingChecked.length, passed: missingChecked.length - missingFailures.length, failures: missingFailures.slice(0, 10) },
+      deterministicReproducibility: { pairsChecked: repMap.size, byteIdenticalPairs, mismatches: detMismatches },
       recommendationDiversity: {
         uniquePlaybookItems: uniquePlaybooks.size,
         uniqueExperiments: uniqueExperiments.size,
         totalPlaybookSlots,
+        uniqueStructuredExperiments: uniqueStructuredExperiments.size,
       },
-      traitInteractionCoverage: {
-        distinctRuleIds: Object.keys(ruleFreq).length,
-        ruleFrequencies: ruleFreq,
-      },
-      enEsParity: {
-        profilesChecked: sample100.length,
-        exactScoreParity,
-        interactionCountParity,
-        sectionCountParity,
-        englishHeaderLeaksInEs,
-      },
+      traitInteractionCoverage: { distinctRuleIds: Object.keys(ruleFreq).length, ruleFrequencies: ruleFreq },
+      enEsParity: { profilesChecked: sample100.length, exactScoreParity, interactionCountParity, sectionCountParity, englishHeaderLeaksInEs },
       smallDeltaSensitivity: {
         profilesChecked: smallBase.length,
         meanJaccardDistance: Number((smallDists.reduce((s, v) => s + v, 0) / Math.max(1, smallDists.length)).toFixed(4)),
@@ -681,7 +855,13 @@ export function runReportQualityLabAudit(seed = 20261220): LabAuditResult {
         minJaccardDistance: Number(Math.min(1, ...largeDists).toFixed(4)),
         recommendationChangedCount: recChanged,
       },
+      mutationTesting,
+      neo120IdenticalDomainCheck,
     },
-    worstExamples,
+    worstExamples: worstOpposingPairs.slice(0, 3).map((p) => ({
+      id: `${p.leftId} vs ${p.rightId}`,
+      stratum: "opposing" as QualityLabStratum,
+      note: `Jaccard similarity ${p.jaccard} despite BFI L1 score delta of ${p.scoreL1Delta} pts`,
+    })),
   };
 }

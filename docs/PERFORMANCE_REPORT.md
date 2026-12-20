@@ -144,3 +144,26 @@
 | Desktop Reduced Motion | `980` | `253` | `184 ms` | **`184 ms`** | `/_next/image?url=%2Flogo.webp&w=256&q=75` | `6 ms` | **`0`** | **`0 ms`** |
 
 - **Official Lighthouse CI:** Dedicated `lighthouse` job (`lighthouse@12.6.1`, 3-run medians for Desktop & Mobile, JSON + HTML artifacts) added to `.github/workflows/ci.yml`. Verify final Linux CI numbers directly in the GitHub Actions run summary once CI finishes.
+
+## Wave 4A — Lighthouse 12 LCP Attribution Fix & Hero SSR Paint Optimization (2026-12-20)
+
+- **Wave 3E Official Lighthouse CI Baseline (Run `#50603245212` — 5/5 GREEN):**
+  - Desktop: Perf **`100`**, A11y **`96`**, BP **`96`**, SEO **`100`**, FCP `289 ms`, LCP `810 ms`, TBT `0 ms`, CLS `0`
+  - Mobile: Perf **`86`**, A11y **`96`**, BP **`100`**, SEO **`100`**, FCP `1,060 ms`, LCP `4,267 ms`, TBT `6 ms`, CLS `0`
+- **Lighthouse 12 `lcpElement: null` Root Cause & Fix (`scripts/bench-lighthouse.mjs`):** Lighthouse 12 nests the LCP node inside `details.items[0].items[0].node` and the 4-phase breakdown (`TTFB`, `load_delay`, `load_time`, `render_delay`) inside `details.items[1].items`. Added `extractLcpDetails(audits)` to extract snippet, selector, resource URL, 4-phase timings, and `lcp-discovery-insight` cleanly.
+- **Wave 3E Mobile `4,267 ms` LCP Root Cause:** Actual element was the `128×32` nav `logo.webp` (`priority: "Low"`, `Render Delay: 2,493 ms`, `58%` of LCP) because `html.js-ready .hero-clip-notched { opacity: 0; }` hid the hero until GSAP ran, plus `<video poster="/assets/hero-bg-poster.jpg">` triggered a duplicate fetch alongside `/_next/image`.
+- **Fixes Applied:**
+  1. Removed `html.js-ready .hero-clip-notched { opacity: 0; }` and `html.js-ready .hero-reveal-wrap { clip-path: url(#hero-clip-reveal); }` in `src/app/globals.css`.
+  2. Set `#hero-reveal-circle` `r="1.5"`, removed GSAP `r: 0 → 1.5` hide and redundant logo `gsap.set`, added `fetchPriority="high"` to header `logo.webp` and `hero-bg-poster.jpg` `<Image>`, and removed duplicate `<video poster=...>` attribute in `src/app/page.tsx`.
+
+### Custom Local Benchmarks (`scripts/bench-perf.mjs`, 3-Run Medians, Actual Median-LCP Run)
+
+| Profile | Wire KB | JS Wire KB | FCP | LCP (Wave 3E → 4A) | Median LCP Element | CLS (W3C) | Custom Blocking (`>50ms`) |
+|---|---:|---:|---:|---:|---|---:|---:|
+| Desktop Broadband Cold | `2,309` | `257` | `172 ms` | `200 ms` → **`172 ms`** | `hero-bg-poster.jpg` (`w=1920`) | **`0`** | **`0 ms`** |
+| Desktop Broadband Warm | `7` | `0` | `124 ms` | `140 ms` → **`124 ms`** | `hero-bg-poster.jpg` (`w=1920`) | **`0`** | **`0 ms`** |
+| Mobile Cold (Unthrottled) | `935` | `253` | `164 ms` | `164 ms` → **`164 ms`** | `hero-bg-poster.jpg` (`w=640`) | **`0`** | **`0 ms`** |
+| **Mobile 4G + 4× CPU Cold** | **`761`** *(was `799`)* | `253` | **`1,764 ms`** *(was `2,016`)* | **`2,404 ms` → `1,808 ms` (-24.8%)** | `hero-bg-poster.jpg` (`w=640`) | **`0.0008`** | **`119 ms`** *(was `357`)* |
+| Desktop Reduced Motion | `941` | `253` | `160 ms` | `184 ms` → **`160 ms`** | `hero-bg-poster.jpg` (`w=1920`) | **`0`** | **`0 ms`** |
+
+*(Linux CI Official Lighthouse 12 results with non-null `lcpElement` verified separately post-push in GitHub Actions.)*

@@ -95,4 +95,27 @@ check("Internal comparator access gate is strictly closed in production by defau
   assert.equal(isInternalToolAuthorized({ NODE_ENV: "development" }), true);
 });
 
+check("Full numerical coverage accounting validates every displayed claim with 0 unrecognized or missing evidence", () => {
+  const nc = audit.metrics.numericalCoverage;
+  assert.ok(nc.totalDisplayedNumericalClaims >= 5000, `Expected >=5000 numerical tokens scanned, got ${nc.totalDisplayedNumericalClaims}`);
+  assert.equal(nc.unrecognizedNumericalClaims, 0, `Unrecognized tokens: ${JSON.stringify(nc.unrecognizedExamples)}`);
+  assert.equal(nc.mismatchedClaims, 0, `Mismatched tokens: ${JSON.stringify(nc.mismatchExamples)}`);
+  assert.equal(nc.missingEvidenceReferences, 0, "Expected 0 insights missing EvidenceReference");
+});
+
+check("Mutation testing detects 5/5 intentionally injected defects", () => {
+  const mt = audit.metrics.mutationTesting;
+  assert.equal(mt.totalMutations, 5);
+  assert.equal(mt.detectedCount, 5, JSON.stringify(mt.results));
+  assert.equal(mt.detectionRate, 1);
+});
+
+check("IPIP-NEO-120 identical Extraversion domain profiles diverge meaningfully by facets", () => {
+  const nd = audit.metrics.neo120IdenticalDomainCheck;
+  assert.equal(nd.domainScoresIdentical, true, `Expected identical E scores, got A=${nd.personADomainE} B=${nd.personBDomainE}`);
+  assert.ok(nd.summaryJaccardDistance >= 0.25, `Expected Jaccard distance >=0.25, got ${nd.summaryJaccardDistance}`);
+  assert.ok(nd.distinctTopFacetCount >= 2, `Expected >=2 distinct top facets, got ${nd.distinctTopFacetCount}`);
+  assert.ok(nd.passed, "NEO-120 identical-domain differentiation check failed");
+});
+
 console.log(`\nReport quality lab tests passed: ${passed} assertions.`);

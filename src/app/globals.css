@@ -121,14 +121,6 @@ body {
   .hero-clip-notched {
     clip-path: url(#hero-clip-notched);
   }
-  html.js-ready .hero-reveal-wrap {
-    clip-path: url(#hero-clip-reveal);
-  }
-}
-
-/* Prevent FOUC: Hide notched hero section initially if JS is active, so GSAP can animate the reveal */
-html.js-ready .hero-clip-notched {
-  opacity: 0;
 }
 
 /* Lumen-style Mesh Gradient Blob Animations */
