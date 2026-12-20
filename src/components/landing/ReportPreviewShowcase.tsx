@@ -33,7 +33,7 @@ export default function ReportPreviewShowcase({ cardRef }: ReportPreviewShowcase
   }, []);
 
   return (
-    <div className="flex-1 w-full report-card relative">
+    <div className="flex-1 w-full report-card relative" data-testid="marketing-preview-card">
       <div
         ref={cardRef}
         className="relative w-full aspect-[4/5] bg-[#141418] rounded-2xl border border-white/10 p-7 sm:p-8 shadow-2xl overflow-hidden flex flex-col"

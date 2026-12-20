@@ -1041,7 +1041,7 @@ function ReportContent() {
       >
         <header className="sticky top-0 z-30 flex-shrink-0 px-3 sm:px-6 py-3 sm:py-4 flex flex-row justify-between items-center gap-2 border-b border-zinc-900 bg-black/75 backdrop-blur-xl font-outfit overflow-x-hidden">
           <div className="flex items-center gap-2 shrink-0 cursor-pointer group" onClick={() => router.push("/")}>
-            <Image src="/logo.svg" alt="Psypher Logo" width={120} height={32} unoptimized className="h-6 sm:h-8 w-auto invert transition-opacity duration-300 group-hover:opacity-75" />
+            <Image src="/logo.webp" alt="Psypher Logo" width={120} height={32} unoptimized className="h-6 sm:h-8 w-auto invert transition-opacity duration-300 group-hover:opacity-75" />
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-3 md:gap-4 min-w-0 shrink-0">

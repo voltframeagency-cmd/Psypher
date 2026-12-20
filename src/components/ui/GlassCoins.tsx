@@ -1,7 +1,9 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { probeWebGL2Support } from '@/lib/webgl/capabilities';
+import { GlassCoinsFallback } from '@/components/ui/WebGLStaticFallbacks';
 
 import './GlassCoins.css';
 
@@ -377,6 +379,7 @@ export function GlassCoins({
 }: GlassCoinsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [webglState, setWebglState] = useState<'initializing' | 'active' | 'fallback'>('initializing');
   const settingsRef = useRef({
     colors,
     backgroundColor,
@@ -412,19 +415,49 @@ export function GlassCoins({
   useEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
-    const gl = canvas?.getContext('webgl2', {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: 'high-performance',
-    });
-    if (!container || !canvas || !gl) return undefined;
+    let effectDisposed = false;
+    const setSafeState = (next: 'initializing' | 'active' | 'fallback'): void => {
+      if (effectDisposed) return;
+      queueMicrotask(() => {
+        if (!effectDisposed) setWebglState(next);
+      });
+    };
+
+    if (!container || !canvas) return undefined;
+
+    const probe = probeWebGL2Support();
+    if (!probe.supported) {
+      console.warn(`[GlassCoins] WebGL2 unavailable (${probe.reason}); using static fallback.`);
+      setSafeState('fallback');
+      return undefined;
+    }
+
+    let gl: WebGL2RenderingContext | null = null;
+    try {
+      gl = canvas.getContext('webgl2', {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: 'high-performance',
+      });
+    } catch (err) {
+      console.warn('[GlassCoins] WebGL2 context threw:', err);
+      setSafeState('fallback');
+      return undefined;
+    }
+    if (!gl) {
+      setSafeState('fallback');
+      return undefined;
+    }
 
     const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX);
     const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT);
     const program = gl.createProgram();
-    if (!vs || !fs || !program) return undefined;
+    if (!vs || !fs || !program) {
+      setSafeState('fallback');
+      return undefined;
+    }
     gl.attachShader(program, vs);
     gl.attachShader(program, fs);
     gl.linkProgram(program);
@@ -432,6 +465,7 @@ export function GlassCoins({
     gl.deleteShader(fs);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       gl.deleteProgram(program);
+      setSafeState('fallback');
       return undefined;
     }
 
@@ -594,6 +628,15 @@ export function GlassCoins({
       wake();
     };
 
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      alive = false;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      setSafeState('fallback');
+    };
+
+    canvas.addEventListener('webglcontextlost', onContextLost);
     const resizeObs = new ResizeObserver(resize);
     resizeObs.observe(container);
     const interObs = new IntersectionObserver((entries) => {
@@ -606,30 +649,51 @@ export function GlassCoins({
     interObs.observe(container);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-    resize();
-    wake();
-
-    return () => {
+    try {
+      resize();
+      wake();
+      setSafeState('active');
+    } catch (err) {
+      console.warn('[GlassCoins] Initial render threw:', err);
       alive = false;
       cancelAnimationFrame(raf);
+      setSafeState('fallback');
+    }
+
+    return () => {
+      effectDisposed = true;
+      alive = false;
+      cancelAnimationFrame(raf);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       resizeObs.disconnect();
       interObs.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       gl.deleteBuffer(buf);
       gl.deleteVertexArray(vao);
       gl.deleteProgram(program);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      try {
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+      } catch {
+        // Ignore cleanup errors.
+      }
     };
   }, []);
 
   return (
     <div
       ref={containerRef}
+      data-webgl-component="glass-coins"
+      data-webgl-state={webglState}
       className={`glass-coins-container${className ? ` ${className}` : ''}`}
       style={style}
       aria-hidden="true"
     >
-      <canvas ref={canvasRef} className="glass-coins-canvas" />
+      <canvas
+        ref={canvasRef}
+        className="glass-coins-canvas"
+        style={webglState === 'fallback' ? { display: 'none' } : undefined}
+      />
+      {webglState === 'fallback' ? <GlassCoinsFallback /> : null}
     </div>
   );
 }

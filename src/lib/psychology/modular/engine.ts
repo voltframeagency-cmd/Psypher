@@ -2,6 +2,10 @@ import {
   MODULAR_REGISTRY,
   type PsychometricModuleDefinition,
 } from "@/lib/psychology/modular/registry";
+import {
+  IPIP_NEO_120_ITEMS,
+  IPIP_NEO_120_METADATA,
+} from "@/lib/psychology/modular/ipip-neo-120";
 
 export interface ModularDimensionResult {
   id: string;
@@ -213,4 +217,99 @@ export function clearModuleProgress(
 ): void {
   if (!storage) return;
   storage.removeItem(`${STORAGE_PREFIX}${moduleId}`);
+}
+
+export interface IpipNeo120FacetResult {
+  facetCode: string;
+  facetLabel: string;
+  domain: string;
+  status: "directly_assessed" | "insufficient_information";
+  score: number | null; // Raw linear 0–100 transformation (NOT normative percentile)
+  rawMean: number | null; // 1.00–5.00 scale mean
+  answeredCount: number;
+  expectedCount: number;
+}
+
+export interface IpipNeo120FacetSnapshot {
+  instrumentId: typeof IPIP_NEO_120_METADATA.instrumentId;
+  version: typeof IPIP_NEO_120_METADATA.version;
+  scoringKeyVersion: typeof IPIP_NEO_120_METADATA.scoringKeyVersion;
+  scaleType: "raw_linear_percentage_non_normative";
+  normativePercentilesAvailable: false;
+  scaleDisclaimer: string;
+  domains: ModularDimensionResult[];
+  facets: IpipNeo120FacetResult[];
+  invalidItems: string[];
+  overallStatus: "complete" | "partial" | "insufficient_information";
+  reproducibilityDigest: string;
+}
+
+/**
+ * Facet- and domain-level scorer for the experimental authoritative Johnson (2014)
+ * IPIP-NEO-120 instrument. Never fabricates normative percentiles or imputes
+ * missing responses (requires >=3 of 4 items per facet, >=80% per domain).
+ */
+export function scoreIpipNeo120Facets(
+  responses: Record<string, number>
+): IpipNeo120FacetSnapshot {
+  const domainSnapshot = scoreModularResponses("ipip-neo-120-v1", responses);
+  const byFacet = new Map<string, typeof IPIP_NEO_120_ITEMS>();
+  for (const item of IPIP_NEO_120_ITEMS) {
+    const list = byFacet.get(item.facetCode) ?? [];
+    list.push(item);
+    byFacet.set(item.facetCode, list);
+  }
+
+  const facets: IpipNeo120FacetResult[] = [];
+  for (const [facetCode, items] of byFacet.entries()) {
+    let sum = 0;
+    let answeredCount = 0;
+    for (const item of items) {
+      const v = responses[item.id];
+      if (Number.isInteger(v) && v >= 1 && v <= 5) {
+        sum += item.keyed === "+" ? v : 6 - v;
+        answeredCount++;
+      }
+    }
+    const expectedCount = items.length;
+    if (answeredCount < 3) {
+      facets.push({
+        facetCode,
+        facetLabel: items[0].facetLabel,
+        domain: items[0].domain,
+        status: "insufficient_information",
+        score: null,
+        rawMean: null,
+        answeredCount,
+        expectedCount,
+      });
+      continue;
+    }
+    const rawMean = Number((sum / answeredCount).toFixed(2));
+    const score = Math.round(((sum / answeredCount - 1) / 4) * 100);
+    facets.push({
+      facetCode,
+      facetLabel: items[0].facetLabel,
+      domain: items[0].domain,
+      status: "directly_assessed",
+      score: Math.max(0, Math.min(100, score)),
+      rawMean,
+      answeredCount,
+      expectedCount,
+    });
+  }
+
+  return {
+    instrumentId: IPIP_NEO_120_METADATA.instrumentId,
+    version: IPIP_NEO_120_METADATA.version,
+    scoringKeyVersion: IPIP_NEO_120_METADATA.scoringKeyVersion,
+    scaleType: "raw_linear_percentage_non_normative",
+    normativePercentilesAvailable: false,
+    scaleDisclaimer: IPIP_NEO_120_METADATA.scaleDisclaimer,
+    domains: domainSnapshot.dimensions,
+    facets,
+    invalidItems: domainSnapshot.invalidItems,
+    overallStatus: domainSnapshot.overallStatus,
+    reproducibilityDigest: domainSnapshot.reproducibilityDigest,
+  };
 }

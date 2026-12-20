@@ -102,6 +102,9 @@ export function RadarChartSection({ isActive }: { isActive: boolean }) {
           return (
             <div
               key={trait.name}
+              data-testid="marketing-preview-trait-row"
+              data-trait={trait.name}
+              data-score={trait.val}
               className={cn(
                 "flex items-center justify-between py-1.5 px-2 rounded-lg border border-transparent transition-colors duration-200 cursor-pointer",
                 isHovered ? "bg-white/[0.07] border-white/10" : ""
@@ -275,6 +278,9 @@ export function RingChartSection({ isActive }: { isActive: boolean }) {
           return (
             <div
               key={trait.name}
+              data-testid="marketing-preview-trait-row"
+              data-trait={trait.name}
+              data-score={trait.val}
               className={cn(
                 "flex items-center justify-between py-1.5 px-2 rounded-lg border border-transparent transition-colors duration-200 cursor-pointer",
                 isHovered ? "bg-white/[0.07] border-white/10" : ""

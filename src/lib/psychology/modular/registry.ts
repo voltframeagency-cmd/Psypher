@@ -1,3 +1,5 @@
+import { IPIP_NEO_120_ITEMS, IPIP_NEO_120_METADATA } from "@/lib/psychology/modular/ipip-neo-120";
+
 export type ModuleLicenseStatus =
   | "public_domain"
   | "licensing_pending_or_original_beta"
@@ -81,28 +83,39 @@ export const MODULAR_REGISTRY: Record<
   "ipip-neo-120-v1": {
     id: "ipip-neo-120-v1",
     title: "Deep Profile (IPIP-NEO-120)",
-    purpose: "Premium 5-domain, 30-facet personality assessment in the public domain.",
-    version: "1.0.0",
-    scoringKeyVersion: "johnson-ipip-neo-120-key-1.0.0",
+    purpose: "Premium 5-domain, 30-facet personality assessment in the public domain (experimental).",
+    version: IPIP_NEO_120_METADATA.version,
+    scoringKeyVersion: IPIP_NEO_120_METADATA.scoringKeyVersion,
     licenseStatus: "public_domain",
-    citation: "Johnson, J. A. (2014). Journal of Research in Personality, 51, 78-89.",
-    itemCount: 120,
+    citation: IPIP_NEO_120_METADATA.citation,
+    itemCount: IPIP_NEO_120_METADATA.itemCount,
     estimatedMinutes: 16,
-    scaleMin: 1,
-    scaleMax: 5,
+    scaleMin: IPIP_NEO_120_METADATA.scaleMin,
+    scaleMax: IPIP_NEO_120_METADATA.scaleMax,
     provenanceClass: "directly_assessed",
     itemReusePolicy: {
       canReuseFrom: [],
       rationale:
         "IPIP-50 responses MUST NOT be blindly reused here: Goldberg's lexical Factor Markers differ in wording, factor orientation (Emotional Stability vs Neuroticism; Intellect vs Openness), and lack 30-facet structure.",
     },
-    dimensions: [
-      { id: "NEUROTICISM", label: "Neuroticism", plusItems: makeSeq("neo_n", 1, 16), minusItems: makeSeq("neo_n", 17, 8), minCompletionRatio: 0.8 },
-      { id: "EXTRAVERSION", label: "Extraversion", plusItems: makeSeq("neo_e", 1, 16), minusItems: makeSeq("neo_e", 17, 8), minCompletionRatio: 0.8 },
-      { id: "OPENNESS", label: "Openness to Experience", plusItems: makeSeq("neo_o", 1, 14), minusItems: makeSeq("neo_o", 15, 10), minCompletionRatio: 0.8 },
-      { id: "AGREEABLENESS", label: "Agreeableness", plusItems: makeSeq("neo_a", 1, 14), minusItems: makeSeq("neo_a", 15, 10), minCompletionRatio: 0.8 },
-      { id: "CONSCIENTIOUSNESS", label: "Conscientiousness", plusItems: makeSeq("neo_c", 1, 16), minusItems: makeSeq("neo_c", 17, 8), minCompletionRatio: 0.8 },
-    ],
+    dimensions: (
+      [
+        ["NEUROTICISM", "Neuroticism"],
+        ["EXTRAVERSION", "Extraversion"],
+        ["OPENNESS", "Openness to Experience"],
+        ["AGREEABLENESS", "Agreeableness"],
+        ["CONSCIENTIOUSNESS", "Conscientiousness"],
+      ] as const
+    ).map(([id, label]) => {
+      const domainItems = IPIP_NEO_120_ITEMS.filter((it) => it.domain === id);
+      return {
+        id,
+        label,
+        plusItems: domainItems.filter((it) => it.keyed === "+").map((it) => it.id),
+        minusItems: domainItems.filter((it) => it.keyed === "-").map((it) => it.id),
+        minCompletionRatio: 0.8,
+      };
+    }),
   },
   "attachment-mod-v1": {
     id: "attachment-mod-v1",

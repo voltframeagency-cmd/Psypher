@@ -6,6 +6,12 @@ import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { ArrowRight, Check } from 'lucide-react';
 import LazyMount from "@/components/ui/LazyMount";
+import WebGLErrorBoundary from "@/components/ui/WebGLErrorBoundary";
+import {
+  CrystalizedBallFallback,
+  GlassCoinsFallback,
+  LaserFlowFallback,
+} from "@/components/ui/WebGLStaticFallbacks";
 
 const CrystalizedBall = dynamic(() => import('@/components/ui/CrystalizedBall'), { ssr: false });
 const LaserFlow = dynamic(() => import('@/components/ui/LaserFlow'), { ssr: false });
@@ -475,10 +481,11 @@ export default function LandingPage() {
         <div className="flex items-center gap-3 md:absolute md:left-[9.5%] md:top-[calc(8vh-0.16*var(--padding))] md:-translate-x-1/2 md:-translate-y-1/2 transition-all duration-500">
           <Image 
             ref={logoRef}
-            src="/logo.svg" 
+            src="/logo.webp" 
             alt="Psypher Logo" 
             width={180}
             height={48}
+            priority
             className="h-8 md:h-12 w-auto invert hue-rotate-180 md:invert-0 md:hue-rotate-0 transition-all duration-500"
           />
         </div>
@@ -1088,20 +1095,27 @@ export default function LandingPage() {
             className="lg:col-span-5 flex items-center justify-center pointer-events-none"
           >
             <LazyMount
+              testId="lazy-crystalized-ball"
               rootMargin="600px 0px"
               skipWhenReducedMotion
+              fallback={<CrystalizedBallFallback />}
               className="w-[340px] h-[340px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] xl:w-[600px] xl:h-[600px] shrink-0"
             >
-              <CrystalizedBall
-                preset="plasma"
-                theme="dark"
-                color="#7c3aed"
-                size={0.7}
-                crackle={0}
-                fill={0.5}
-                interactive
-                hoverStrength={0.7}
-              />
+              <WebGLErrorBoundary
+                name="CrystalizedBall"
+                fallback={<CrystalizedBallFallback />}
+              >
+                <CrystalizedBall
+                  preset="plasma"
+                  theme="dark"
+                  color="#7c3aed"
+                  size={0.7}
+                  crackle={0}
+                  fill={0.5}
+                  interactive
+                  hoverStrength={0.7}
+                />
+              </WebGLErrorBoundary>
             </LazyMount>
           </div>
         </div>
@@ -1110,7 +1124,9 @@ export default function LandingPage() {
       {/* Section 4: Report Preview */}
       <section className="bg-[#0F0F0F] text-[#F5F0EB] pt-44 pb-32 px-8 md:px-24 overflow-hidden relative">
         <LazyMount
+          testId="lazy-laser-flow"
           rootMargin="700px 0px"
+          fallback={<LaserFlowFallback />}
           className="absolute inset-0 z-[5] pointer-events-none"
         >
           <div
@@ -1121,22 +1137,27 @@ export default function LandingPage() {
               maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.82) 15%, black 28%)',
             }}
           >
-            <LaserFlow
-              surfaceRef={reportCardRef}
-              beamPosition={0.6}
-              beamRelativeToSurface={0.82}
-              color="#410abe"
-              intensity={1.75}
-              flare={1.45}
-              spread={1.05}
-              spill={1}
-              fog={0.2}
-              dust={1.5}
-              revealRadius={220}
-              revealOpacity={0.6}
-              intro={false}
-              dpr={1.5}
-            />
+            <WebGLErrorBoundary
+              name="LaserFlow"
+              fallback={<LaserFlowFallback />}
+            >
+              <LaserFlow
+                surfaceRef={reportCardRef}
+                beamPosition={0.6}
+                beamRelativeToSurface={0.82}
+                color="#410abe"
+                intensity={1.75}
+                flare={1.45}
+                spread={1.05}
+                spill={1}
+                fog={0.2}
+                dust={1.5}
+                revealRadius={220}
+                revealOpacity={0.6}
+                intro={false}
+                dpr={1.5}
+              />
+            </WebGLErrorBoundary>
           </div>
         </LazyMount>
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16 relative z-10">
@@ -1154,6 +1175,7 @@ export default function LandingPage() {
             </Link>
           </div>
           <LazyMount
+            testId="lazy-report-preview"
             rootMargin="700px 0px"
             className="flex-1 w-full"
             fallback={
@@ -1246,20 +1268,27 @@ export default function LandingPage() {
       {/* Section 6: Pricing */}
       <section id="pricing" className="relative py-32 px-8 md:px-24 bg-[#FAFAF8] text-[#111111] overflow-hidden">
         <LazyMount
+          testId="lazy-glass-coins"
           rootMargin="600px 0px"
           skipWhenReducedMotion
+          fallback={<GlassCoinsFallback />}
           className="absolute inset-0 z-0 pointer-events-none opacity-90"
         >
-          <GlassCoins
-            colors={['#937cc4', '#bb00ce']}
-            backgroundColor="#fafaf8"
-            count={10}
-            size={0.36}
-            thickness={0.22}
-            bevel={0.3}
-            ior={1.45}
-            dispersion={0.5}
-          />
+          <WebGLErrorBoundary
+            name="GlassCoins"
+            fallback={<GlassCoinsFallback />}
+          >
+            <GlassCoins
+              colors={['#937cc4', '#bb00ce']}
+              backgroundColor="#fafaf8"
+              count={10}
+              size={0.36}
+              thickness={0.22}
+              bevel={0.3}
+              ior={1.45}
+              dispersion={0.5}
+            />
+          </WebGLErrorBoundary>
         </LazyMount>
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="text-center mb-20">
@@ -1341,7 +1370,7 @@ export default function LandingPage() {
           <div className="flex items-center gap-2 mb-4 md:mb-0">
             <Image 
               ref={footerLogoRef}
-              src="/logo.svg" 
+              src="/logo.webp" 
               alt="Psypher Logo" 
               width={120}
               height={32}

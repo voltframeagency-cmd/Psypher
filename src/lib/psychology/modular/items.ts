@@ -1,3 +1,5 @@
+import { IPIP_NEO_120_ITEMS } from "@/lib/psychology/modular/ipip-neo-120";
+
 /**
  * Experimental public-domain item specifications for Psypher's modular track.
  * Strictly isolated behind `isModularExperimentalEnabled()` (dev-only flag).
@@ -88,6 +90,12 @@ export const IPIP_NEO_120_FACETS: Record<string, string[]> = {
 
 export const MODULE_SAMPLE_ITEMS: Record<string, ModularItemSpec[]> = {
   "ipip-50-v1": IPIP_50_ITEMS,
+  "ipip-neo-120-v1": IPIP_NEO_120_ITEMS.map((it) => ({
+    id: it.id,
+    dimensionId: it.domain,
+    keyed: it.keyed,
+    prompt: it.prompt,
+  })),
   "values-mod-v1": [
     { id: "val_ag_1", dimensionId: "AUTONOMY_GROWTH", keyed: "+", prompt: "I prioritize freedom to shape my own direction over predictable security." },
     { id: "val_ag_2", dimensionId: "AUTONOMY_GROWTH", keyed: "+", prompt: "Learning unfamiliar skills energizes me more than perfecting routine tasks." },

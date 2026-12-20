@@ -8,6 +8,7 @@ interface LazyMountProps {
   className?: string;
   skipWhenReducedMotion?: boolean;
   fallback?: React.ReactNode;
+  testId?: string;
 }
 
 /**
@@ -21,6 +22,7 @@ export default function LazyMount({
   className = "",
   skipWhenReducedMotion = false,
   fallback = null,
+  testId,
 }: LazyMountProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [shouldMount, setShouldMount] = useState(false);
@@ -52,7 +54,13 @@ export default function LazyMount({
   }, [rootMargin, shouldMount, skipWhenReducedMotion]);
 
   return (
-    <div ref={hostRef} className={className}>
+    <div
+      ref={hostRef}
+      data-testid={testId}
+      data-lazy-mounted={shouldMount ? "true" : "false"}
+      data-webgl-state={shouldMount ? "mounted" : "deferred"}
+      className={className}
+    >
       {shouldMount ? children : fallback}
     </div>
   );

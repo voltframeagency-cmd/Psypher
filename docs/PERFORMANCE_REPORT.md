@@ -126,3 +126,21 @@
 - **7-Scenario CLS Matrix (`npm run qa:cls`):** **`0.0000` on ALL 7/7 scenarios** (`entries: []`).
 - \*Note on `mobile_4g_4xcpu_cold` LCP (`5,024 ms`): `logo.svg` was reported late under 4× CPU + 1.6 Mbps emulation (`150ms RTT`); FCP dropped `2,120 ms → 1,536 ms` and custom blocking plunged **`1,541 ms → 106 ms`**.
 - **Official Lighthouse CLI (`npm run bench:lighthouse`):** Script fixed to auto-detect Playwright Chromium binary (`CHROME_PATH`), but local execution hit transient Windows disk-space `ENOSPC` during `npx --yes lighthouse` cache download (`4.75 GB` free after `npm cache clean --force`). Ready to run cleanly in Linux CI.
+
+## Wave 3E — Corrected Median-Run LCP Attribution & `logo.svg` Root-Cause Fix (2026-12-20)
+
+- **Attribution Bug Fixed (`scripts/bench-perf.mjs`):** Previously `lcpMs` took the median across 3 runs while `lcpElement` hardcoded `passes[1]`. Now `lcpMs`, `lcpElement`, `lcpCandidates`, and `lcpTimingBreakdown` (`ttfbMs`, `resourceRequestStartMs`, `resourceResponseEndMs`, `resourceDownloadMs`, `renderDelayMs`, `blockingResources`) are all extracted from the **actual median-LCP pass** (sorted by `lcpMs`), plus all 3 `individualRuns` saved.
+- **Root Cause Confirmed by Trace:** Across all 3 `mobile_4g_4xcpu_cold` runs (`5,064 / 5,220 / 5,064 ms`), `/logo.svg` was a **`245,993 byte` (`169,067 B` compressed)** Canva SVG wrapper embedding two base64 PNGs (`22,568 B` + `160,965 B`), causing a **`2,874 ms` download** on 1.6 Mbps 4G for a `128×32` logo (`ttfbMs: 150`, `requestStart: 2,094`, `download: 2,874`, `renderDelay: 96`).
+- **Fix Applied:** Archived master to `assets-masters/logo-master.svg`, exported crisp `512×128` transparent `public/logo.webp` (`15,780 B` on disk; **`5,248 B` via Next Image optimization — `-96.9%` wire reduction**), updated all 4 references, and added `priority` on the header `<Image>`.
+
+### Before vs After (3-Run Medians, Actual Median-LCP Run)
+
+| Profile | Wire KB | JS Wire KB | FCP | LCP (Before → After) | Median LCP Resource | Download ms (Before → After) | CLS (W3C) | Custom Blocking (`>50ms`) |
+|---|---:|---:|---:|---:|---|---:|---:|---:|
+| Desktop Broadband Cold | `2,347` *(was `2,507`)* | `257` | `200 ms` | `252 ms` → **`200 ms`** | `/_next/image?url=%2Flogo.webp&w=256&q=75` (`5,248 B`) | `23` → **`6 ms`** | **`0`** | **`0 ms`** |
+| Desktop Broadband Warm | `8` | `0` | `140 ms` | **`140 ms`** | `/_next/image?url=%2Flogo.webp&w=256&q=75` | `0 ms` | **`0`** | **`0 ms`** |
+| Mobile Cold (Unthrottled) | `973` | `253` | `164 ms` | **`164 ms`** | `/_next/image?url=%2Flogo.webp&w=256&q=75` | `14 ms` | **`0`** | **`0 ms`** |
+| **Mobile 4G + 4× CPU Cold** | **`799`** *(was `959`)* | `253` | `2,016 ms` | **`5,064 ms` → `2,404 ms` (-52.5%)** | `/_next/image?url=%2Flogo.webp&w=256&q=75` (`5,248 B`) | `2,874` → **`310 ms`** | **`0`** | `357 ms` |
+| Desktop Reduced Motion | `980` | `253` | `184 ms` | **`184 ms`** | `/_next/image?url=%2Flogo.webp&w=256&q=75` | `6 ms` | **`0`** | **`0 ms`** |
+
+- **Official Lighthouse CI:** Dedicated `lighthouse` job (`lighthouse@12.6.1`, 3-run medians for Desktop & Mobile, JSON + HTML artifacts) added to `.github/workflows/ci.yml`. Verify final Linux CI numbers directly in the GitHub Actions run summary once CI finishes.

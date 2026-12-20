@@ -1,6 +1,8 @@
 "use client";
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { Renderer, Program, Mesh, Triangle } from 'ogl';
+import { isReducedMotionPreferred, probeWebGL1Or2Support } from '@/lib/webgl/capabilities';
+import { LiquidChromeFallback } from '@/components/ui/WebGLStaticFallbacks';
 
 interface LiquidChromeProps extends React.HTMLAttributes<HTMLDivElement> {
   baseColor?: [number, number, number];
@@ -22,15 +24,49 @@ export const LiquidChrome: React.FC<LiquidChromeProps> = ({
   ...props
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [webglState, setWebglState] = useState<'initializing' | 'active' | 'fallback'>('initializing');
 
   useEffect(() => {
-    if (!containerRef.current) return;
-
     const container = containerRef.current;
-    
-    // Create custom OGL Renderer
-    const renderer = new Renderer({ antialias: true, alpha: true });
-    const gl = renderer.gl;
+    if (!container) return;
+
+    let effectDisposed = false;
+    const setSafeState = (next: 'initializing' | 'active' | 'fallback'): void => {
+      if (effectDisposed) return;
+      queueMicrotask(() => {
+        if (!effectDisposed) setWebglState(next);
+      });
+    };
+
+    if (isReducedMotionPreferred()) {
+      setSafeState('fallback');
+      return;
+    }
+
+    const probe = probeWebGL1Or2Support();
+    if (!probe.supported) {
+      console.warn(`[LiquidChrome] WebGL unavailable (${probe.reason}); using static fallback.`);
+      setSafeState('fallback');
+      return;
+    }
+
+    let renderer: Renderer | null = null;
+    let animationId = 0;
+    let disposed = false;
+
+    try {
+      renderer = new Renderer({ antialias: true, alpha: true });
+    } catch (err) {
+      console.warn('[LiquidChrome] Renderer init threw:', err);
+      setSafeState('fallback');
+      return;
+    }
+    const activeRenderer = renderer;
+    const gl = activeRenderer.gl;
+    if (!gl || gl.isContextLost()) {
+      setSafeState('fallback');
+      return;
+    }
     gl.clearColor(0, 0, 0, 0);
 
     const vertexShader = `
@@ -109,7 +145,7 @@ export const LiquidChrome: React.FC<LiquidChromeProps> = ({
       if (!container) return;
       const width = container.clientWidth;
       const height = container.clientHeight;
-      renderer.setSize(width, height);
+      activeRenderer.setSize(width, height);
       const resUniform = program.uniforms.uResolution.value;
       resUniform[0] = gl.canvas.width;
       resUniform[1] = gl.canvas.height;
@@ -146,12 +182,27 @@ export const LiquidChrome: React.FC<LiquidChromeProps> = ({
       window.addEventListener('touchmove', handleTouchMove);
     }
 
-    let animationId: number;
+    let active = true;
     function update(t: number) {
-      animationId = requestAnimationFrame(update);
-      program.uniforms.uTime.value = t * 0.001 * speed;
-      renderer.render({ scene: mesh });
+      if (!active || disposed || !renderer) return;
+      try {
+        animationId = requestAnimationFrame(update);
+        program.uniforms.uTime.value = t * 0.001 * speed;
+        renderer.render({ scene: mesh });
+      } catch (err) {
+        console.warn('[LiquidChrome] Render threw:', err);
+        active = false;
+        cancelAnimationFrame(animationId);
+        setSafeState('fallback');
+      }
     }
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      active = false;
+      cancelAnimationFrame(animationId);
+      setSafeState('fallback');
+    };
+    gl.canvas.addEventListener('webglcontextlost', onContextLost);
     animationId = requestAnimationFrame(update);
 
     gl.canvas.style.position = 'absolute';
@@ -162,9 +213,14 @@ export const LiquidChrome: React.FC<LiquidChromeProps> = ({
     gl.canvas.style.pointerEvents = 'none';
 
     container.appendChild(gl.canvas);
+    setSafeState('active');
 
     return () => {
+      effectDisposed = true;
+      disposed = true;
+      active = false;
       cancelAnimationFrame(animationId);
+      gl.canvas.removeEventListener('webglcontextlost', onContextLost);
       window.removeEventListener('resize', resize);
       if (interactive) {
         window.removeEventListener('mousemove', handleMouseMove);
@@ -173,11 +229,25 @@ export const LiquidChrome: React.FC<LiquidChromeProps> = ({
       if (gl.canvas.parentElement) {
         gl.canvas.parentElement.removeChild(gl.canvas);
       }
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      try {
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+      } catch {
+        // Ignore cleanup errors.
+      }
     };
   }, [baseColor, speed, amplitude, frequencyX, frequencyY, interactive]);
 
-  return <div ref={containerRef} className={`absolute inset-0 w-full h-full overflow-hidden ${className}`} {...props} />;
+  return (
+    <div
+      ref={containerRef}
+      data-webgl-component="liquid-chrome"
+      data-webgl-state={webglState}
+      className={`absolute inset-0 w-full h-full overflow-hidden ${className}`}
+      {...props}
+    >
+      {webglState === 'fallback' ? <LiquidChromeFallback /> : null}
+    </div>
+  );
 };
 
 export default LiquidChrome;

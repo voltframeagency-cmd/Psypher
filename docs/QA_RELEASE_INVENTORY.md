@@ -68,3 +68,10 @@
   - **Chromium:** **9/9 passed** (below-fold deferral, mobile 0 MP4/neural, reduced-motion 0 MP4/neural, HTTP 410 expiry on token+cookie, direct `?id=` refusal, sample consistency, provenance expansion + ES parity, `/internal/report-comparator`, `/assessment` + `/restore`).
   - **WebKit:** **9/9 passed**.
   - **Firefox:** Queued for Linux CI (`ubuntu-latest`) due to Windows Playwright headless IPC hang.
+
+## Wave 3E — Cross-Browser Resilience, 1,000-Profile Lab & Lighthouse CI (2026-12-20)
+- **Automated Unit/Integration Suites (10 suites):** All passing (`npm run test:unit` EXIT 0; includes new `report-quality-lab.ts` 10 assertions and expanded `modular-psychometrics-validation.ts` 8 assertions).
+- **Portable Runtime Behavioral QA (`scripts/qa-runtime-behaviors.mjs`, 11 checks):**
+  - **Chromium Local:** **11/11 passed** (incl. Check 6 exact numeric consistency on `SAMPLE #PZ-8274`, Check 8 production gate restricting `/internal/report-comparator`, Check 10 WebGL-disabled graceful fallback across all 3 landing sections, Check 11 simulated `webglcontextlost` recovery to fallback with `0` `pageerror`s).
+  - **Linux CI (`chromium`, `firefox`, `webkit`, `lighthouse`):** Updated `.github/workflows/ci.yml` to run all 3 browsers + authorized `/internal/report-comparator` check + Official Lighthouse CI (`lighthouse@12.6.1`, 3-run medians, JSON+HTML artifacts). Final status reported from actual GitHub Actions run after push.
+- **Static & Build Gate:** `npm run lint` (`0` errors, `0` warnings), `npm run typecheck` (Exit 0), `npm run build` (Exit 0, `27` routes with `ƒ /internal/report-comparator` dynamic).

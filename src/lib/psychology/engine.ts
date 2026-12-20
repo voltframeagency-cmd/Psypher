@@ -62,15 +62,45 @@ function deterministicIndex(seed: string, length: number): number {
   return Math.abs(hash) % length;
 }
 
-function normalizeTraitPct(score: number): number {
+function isNormalizedBfi(bfi: Record<string, number>): boolean {
+  return (
+    typeof bfi.Openness === "number" ||
+    typeof bfi.Conscientiousness === "number" ||
+    typeof bfi.Extraversion === "number" ||
+    typeof bfi.Agreeableness === "number" ||
+    typeof bfi.Neuroticism === "number"
+  );
+}
+
+function isNormalizedDt(dt: Record<string, number>): boolean {
+  return (
+    typeof dt.Machiavellianism === "number" ||
+    typeof dt.Narcissism === "number" ||
+    typeof dt.Psychopathy === "number"
+  );
+}
+
+function normalizeTraitPct(score: number, alreadyNormalized?: boolean): number {
   if (!Number.isFinite(score)) return 50;
-  // Support both 1–5 raw scale and 0–100 normalized scale
+  if (alreadyNormalized === true) {
+    return Math.max(0, Math.min(100, Math.round(score)));
+  }
+  if (alreadyNormalized === false) {
+    return Math.max(0, Math.min(100, Math.round(((score - 1) / 4) * 100)));
+  }
+  // Fallback when caller does not specify scale origin
   if (score > 5) return Math.max(0, Math.min(100, Math.round(score)));
   return Math.max(0, Math.min(100, Math.round(((score - 1) / 4) * 100)));
 }
 
-function normalizeTraitRaw(score: number): number {
+function normalizeTraitRaw(score: number, alreadyNormalized?: boolean): number {
   if (!Number.isFinite(score)) return 3;
+  if (alreadyNormalized === true) {
+    return 1 + (Math.max(0, Math.min(100, score)) / 100) * 4;
+  }
+  if (alreadyNormalized === false) {
+    return Math.max(1, Math.min(5, score));
+  }
   if (score > 5) return 1 + (Math.max(0, Math.min(100, score)) / 100) * 4;
   return Math.max(1, Math.min(5, score));
 }
@@ -140,13 +170,14 @@ export class ReportEngine {
     locale?: string
   ): string {
     const bricks = this.getActiveBricks(locale);
+    const dtNorm = isNormalizedDt(darkTriad);
     const normalized = canonicalDtMap(darkTriad);
     const sorted = Object.entries(normalized).sort((a, b) => b[1] - a[1]);
     const highest = sorted[0];
     const traitName = highest[0].toLowerCase();
 
     const avgPct =
-      Object.values(normalized).reduce((sum, v) => sum + normalizeTraitPct(v), 0) /
+      Object.values(normalized).reduce((sum, v) => sum + normalizeTraitPct(v, dtNorm), 0) /
       3;
     const bandLabel =
       avgPct > 66
@@ -160,7 +191,7 @@ export class ReportEngine {
       return `Primary shadow tendency: ${traitName} (${bandLabel}).`;
     }
 
-    const seed = `${bandLabel}:${sorted.map(([k, v]) => `${k}=${normalizeTraitPct(v)}`).join("|")}`;
+    const seed = `${bandLabel}:${sorted.map(([k, v]) => `${k}=${normalizeTraitPct(v, dtNorm)}`).join("|")}`;
     const idx = deterministicIndex(seed, options.length);
     return options[idx].replace(/{trait}/g, traitName);
   }
@@ -172,9 +203,10 @@ export class ReportEngine {
    */
   static buildEvidenceSynthesis(report: HybridReport, locale?: string): string {
     const isEs = locale === "es";
+    const bfiNorm = isNormalizedBfi(report.selfReport.bfi);
     const bfi = canonicalBfiMap(report.selfReport.bfi);
     const ranked = Object.entries(bfi)
-      .map(([k, v]) => ({ key: k, pct: normalizeTraitPct(v) }))
+      .map(([k, v]) => ({ key: k, pct: normalizeTraitPct(v, bfiNorm) }))
       .sort((a, b) => b.pct - a.pct);
 
     const strongest = ranked[0];
@@ -390,26 +422,30 @@ export class ReportEngine {
     locale?: string
   ): string {
     const isEs = locale === "es";
+    const bfiNorm = isNormalizedBfi(report.selfReport.bfi);
+    const dtNorm = isNormalizedDt(report.selfReport.darkTriad);
     const bfi = canonicalBfiMap(report.selfReport.bfi);
     const dt = canonicalDtMap(report.selfReport.darkTriad);
     const rawWiring = typeof report.selfReport.cognitiveWiring === "string"
       ? report.selfReport.cognitiveWiring.trim().toUpperCase()
       : "";
-    const wiring = rawWiring.length === 4 ? rawWiring : "Insufficient data";
+    const hasValidWiring = /^[IE][NS][TF][JP]$/.test(rawWiring);
+    const wiring = hasValidWiring ? rawWiring : "Insufficient data";
     const attachmentStyle = String(report.selfReport.attachment.Style || "Secure");
-    const machRaw = normalizeTraitRaw(dt.MACHIAVELLIANISM);
-    const machPct = normalizeTraitPct(dt.MACHIAVELLIANISM);
+    const machRaw = normalizeTraitRaw(dt.MACHIAVELLIANISM, dtNorm);
+    const machPct = normalizeTraitPct(dt.MACHIAVELLIANISM, dtNorm);
     const shadowAvg = Math.round(
-      (normalizeTraitPct(dt.MACHIAVELLIANISM) +
-        normalizeTraitPct(dt.PSYCHOPATHY) +
-        normalizeTraitPct(dt.NARCISSISM)) /
+      (normalizeTraitPct(dt.MACHIAVELLIANISM, dtNorm) +
+        normalizeTraitPct(dt.PSYCHOPATHY, dtNorm) +
+        normalizeTraitPct(dt.NARCISSISM, dtNorm)) /
         3
     );
 
-    const openPct = normalizeTraitPct(bfi.OPEN_MINDEDNESS);
-    const consPct = normalizeTraitPct(bfi.CONSCIENTIOUSNESS);
-    const agreePct = normalizeTraitPct(bfi.AGREEABLENESS);
-    const neuroPct = normalizeTraitPct(bfi.NEGATIVE_EMOTIONALITY);
+    const openPct = normalizeTraitPct(bfi.OPEN_MINDEDNESS, bfiNorm);
+    const consPct = normalizeTraitPct(bfi.CONSCIENTIOUSNESS, bfiNorm);
+    const extraPct = normalizeTraitPct(bfi.EXTRAVERSION, bfiNorm);
+    const agreePct = normalizeTraitPct(bfi.AGREEABLENESS, bfiNorm);
+    const neuroPct = normalizeTraitPct(bfi.NEGATIVE_EMOTIONALITY, bfiNorm);
     const stabilityPct = 100 - neuroPct;
 
     let regulationGuidance = "";
@@ -455,7 +491,11 @@ export class ReportEngine {
         : `You balance strategic assertiveness with collaboration (shadow indicator mean: ${shadowAvg}/100), calibrating how guarded or transparent you become depending on situational trust.`;
     }
 
-    const strategicFramework = isEs
+    const strategicFramework = !hasValidWiring
+      ? isEs
+        ? `Su preferencia cognitiva derivada no está disponible (datos insuficientes). Apertura (${openPct}%) y Responsabilidad (${consPct}%) junto a un patrón de apego **${attachmentStyle}** enmarcan su estilo actual. ${regulationGuidance} ${interpersonalStance}`
+        : `Your BFI-derived cognitive preference is unavailable (insufficient data). Openness (${openPct}%) and Conscientiousness (${consPct}%) paired with a **${attachmentStyle}** attachment pattern shape your current style. ${regulationGuidance} ${interpersonalStance}`
+      : isEs
       ? `Su configuración cognitiva derivada **${wiring}** (Apertura ${openPct}%, Responsabilidad ${consPct}%) combinada con un patrón de apego **${attachmentStyle}** influye en su estilo de coordinación. ${
           wiring.startsWith("I")
             ? "Tiende a procesar decisiones mediante deliberación interna antes de exponerlas."
@@ -491,25 +531,76 @@ export class ReportEngine {
         : "With a Secure attachment baseline, you tend to build stable alliances with clear boundaries and lower conflict escalation.";
     }
 
-    const playbook1 = wiring.includes("I")
+    const playbook1 = !hasValidWiring
       ? isEs
-        ? "Inicie una conversación directa sobre un desacuerdo pequeño esta semana en lugar de posponerla"
-        : "Initiate one direct check-in on a minor disagreement this week rather than deferring it"
-      : isEs
-      ? "Reserve noventa minutos de planificación individual por escrito antes de su próxima reunión clave"
-      : "Block ninety minutes of solo written planning before your next high-stakes alignment meeting";
-
-    const playbook2 = isEs
-      ? "Comparta un supuesto incierto con un colaborador de confianza y pida una crítica concreta"
-      : "Share one uncertain assumption with a trusted peer and invite a specific counter-argument";
-
-    const playbook3 = attachmentStyle.includes("Avoidant")
+        ? "Complete los ítems pendientes de los cinco grandes para habilitar recomendaciones específicas de estilo de decisión"
+        : "Complete any remaining Big Five items so decision-style recommendations can reference a full cognitive profile"
+      : wiring.startsWith("I")
       ? isEs
-        ? "Delegue un hito relevante acordando de antemano solo un punto de revisión"
-        : "Delegate one meaningful milestone with a single pre-agreed check-in instead of continuous oversight"
+        ? `Inicie una conversación directa sobre un desacuerdo pequeño esta semana en lugar de posponerla (reflejo ${wiring})`
+        : `Initiate one direct check-in on a minor disagreement this week rather than deferring it (${wiring} internal processing check)`
       : isEs
-      ? "Defina expectativas explícitas de respuesta para reducir ambigüedad innecesaria"
-      : "Set explicit response expectations up front to reduce unnecessary ambiguity";
+      ? `Reserve noventa minutos de planificación individual por escrito antes de su próxima reunión clave (reflejo ${wiring})`
+      : `Block ninety minutes of solo written planning before your next high-stakes alignment meeting (${wiring} deliberation balance)`;
+
+    // Score-grounded second experiment replacing static playbook2 boilerplate
+    let playbook2: string;
+    if (openPct >= 65 && consPct <= 45) {
+      playbook2 = isEs
+        ? `Con Apertura (${openPct}%) alta y Responsabilidad (${consPct}%) contenida, elija una sola idea abierta esta semana y cierre un entregable concreto antes de explorar la siguiente`
+        : `With Openness (${openPct}%) high and Conscientiousness (${consPct}%) lower, pick one open idea this week and finish a concrete deliverable before starting the next`;
+    } else if (consPct >= 65 && openPct <= 45) {
+      playbook2 = isEs
+        ? `Con Responsabilidad (${consPct}%) alta y Apertura (${openPct}%) contenida, dedique treinta minutos a probar una alternativa no estándar en una tarea de bajo riesgo`
+        : `With Conscientiousness (${consPct}%) high and Openness (${openPct}%) lower, run one 30-minute experiment using an unfamiliar approach on a low-risk task`;
+    } else if (neuroPct >= 65) {
+      playbook2 = isEs
+        ? `Dado su nivel de sensibilidad emocional (${neuroPct}%), aplique una pausa escrita de quince minutos antes de responder mensajes que generen tensión`
+        : `Given your emotional sensitivity (${neuroPct}%), use a 15-minute written pause before replying to any message that triggers immediate tension`;
+    } else if (machRaw > 3.5) {
+      playbook2 = isEs
+        ? `Con pragmatismo estratégico elevado (Maquiavelismo ${machPct}%), explicite de entrada el objetivo mutuo en una negociación importante para reforzar la confianza`
+        : `With elevated strategic pragmatism (Machiavellianism ${machPct}%), state your goal and shared trade-off openly in one negotiation this week to reinforce trust`;
+    } else if (agreePct >= 65) {
+      playbook2 = isEs
+        ? `Con Amabilidad (${agreePct}%) alta, redacte un límite breve antes de aceptar un compromiso nuevo que comprometa su tiempo prioritario`
+        : `With Agreeableness (${agreePct}%) high, draft one polite written boundary before accepting a new request that competes with your top priority`;
+    } else if (agreePct <= 35) {
+      playbook2 = isEs
+        ? `Con Amabilidad (${agreePct}%) contenida, parafrasee el argumento principal de su interlocutor antes de presentar su objeción en la próxima revisión`
+        : `With Agreeableness (${agreePct}%) lower, paraphrase the other person's core concern once before delivering your counter-argument in your next review`;
+    } else if (extraPct >= 65 && neuroPct <= 35) {
+      playbook2 = isEs
+        ? `Con Extraversión (${extraPct}%) alta y baja sensibilidad (${neuroPct}%), pida explícitamente a un colega más reservado qué riesgo no está viendo`
+        : `With Extraversion (${extraPct}%) high and low emotional sensitivity (${neuroPct}%), ask one quieter teammate directly what risk they see that you may be brushing past`;
+    } else {
+      playbook2 = isEs
+        ? `Con un perfil equilibrado (Apertura ${openPct}%, Responsabilidad ${consPct}%), pruebe un supuesto incierto frente a una restricción medible antes de ampliar el alcance`
+        : `With a balanced core profile (Openness ${openPct}%, Conscientiousness ${consPct}%), test one uncertain assumption against a measurable constraint before expanding scope`;
+    }
+
+    let playbook3: string;
+    if (attachmentStyle.includes("Avoidant")) {
+      playbook3 = isEs
+        ? `Con patrón ${attachmentStyle}, delegue un hito relevante acordando de antemano solo un punto de revisión`
+        : `With a ${attachmentStyle} pattern, delegate one meaningful milestone with a single pre-agreed check-in instead of continuous oversight`;
+    } else if (attachmentStyle.includes("Anxious")) {
+      playbook3 = isEs
+        ? `Con patrón ${attachmentStyle}, acuerde un horario concreto de respuesta antes de enviar una solicitud sensible para evitar rumiación innecesaria`
+        : `With an ${attachmentStyle} pattern, agree on a concrete reply window before sending a sensitive update to curb unnecessary guesswork`;
+    } else if (shadowAvg > 66) {
+      playbook3 = isEs
+        ? `Con indicadores estratégicos altos (${shadowAvg}/100), documente el criterio de decisión compartido para que otros comprendan sus razones`
+        : `With elevated strategic shadow indicators (${shadowAvg}/100), write down the decision rationale openly so teammates can see the logic behind tough calls`;
+    } else if (extraPct <= 35) {
+      playbook3 = isEs
+        ? `Con Extraversión (${extraPct}%) contenida, comparta un avance breve por escrito a mitad de semana para mantener alineadas las expectativas`
+        : `With Extraversion (${extraPct}%) lower, send one short mid-week written status note to keep expectations aligned without extra meetings`;
+    } else {
+      playbook3 = isEs
+        ? `Con apego ${attachmentStyle}, defina expectativas explícitas de respuesta y criterios de cierre al inicio de la próxima colaboración`
+        : `With a ${attachmentStyle} attachment baseline, set explicit response expectations and done-criteria up front in your next shared task`;
+    }
 
     const interactions = generateTraitInteractions(report, locale);
     const primaryInteraction = interactions[0];

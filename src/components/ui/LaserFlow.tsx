@@ -1,7 +1,9 @@
 'use client';
 
 import type { HTMLAttributes, RefObject } from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { probeWebGL2Support } from '@/lib/webgl/capabilities';
+import { LaserFlowFallback } from '@/components/ui/WebGLStaticFallbacks';
 
 import './LaserFlow.css';
 
@@ -551,6 +553,7 @@ export function LaserFlow({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wakeRef = useRef<(() => void) | null>(null);
   const releaseRef = useRef(0);
+  const [webglState, setWebglState] = useState<'initializing' | 'active' | 'fallback'>('initializing');
   const settingsRef = useRef<ResolvedLaserSettings>({
     surfaceRef,
     beamPosition: clamp(beamPosition, 0, 1),
@@ -615,22 +618,61 @@ export function LaserFlow({
   useEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
-    const gl = canvas?.getContext('webgl2', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-    });
-    if (!container || !canvas || !gl) return undefined;
+    let effectDisposed = false;
+            let contextLost = false;
+    const setSafeState = (next: 'initializing' | 'active' | 'fallback'): void => {
+      if (effectDisposed) return;
+      if (contextLost && next === 'active') return;
+      queueMicrotask(() => {
+        if (!effectDisposed && !(contextLost && next === 'active')) setWebglState(next);
+      });
+    };
+
+    if (!container || !canvas) return undefined;
+
+    const webglProbe = probeWebGL2Support();
+    if (!webglProbe.supported) {
+      console.warn(`[LaserFlow] WebGL2 unavailable (${webglProbe.reason}); using static fallback.`);
+      setSafeState('fallback');
+      return undefined;
+    }
+
+    let gl: WebGL2RenderingContext | null = null;
+    try {
+      gl = canvas.getContext('webgl2', {
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
+      });
+    } catch (err) {
+      console.warn('[LaserFlow] WebGL2 context threw:', err);
+      setSafeState('fallback');
+      return undefined;
+    }
+    if (!gl) {
+      setSafeState('fallback');
+      return undefined;
+    }
     cancelAnimationFrame(releaseRef.current);
     releaseRef.current = 0;
 
     const parallel = gl.getExtension('KHR_parallel_shader_compile') as {
       COMPLETION_STATUS_KHR: number;
     } | null;
-    const program = link(gl, VERTEX, FRAGMENT);
-    if (!program) return undefined;
+    let program: WebGLProgram | null = null;
+    try {
+      program = link(gl, VERTEX, FRAGMENT);
+    } catch (err) {
+      console.warn('[LaserFlow] Shader compile/link threw:', err);
+      setSafeState('fallback');
+      return undefined;
+    }
+    if (!program) {
+      setSafeState('fallback');
+      return undefined;
+    }
 
     const vao = gl.createVertexArray();
     const buffer = gl.createBuffer();
@@ -998,16 +1040,20 @@ export function LaserFlow({
 
     const onContextLost = (event: Event): void => {
       event.preventDefault();
+      contextLost = true;
       cancelAnimationFrame(raf);
       raf = 0;
       ready = false;
+      setWebglState('fallback');
     };
 
     const onContextRestored = (): void => {
       last = 0;
       if (resolveProgram()) {
+        contextLost = false;
         resize();
         wake();
+        setWebglState('active');
       }
     };
 
@@ -1064,13 +1110,22 @@ export function LaserFlow({
     };
 
     if (parallel || resolveProgram()) {
-      resize();
-      wake();
+      try {
+        resize();
+        wake();
+        setSafeState('active');
+      } catch (err) {
+        console.warn('[LaserFlow] Initial render threw:', err);
+        dispose();
+        setSafeState('fallback');
+      }
     } else {
       dispose();
+      setSafeState('fallback');
     }
 
     return () => {
+      effectDisposed = true;
       dispose();
       const free = (): void => {
         releaseRef.current = 0;
@@ -1086,10 +1141,18 @@ export function LaserFlow({
   return (
     <div
       ref={containerRef}
+      data-webgl-component="laser-flow"
+      data-webgl-state={webglState}
       className={`laser-flow-container${className ? ` ${className}` : ''}`}
       {...rest}
     >
-      <canvas ref={canvasRef} className="laser-flow-canvas" aria-hidden="true" />
+      <canvas
+        ref={canvasRef}
+        className="laser-flow-canvas"
+        aria-hidden="true"
+        style={webglState === 'fallback' ? { display: 'none' } : undefined}
+      />
+      {webglState === 'fallback' ? <LaserFlowFallback /> : null}
     </div>
   );
 }

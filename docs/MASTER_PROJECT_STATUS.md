@@ -1,6 +1,6 @@
 # Psypher — Master Project Status
 
-- **Updated:** 2026-12-20 (Wave 3B)
+- **Updated:** 2026-12-20 (Wave 3E — remote CI confirmation pending push)
 - **Repository:** `https://github.com/voltframeagency-cmd/Psypher`
 - **Active Branch:** `feat/wave2-prestige-hardening`
 - **`master` Branch:** Untouched at `31ec6e3`
@@ -43,4 +43,10 @@
 | W3D-MOD-01 | Experimental modular prototype (`/assessments/modular`, dev flag only) + full 50-item IPIP-50 bank + 30-facet IPIP-NEO-120 spec + burden comparison | P1 | Agent 04 | `VERIFIED_LOCAL` | `items.ts`, `registry.ts` (7 modules), `MODULAR_PSYCHOMETRIC_ARCHITECTURE.md`, `5/5` tests | Founder scientific review & verbatim licensing audit |
 | W3D-INT-01 | Evidence-traceable multi-trait interaction engine (`interactions.ts`) + internal comparator (`/internal/report-comparator`, `noindex`) | P0 | Agent 05 | `VERIFIED_LOCAL` | 8 synthetic profiles, `0` contradictions, **9 suites = 372 assertions passed** (`report-intelligence-validation` 6/6) | Eliminate 1 shared playbook sentence flagged by comparator |
 | W3D-COM-01 | Commercial research & usability testing protocol (`COMMERCIAL_RESEARCH_PROTOCOL.md`) + founder lock badge updates (`L1`/`L2`/`L3`) | P1 | Agent 08 | `VERIFIED_LOCAL` | `docs/COMMERCIAL_RESEARCH_PROTOCOL.md`, `/visual-gallery` updated | Run 12–18 organic usability sessions |
+| W3E-WEBGL-01 | WebGL capability probing, `WebGLErrorBoundary`, static CSS fallbacks across all 4 WebGL components (`CrystalizedBall`, `LaserFlow`, `GlassCoins`, `LiquidChrome`) | P0 | Agent 06 | `VERIFIED_LOCAL` | `capabilities.ts`, `WebGLErrorBoundary.tsx`, `WebGLStaticFallbacks.tsx`; Chromium Checks 1, 10, 11 PASS (`0` pageerrors) | Verify Linux Firefox & WebKit CI |
+| W3E-QA-01 | Upgraded 11-check behavioral QA (`pageerror` + `RUNTIME RECOVERY` guard, `scrollIntoViewIfNeeded`, exact `#PZ-8274` numeric consistency, WebGL-disabled + context-loss, traces) | P0 | Agent 12 | `VERIFIED_LOCAL` | Chromium **11/11 PASS**; production gate & authorized comparator split | Verify Linux CI matrix |
+| W3E-PERF-01 | Corrected median-run LCP attribution (`bench-perf.mjs`) + replaced 246 KB `logo.svg` Canva wrapper with 15.7 KB `logo.webp` (`5.2 KB` wire) + `priority` | P0 | Agent 13 | `VERIFIED_LOCAL` | Mobile 4G+4×CPU LCP **`5,064 → 2,404 ms` (-52.5%)**; logo DL **`2,874 → 310 ms`**; desktop LCP **`200 ms`**; CLS `0.0000` | Confirm Official Lighthouse CI |
+| W3E-LH-01 | Dedicated Linux Official Lighthouse CI job (`lighthouse@12.6.1`, 3-run medians, Perf/A11y/BP/SEO, JSON+HTML artifacts) | P0 | Agent 13 | `IMPLEMENTED` | `.github/workflows/ci.yml` + `scripts/bench-lighthouse.mjs` | Confirm live CI run passes |
+| W3E-LAB-01 | 1,000-profile Report Quality Lab (9 strata, 12 metrics), fixed `normalizeTraitPct` `4%→75%` bug, fixed `playbook2`/`playbook3` & `"Insufficient data"` bugs, gated `/internal/report-comparator` | P0 | Agent 05 | `VERIFIED_LOCAL` | `quality-lab.ts`, `docs/REPORT_QUALITY_LAB.md`; **3,401/3,401 (`100.0%`)** score match, `0` contradictions, `0` unsupported claims, `197` unique playbook items, **10 suites passing** | Wave 4 domain-pair expansion |
+| W3E-NEO-01 | Authoritative experimental **Johnson (2014) IPIP-NEO-120** (120 items, 5×24, 30×4 facets, `65+`/`55-`, public domain) behind dev flag | P1 | Agent 04 | `VERIFIED_LOCAL` | `ipip-neo-120.ts`, `scoreIpipNeo120Facets`, `modular-psychometrics-validation.ts` (`8/8` PASS) | Founder scientific review before production migration |
 | W4-STG-01 | Connected staging Supabase + Stripe test + Resend verification | P0 | Orchestrator | `BLOCKED` | Deferred until founder supplies staging credentials | Execute in Wave 4 |

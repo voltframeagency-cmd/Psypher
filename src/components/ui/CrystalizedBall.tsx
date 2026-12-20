@@ -1,7 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Renderer,
   Program,
@@ -12,6 +12,11 @@ import {
   Texture,
   type OGLRenderingContext,
 } from 'ogl';
+import {
+  isReducedMotionPreferred,
+  probeWebGL2Support,
+} from '@/lib/webgl/capabilities';
+import { CrystalizedBallFallback } from '@/components/ui/WebGLStaticFallbacks';
 
 import './CrystalizedBall.css';
 
@@ -965,6 +970,7 @@ export function CrystalizedBall({
   const containerRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<ResolvedSettings | null>(null);
   const wakeRef = useRef<(() => void) | null>(null);
+  const [webglState, setWebglState] = useState<'initializing' | 'active' | 'fallback'>('initializing');
 
   const base = BALL_PRESETS[preset] || BALL_PRESETS.plasma;
   const pick = <K extends keyof BallPresetConfig>(
@@ -1009,41 +1015,96 @@ export function CrystalizedBall({
     const container = containerRef.current;
     if (!container) return undefined;
 
-    const renderer = new Renderer({
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-    });
-    const gl = renderer.gl as OGLRenderingContext & WebGL2RenderingContext;
-    if (!renderer.isWebgl2) {
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    let effectDisposed = false;
+    const setSafeState = (next: 'initializing' | 'active' | 'fallback'): void => {
+      if (effectDisposed) return;
+      queueMicrotask(() => {
+        if (!effectDisposed) setWebglState(next);
+      });
+    };
+
+    const reducedMotion = isReducedMotionPreferred();
+    if (reducedMotion) {
+      setSafeState('fallback');
       return undefined;
     }
-    const canvas = gl.canvas as HTMLCanvasElement;
-    canvas.style.display = 'block';
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.setAttribute('aria-hidden', 'true');
-    container.appendChild(canvas);
 
-    const fullFloat = Boolean(gl.getExtension('EXT_color_buffer_float'));
-    const halfFloat = fullFloat || Boolean(gl.getExtension('EXT_color_buffer_half_float'));
-    const encode = halfFloat ? 1 : 0.25;
-    const geometry = new Triangle(gl);
-    const blank = new Texture(gl);
-    const strandData = buildStrands();
+    const probe = probeWebGL2Support();
+    if (!probe.supported) {
+      console.warn(`[CrystalizedBall] WebGL2 unavailable (${probe.reason}); using static fallback.`);
+      setSafeState('fallback');
+      return undefined;
+    }
 
-    const sceneTarget = new RenderTarget(gl, {
-      width: 1,
-      height: 1,
-      depth: false,
-      type: halfFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
-      format: gl.RGBA,
-      internalFormat: halfFloat ? gl.RGBA16F : gl.RGBA,
-      minFilter: gl.NEAREST,
-      magFilter: gl.NEAREST,
-    });
+    let renderer: Renderer | null = null;
+    let gl: (OGLRenderingContext & WebGL2RenderingContext) | null = null;
+    let canvas: HTMLCanvasElement | null = null;
+    let cleanupRuntime: (() => void) | null = null;
+
+    const handleFatalError = (err: unknown): void => {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`[CrystalizedBall] Degraded to static fallback: ${msg}`);
+      try {
+        cleanupRuntime?.();
+      } catch {
+        // Ignore cleanup errors during fallback recovery.
+      }
+      cleanupRuntime = null;
+      if (canvas?.parentNode) {
+        try {
+          canvas.parentNode.removeChild(canvas);
+        } catch {
+          // Ignore DOM removal errors.
+        }
+      }
+      try {
+        gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      } catch {
+        // Ignore context-loss cleanup errors.
+      }
+      setSafeState('fallback');
+    };
+
+    try {
+      renderer = new Renderer({
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: false,
+        depth: false,
+      });
+      gl = renderer.gl as OGLRenderingContext & WebGL2RenderingContext;
+      if (!renderer.isWebgl2 || !gl || gl.isContextLost()) {
+        handleFatalError('WebGL2 context could not be initialized');
+        return undefined;
+      }
+      canvas = gl.canvas as HTMLCanvasElement;
+      canvas.style.display = 'block';
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      canvas.setAttribute('aria-hidden', 'true');
+      container.appendChild(canvas);
+
+      const activeRenderer = renderer;
+      const activeGl = gl;
+      const activeCanvas = canvas;
+
+      const fullFloat = Boolean(activeGl.getExtension('EXT_color_buffer_float'));
+      const halfFloat = fullFloat || Boolean(activeGl.getExtension('EXT_color_buffer_half_float'));
+      const encode = halfFloat ? 1 : 0.25;
+      const geometry = new Triangle(activeGl);
+      const blank = new Texture(activeGl);
+      const strandData = buildStrands();
+
+      const sceneTarget = new RenderTarget(activeGl, {
+        width: 1,
+        height: 1,
+        depth: false,
+        type: halfFloat ? activeGl.HALF_FLOAT : activeGl.UNSIGNED_BYTE,
+        format: activeGl.RGBA,
+        internalFormat: halfFloat ? activeGl.RGBA16F : activeGl.RGBA,
+        minFilter: activeGl.NEAREST,
+        magFilter: activeGl.NEAREST,
+      });
 
     const arcData = new Array<number>(MAX_ARCS * 4).fill(0);
     const fieldUniforms = {
@@ -1128,14 +1189,14 @@ export function CrystalizedBall({
     };
 
     const additive = (program: Program): Program => {
-      program.setBlendFunc(gl.ONE, gl.ONE);
+      program.setBlendFunc(activeGl.ONE, activeGl.ONE);
       return program;
     };
 
-    const fieldMesh = new Mesh(gl, {
+    const fieldMesh = new Mesh(activeGl, {
       geometry,
       program: additive(
-        new Program(gl, {
+        new Program(activeGl, {
           vertex: passVertex,
           fragment: fieldFragment,
           uniforms: fieldUniforms,
@@ -1146,7 +1207,7 @@ export function CrystalizedBall({
       ),
     });
     const dustProgram = additive(
-      new Program(gl, {
+      new Program(activeGl, {
         vertex: dustVertex,
         fragment: dustFragment,
         uniforms: dustUniforms,
@@ -1156,9 +1217,9 @@ export function CrystalizedBall({
       })
     );
     const stirMesh = halfFloat
-      ? new Mesh(gl, {
+      ? new Mesh(activeGl, {
           geometry,
-          program: new Program(gl, {
+          program: new Program(activeGl, {
             vertex: passVertex,
             fragment: stirFragment,
             uniforms: stirUniforms,
@@ -1167,9 +1228,9 @@ export function CrystalizedBall({
           }),
         })
       : null;
-    const compositeMesh = new Mesh(gl, {
+    const compositeMesh = new Mesh(activeGl, {
       geometry,
-      program: new Program(gl, {
+      program: new Program(activeGl, {
         vertex: passVertex,
         fragment: compositeFragment,
         uniforms: compositeUniforms,
@@ -1180,33 +1241,33 @@ export function CrystalizedBall({
 
     const disposeTarget = (target: RenderTarget | null): void => {
       if (!target) return;
-      gl.deleteFramebuffer(target.buffer);
-      target.textures.forEach((texture) => gl.deleteTexture(texture.texture));
+      activeGl.deleteFramebuffer(target.buffer);
+      target.textures.forEach((texture) => activeGl.deleteTexture(texture.texture));
     };
 
     const stateTarget = (rows: number): RenderTarget =>
-      new RenderTarget(gl, {
+      new RenderTarget(activeGl, {
         width: STATE_WIDTH,
         height: rows,
         color: 2,
         depth: false,
-        type: fullFloat ? gl.FLOAT : gl.HALF_FLOAT,
-        format: gl.RGBA,
-        internalFormat: fullFloat ? gl.RGBA32F : gl.RGBA16F,
-        minFilter: gl.NEAREST,
-        magFilter: gl.NEAREST,
+        type: fullFloat ? activeGl.FLOAT : activeGl.HALF_FLOAT,
+        format: activeGl.RGBA,
+        internalFormat: fullFloat ? activeGl.RGBA32F : activeGl.RGBA16F,
+        minFilter: activeGl.NEAREST,
+        magFilter: activeGl.NEAREST,
       });
 
     const dataTexture = (data: Float32Array, rows: number): Texture =>
-      new Texture(gl, {
+      new Texture(activeGl, {
         image: data,
         width: STATE_WIDTH,
         height: rows,
-        type: gl.FLOAT,
-        format: gl.RGBA,
-        internalFormat: gl.RGBA32F,
-        minFilter: gl.NEAREST,
-        magFilter: gl.NEAREST,
+        type: activeGl.FLOAT,
+        format: activeGl.RGBA,
+        internalFormat: activeGl.RGBA32F,
+        minFilter: activeGl.NEAREST,
+        magFilter: activeGl.NEAREST,
         generateMipmaps: false,
         flipY: false,
       });
@@ -1217,8 +1278,8 @@ export function CrystalizedBall({
     const disposeDust = (): void => {
       if (!dust) return;
       dust.mesh.geometry.remove();
-      gl.deleteTexture(dust.home.texture);
-      gl.deleteTexture(dust.seed.texture);
+      activeGl.deleteTexture(dust.home.texture);
+      activeGl.deleteTexture(dust.seed.texture);
       disposeTarget(dust.read);
       disposeTarget(dust.write);
       dust = null;
@@ -1229,8 +1290,8 @@ export function CrystalizedBall({
       stirUniforms.tOffset.value = blank;
       stirUniforms.tVelocity.value = blank;
       stirUniforms.uReset.value = 1;
-      renderer.render({ scene: stirMesh, target: dust.read, clear: false });
-      renderer.render({ scene: stirMesh, target: dust.write, clear: false });
+      activeRenderer.render({ scene: stirMesh, target: dust.read, clear: false });
+      activeRenderer.render({ scene: stirMesh, target: dust.write, clear: false });
       stirUniforms.uReset.value = 0;
     };
 
@@ -1245,13 +1306,13 @@ export function CrystalizedBall({
       const data = buildDust(total);
       const indices = new Float32Array(data.count);
       for (let i = 0; i < data.count; i++) indices[i] = i;
-      const points = new Geometry(gl, { aIndex: { size: 1, data: indices } });
+      const points = new Geometry(activeGl, { aIndex: { size: 1, data: indices } });
       dust = {
         requested: total,
         rows: data.rows,
         home: dataTexture(data.home, data.rows),
         seed: dataTexture(data.seed, data.rows),
-        mesh: new Mesh(gl, { mode: gl.POINTS, geometry: points, program: dustProgram }),
+        mesh: new Mesh(activeGl, { mode: activeGl.POINTS, geometry: points, program: dustProgram }),
         read: stirMesh ? stateTarget(data.rows) : null,
         write: stirMesh ? stateTarget(data.rows) : null,
       };
@@ -1261,7 +1322,6 @@ export function CrystalizedBall({
       stirring = 0;
     };
 
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const random = seeded(913);
 
     let width = 1;
@@ -1286,6 +1346,7 @@ export function CrystalizedBall({
 
     let resizePending = false;
     const applyResize = (): void => {
+      if (!renderer || !gl) return;
       width = Math.max(1, container.clientWidth);
       height = Math.max(1, container.clientHeight);
       renderer.dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXEL_BUDGET / (width * height)));
@@ -1308,15 +1369,16 @@ export function CrystalizedBall({
 
     const frame = (now: number): void => {
       raf = 0;
-      if (resizePending) {
-        resizePending = false;
-        applyResize();
-      }
-      if (!alive) return;
-      const s = settingsRef.current;
-      const dt = Math.min(0.05, Math.max(1 / 240, (now - last) / 1000));
-      last = now;
-      if (!s) return;
+      if (!alive || !renderer || !gl) return;
+      try {
+        if (resizePending) {
+          resizePending = false;
+          applyResize();
+        }
+        const s = settingsRef.current;
+        const dt = Math.min(0.05, Math.max(1 / 240, (now - last) / 1000));
+        last = now;
+        if (!s) return;
 
       const moving = !s.paused && !reducedMotion;
       introClock = s.intro && !reducedMotion ? Math.min(1, introClock + dt / INTRO_SECONDS) : 1;
@@ -1493,6 +1555,9 @@ export function CrystalizedBall({
         Math.abs(heat.velocity) > 0.01 ||
         Math.hypot(look.vx, look.vy, look.x - lookX, look.y - lookY) > 0.001;
       if (visible && (moving || introClock < 1 || settling)) raf = requestAnimationFrame(frame);
+      } catch (err) {
+        handleFatalError(err);
+      }
     };
 
     const start = (): void => {
@@ -1557,10 +1622,19 @@ export function CrystalizedBall({
       if (e.pointerType === 'touch') onPointerLeave();
     };
 
+    const onContextLost = (e: Event): void => {
+      e.preventDefault();
+      alive = false;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      setSafeState('fallback');
+    };
+
     const onVisibility = (): void => {
       if (!document.hidden) start();
     };
 
+    canvas.addEventListener('webglcontextlost', onContextLost);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerout', onPointerOut, { passive: true });
@@ -1576,15 +1650,14 @@ export function CrystalizedBall({
     });
     intersectionObserver.observe(container);
 
-    wakeRef.current = start;
-    resize();
-
-    return () => {
+    const teardown = () => {
       alive = false;
       visible = false;
       cancelAnimationFrame(raf);
+      raf = 0;
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
+      activeCanvas.removeEventListener('webglcontextlost', onContextLost);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerout', onPointerOut);
@@ -1594,12 +1667,44 @@ export function CrystalizedBall({
       wakeRef.current = null;
       disposeDust();
       disposeTarget(sceneTarget);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      try {
+        activeGl.getExtension('WEBGL_lose_context')?.loseContext();
+      } catch {
+        // Ignore teardown context errors.
+      }
+      if (activeCanvas.parentNode) activeCanvas.parentNode.removeChild(activeCanvas);
+    };
+    cleanupRuntime = teardown;
+
+    wakeRef.current = start;
+    resize();
+    setSafeState('active');
+    } catch (err) {
+      handleFatalError(err);
+    }
+
+    return () => {
+      effectDisposed = true;
+      try {
+        cleanupRuntime?.();
+      } catch {
+        // Ignore unmount cleanup errors.
+      }
+      cleanupRuntime = null;
     };
   }, []);
 
-  return <div ref={containerRef} className={`crystalized-ball ${className}`.trim()} style={style} />;
+  return (
+    <div
+      ref={containerRef}
+      data-webgl-component="crystalized-ball"
+      data-webgl-state={webglState}
+      className={`crystalized-ball ${className}`.trim()}
+      style={style}
+    >
+      {webglState === 'fallback' ? <CrystalizedBallFallback /> : null}
+    </div>
+  );
 }
 
 export default CrystalizedBall;

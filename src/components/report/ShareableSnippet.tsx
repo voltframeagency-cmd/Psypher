@@ -255,7 +255,7 @@ export default function ShareableSnippet({
             </p>
           </div>
           <Image
-            src="/logo.svg"
+            src="/logo.webp"
             alt="Psypher"
             width={64}
             height={16}
