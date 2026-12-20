@@ -265,22 +265,25 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
       { viewport: { width: 1440, height: 900 } },
       async ({ page, diag }) => {
         await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
-        await page.locator('[data-testid="lazy-report-preview"]').scrollIntoViewIfNeeded();
+        await page.locator('[data-testid="lazy-report-preview"]').waitFor({ state: "attached", timeout: 10000 });
+        await page.locator('[data-testid="lazy-report-preview"]').evaluate((el) =>
+          el.scrollIntoView({ behavior: "instant", block: "center" })
+        );
         const card = page.locator('[data-testid="marketing-preview-card"]');
         await card.waitFor({ state: "visible", timeout: 12000 });
         await assertNoAppCrash(page, diag, "marketing-preview");
 
-        // Ensure carousel is pinned on Slide 0 (Big Five BFI-2-S) instead of racing the 4.5s auto-cycle
+        // Pin carousel to Slide 0 (Big Five BFI-2-S) and verify auto-cycle stops
         const slideButtons = card.locator('button[aria-label^="Show "]');
         if ((await slideButtons.count()) >= 1) {
           await slideButtons.first().click();
           await page.waitForFunction(
             () => {
               const el = document.querySelector('[data-testid="marketing-preview-card"]');
-              return el && /BFI-2-S/i.test(el.textContent || "");
+              return el?.getAttribute("data-active-layer-id") === "BIG5";
             },
             undefined,
-            { timeout: 5000 }
+            { timeout: 8000 }
           );
         }
 

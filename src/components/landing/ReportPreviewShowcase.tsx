@@ -24,16 +24,22 @@ interface ReportPreviewShowcaseProps {
  */
 export default function ReportPreviewShowcase({ cardRef }: ReportPreviewShowcaseProps) {
   const [activeLayerIndex, setActiveLayerIndex] = useState(0);
+  const [autoCycle, setAutoCycle] = useState(true);
 
   useEffect(() => {
+    if (!autoCycle) return;
     const interval = setInterval(() => {
       setActiveLayerIndex((prev) => (prev + 1) % MOCKUP_LAYERS.length);
     }, 4500);
     return () => clearInterval(interval);
-  }, []);
+  }, [autoCycle]);
 
   return (
-    <div className="flex-1 w-full report-card relative" data-testid="marketing-preview-card">
+    <div
+      className="flex-1 w-full report-card relative"
+      data-testid="marketing-preview-card"
+      data-active-layer-id={MOCKUP_LAYERS[activeLayerIndex].id}
+    >
       <div
         ref={cardRef}
         className="relative w-full aspect-[4/5] bg-[#141418] rounded-2xl border border-white/10 p-7 sm:p-8 shadow-2xl overflow-hidden flex flex-col"
@@ -55,6 +61,7 @@ export default function ReportPreviewShowcase({ cardRef }: ReportPreviewShowcase
                 aria-label={`Show ${layer.title}`}
                 onClick={(e) => {
                   e.stopPropagation();
+                  setAutoCycle(false);
                   setActiveLayerIndex(idx);
                 }}
                 className={cn(
