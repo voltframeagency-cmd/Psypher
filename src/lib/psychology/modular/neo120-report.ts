@@ -24,8 +24,84 @@ import {
   formatExecutiveSummary,
   type Neo120Locale,
 } from "@/lib/psychology/modular/neo120-locales";
+import {
+  CHAPTER_DEFS,
+  COVER_TITLES,
+  DOMAIN_HIDDEN_COSTS,
+  type ChapterTocDef,
+} from "@/lib/psychology/modular/neo120-wave5-locales";
+import {
+  selectDossierVisuals,
+  type BigFiveDomainId,
+  type Neo120DossierVisuals,
+  type SculptureAssetOrigin,
+  type SculptureEntry,
+} from "@/lib/psychology/modular/sculpture-selector";
 
-export const NEO120_REPORT_VERSION = "neo120-exp-2.0.0";
+export const NEO120_REPORT_VERSION = "neo120-exp-3.0.0";
+
+export interface Neo120CommissionedCover {
+  editorialTitle: string;
+  subtitle: string;
+  openingObservation: string;
+  materialComposition: string;
+  sculpture: SculptureEntry;
+  reportId: string;
+  shareSafeHeadline: string;
+}
+
+export interface Neo120ExecutiveSnapshot {
+  sixtySecondSummary: string;
+  dominantSignal: string;
+  primaryTension: string;
+  balancedCount: number;
+  highCount: number;
+  lowCount: number;
+}
+
+export interface Neo120HiddenCostItem {
+  domainId: BigFiveDomainId;
+  domainLabel: string;
+  score: number | null;
+  band: "high" | "balanced" | "low" | "insufficient_information";
+  headline: string;
+  strengthState: string;
+  overextendedState: string;
+  whatToWatchFor: string;
+  strengthAsset: string;
+  overextendedAsset: string;
+  strengthAlt: string;
+  overextendedAlt: string;
+  materialLabel: string;
+  overextendedOrigin: SculptureAssetOrigin;
+  evidence: EvidenceReference[];
+}
+
+export interface Neo120FinnReflections {
+  level1Anchors: string[];
+  level2Hypotheses: string[];
+}
+
+export interface Neo120PressureProfile {
+  summary: string;
+  adaptiveResponse: string;
+  stretchSignals: string;
+  recoveryCue: string;
+  evidence: EvidenceReference[];
+  plate: SculptureEntry;
+}
+
+export interface Neo120ModularChapterPreview {
+  directlyAssessedSummary: string;
+  evidence: EvidenceReference[];
+  moduleDisclosure: string;
+  plate: SculptureEntry;
+}
+
+export interface Neo120ModularChapters {
+  relationships: Neo120ModularChapterPreview;
+  motivations: Neo120ModularChapterPreview;
+}
 
 export interface Neo120FacetInsight {
   facetCode: string;
@@ -82,6 +158,14 @@ export interface Neo120Report {
   communicationPreferences: string[];
   decisionReflections: string[];
   developmentPlaybook: StructuredExperiment[];
+  visuals: Neo120DossierVisuals;
+  commissionedCover: Neo120CommissionedCover;
+  executiveSnapshot: Neo120ExecutiveSnapshot;
+  hiddenCosts: Neo120HiddenCostItem[];
+  finnReflections: Neo120FinnReflections;
+  pressureProfile: Neo120PressureProfile;
+  modularChapters: Neo120ModularChapters;
+  chapters: ChapterTocDef[];
 }
 
 function makeEvidence(
@@ -708,6 +792,267 @@ export function buildIpipNeo120Report(
     ),
   ];
 
+  const visuals = selectDossierVisuals(
+    domainAnalyses.map((d) => ({ domainId: d.domainId, score: d.score })),
+    locale
+  );
+
+  const scoredDomains = domainAnalyses
+    .filter((d): d is Neo120DomainAnalysis & { score: number } => d.score !== null)
+    .sort((a, b) => b.score - a.score);
+  const execTopDomain = scoredDomains[0] ?? null;
+  const execLowDomain = scoredDomains[scoredDomains.length - 1] ?? null;
+  const mostDivergent = [...domainAnalyses]
+    .filter((d) => d.spread !== null)
+    .sort((a, b) => (b.spread ?? 0) - (a.spread ?? 0))[0] ?? null;
+
+  const coverTitle = COVER_TITLES[locale][visuals.dominantDomainId];
+  const openingObservation = (() => {
+    if (!execTopDomain || !execLowDomain) {
+      return es
+        ? "Aún faltan respuestas suficientes para redactar una observación inicial fiable."
+        : "Additional item responses are needed before drafting a reliable opening observation.";
+    }
+    if (visuals.dominantDomainId === "BALANCED") {
+      return es
+        ? `Tus cinco dimensiones se mantienen dentro de la franja central (entre ${execLowDomain.score}% y ${execTopDomain.score}%), lo que sugiere flexibilidad contextual en lugar de un único rasgo extremo.`
+        : `All five broad dimensions sit inside the mid-band (${execLowDomain.score}% to ${execTopDomain.score}%), pointing toward contextual adaptability rather than one extreme pole.`;
+    }
+    return es
+      ? `${execTopDomain.label} (${execTopDomain.score}%) aporta el impulso principal de tu perfil, equilibrado por ${execLowDomain.label} (${execLowDomain.score}%). La forma en que estas tendencias se combinan importa más que cualquier etiqueta aislada.`
+      : `${execTopDomain.label} (${execTopDomain.score}%) sets the lead tone of your profile, balanced against ${execLowDomain.label} (${execLowDomain.score}%). How these tendencies interact matters more than any single broad label.`;
+  })();
+
+  const commissionedCover: Neo120CommissionedCover = {
+    editorialTitle: coverTitle.editorialTitle,
+    subtitle: coverTitle.subtitle,
+    openingObservation,
+    materialComposition: visuals.materialComposition,
+    sculpture: visuals.coverSculpture,
+    reportId: `PSY-${snapshot.reproducibilityDigest}`,
+    shareSafeHeadline: `${coverTitle.editorialTitle} · ${execTopDomain ? `${execTopDomain.label} ${execTopDomain.score}%` : "IPIP-NEO-120"}`,
+  };
+
+  const highCount = facetAnalyses.filter((f) => f.band === "high").length;
+  const execBalancedCount = facetAnalyses.filter((f) => f.band === "balanced").length;
+  const lowCount = facetAnalyses.filter((f) => f.band === "low").length;
+
+  const dominantSignal =
+    execTopDomain !== null
+      ? visuals.dominantDomainId === "BALANCED"
+        ? es
+          ? `Perfil equilibrado (${execLowDomain?.score ?? execTopDomain.score}–${execTopDomain.score}%)`
+          : `Mid-band equilibrium (${execLowDomain?.score ?? execTopDomain.score}–${execTopDomain.score}%)`
+        : `${execTopDomain.label} (${execTopDomain.score}%)`
+      : es
+        ? "Datos insuficientes"
+        : "Insufficient data";
+
+  const primaryTension =
+    mostDivergent && mostDivergent.highestFacet && mostDivergent.lowestFacet && (mostDivergent.spread ?? 0) >= 20
+      ? es
+        ? `${mostDivergent.label}: ${dict[mostDivergent.highestFacet.facetCode]?.label ?? mostDivergent.highestFacet.facetLabel} (${mostDivergent.highestFacet.score}%) vs. ${dict[mostDivergent.lowestFacet.facetCode]?.label ?? mostDivergent.lowestFacet.facetLabel} (${mostDivergent.lowestFacet.score}%)`
+        : `${mostDivergent.label}: ${dict[mostDivergent.highestFacet.facetCode]?.label ?? mostDivergent.highestFacet.facetLabel} (${mostDivergent.highestFacet.score}%) vs. ${dict[mostDivergent.lowestFacet.facetCode]?.label ?? mostDivergent.lowestFacet.facetLabel} (${mostDivergent.lowestFacet.score}%)`
+      : execTopDomain && execLowDomain
+        ? `${execTopDomain.label} (${execTopDomain.score}%) vs. ${execLowDomain.label} (${execLowDomain.score}%)`
+        : es
+          ? "Datos insuficientes"
+          : "Insufficient data";
+
+  const executiveSnapshot: Neo120ExecutiveSnapshot = {
+    sixtySecondSummary: executiveSummary,
+    dominantSignal,
+    primaryTension,
+    balancedCount: execBalancedCount,
+    highCount,
+    lowCount,
+  };
+
+  // Layer 04 — Nettle Trade-Off Hidden Costs (3 most salient domains, or 3 balanced calibration cards)
+  const saliencyOrder: BigFiveDomainId[] = (() => {
+    const valid = domainAnalyses
+      .filter((d): d is Neo120DomainAnalysis & { score: number } => d.score !== null)
+      .map((d) => ({
+        id: d.domainId as BigFiveDomainId,
+        salience: Math.abs(d.score - 50) + (d.spread ?? 0) * 0.35,
+      }))
+      .sort((a, b) => b.salience - a.salience)
+      .map((x) => x.id);
+    if (valid.length >= 3) return valid.slice(0, 3);
+    return ["CONSCIENTIOUSNESS", "OPENNESS", "EXTRAVERSION"];
+  })();
+
+  const hiddenCosts: Neo120HiddenCostItem[] = saliencyOrder.map((domainId) => {
+    const d = domainAnalyses.find((x) => x.domainId === domainId);
+    const pair = visuals.hiddenCostVisuals[domainId];
+    const band = neo120BandOf(d?.score ?? null);
+    const copyBand = band === "insufficient_information" ? "balanced" : band;
+    const copy = DOMAIN_HIDDEN_COSTS[locale][domainId][copyBand];
+    const domainLabel = domainLabels[domainId] ?? domainId;
+
+    if (band === "insufficient_information" || !d || d.score === null) {
+      return {
+        domainId,
+        domainLabel,
+        score: null,
+        band: "insufficient_information",
+        headline: es ? `${domainLabel}: Información Insuficiente` : `${domainLabel}: Insufficient Information`,
+        strengthState: strings.unavailableStrength,
+        overextendedState: strings.unavailableBlindSpot,
+        whatToWatchFor: es
+          ? "Completa los ítems pendientes de este dominio antes de explorar intercambios bajo presión."
+          : "Complete the remaining items in this domain before exploring stretch trade-offs.",
+        strengthAsset: pair.strengthAsset,
+        overextendedAsset: pair.overextendedAsset,
+        strengthAlt: es ? pair.strengthAltEs : pair.strengthAltEn,
+        overextendedAlt: es ? pair.overextendedAltEs : pair.overextendedAltEn,
+        materialLabel: es ? pair.materialEs : pair.materialEn,
+        overextendedOrigin: pair.overextendedOrigin,
+        evidence: [makeEvidence(domainId, null, `hidden_cost_${domainId.toLowerCase()}_insufficient`, locale, undefined, "insufficient_information")],
+      };
+    }
+
+    return {
+      domainId,
+      domainLabel,
+      score: d.score,
+      band,
+      headline: copy.headline,
+      strengthState: copy.strengthState,
+      overextendedState: copy.overextendedState,
+      whatToWatchFor: copy.whatToWatchFor,
+      strengthAsset: pair.strengthAsset,
+      overextendedAsset: pair.overextendedAsset,
+      strengthAlt: es ? pair.strengthAltEs : pair.strengthAltEn,
+      overextendedAlt: es ? pair.overextendedAltEs : pair.overextendedAltEn,
+      materialLabel: es ? pair.materialEs : pair.materialEn,
+      overextendedOrigin: pair.overextendedOrigin,
+      evidence: [makeEvidence(domainId, d.score, `hidden_cost_${domainId.toLowerCase()}_${band}`, locale)],
+    };
+  });
+
+  // Chapter 05 — Finn Collaborative Feedback Scaffold (Level 1 -> Level 2)
+  const finnReflections: Neo120FinnReflections = {
+    level1Anchors:
+      highestFacets.length > 0
+        ? highestFacets.slice(0, 3).map((f) =>
+            es
+              ? `${f.facetCode} ${f.facetLabel} (${f.score}%): ${f.strength}`
+              : `${f.facetCode} ${f.facetLabel} (${f.score}%): ${f.strength}`
+          )
+        : [strings.unavailableStrength],
+    level2Hypotheses: hiddenCosts.map((hc) => hc.whatToWatchFor),
+  };
+
+  // Chapter 06 — Under Pressure (derived strictly from measured N, C, E, A facets)
+  const nDom = domainAnalyses.find((d) => d.domainId === "NEUROTICISM");
+  const cDom = domainAnalyses.find((d) => d.domainId === "CONSCIENTIOUSNESS");
+  const n6 = g("N6");
+  const pressureEvidence: EvidenceReference[] = [];
+  if (nDom?.score !== null && nDom?.score !== undefined) pressureEvidence.push(nDom.evidence);
+  if (cDom?.score !== null && cDom?.score !== undefined) pressureEvidence.push(cDom.evidence);
+  if (n6 !== null) pressureEvidence.push(makeEvidence("NEUROTICISM", n6, "pressure_n6", locale, "N6"));
+
+  const pressureProfile: Neo120PressureProfile = (() => {
+    const nScore = nDom?.score ?? null;
+    const cScore = cDom?.score ?? null;
+    if (nScore === null || cScore === null) {
+      return {
+        summary: strings.insufficientExecutive,
+        adaptiveResponse: strings.unavailableStrength,
+        stretchSignals: strings.unavailableBlindSpot,
+        recoveryCue: es
+          ? "Completa Neuroticismo y Responsabilidad para habilitar pautas específicas de recuperación."
+          : "Complete Neuroticism and Conscientiousness to unlock tailored recovery cues.",
+        evidence: pressureEvidence,
+        plate: visuals.chapterPlates.pressure,
+      };
+    }
+    const nBand = neo120BandOf(nScore);
+    const cBand = neo120BandOf(cScore);
+    const summary = es
+      ? `Con Neuroticismo en ${nScore}% y Responsabilidad en ${cScore}%, tu perfil responde al esfuerzo sostenido combinando ${nBand === "high" ? "alta vigilancia preventiva" : nBand === "low" ? "temple estable" : "sensibilidad equilibrada"} con ${cBand === "high" ? "estructura exigente" : cBand === "low" ? "improvisación flexible" : "orden adaptable"}.`
+      : `With Neuroticism at ${nScore}% and Conscientiousness at ${cScore}%, sustained load blends ${nBand === "high" ? "early risk vigilance" : nBand === "low" ? "calm composure" : "balanced sensitivity"} with ${cBand === "high" ? "high-standard structure" : cBand === "low" ? "adaptive improvisation" : "flexible pacing"}.`;
+    const adaptiveResponse =
+      cBand === "high"
+        ? es
+          ? "Sueles sostener entregas fiables ordenando variables críticas antes de actuar."
+          : "You steady demanding weeks by organizing critical dependencies before moving."
+        : es
+          ? "Mantienes margen ágil para recortar pasos innecesarios y priorizar lo inmediato."
+          : "You stay nimble under changing timelines, cutting non-essential steps to keep momentum.";
+    const stretchSignals =
+      nBand === "high"
+        ? es
+          ? "Revisión repetida de escenarios poco probables y dificultad para desconectar tras cerrar pendientes."
+          : "Repeated checking of low-probability risks and difficulty switching off after wrapping deliverables."
+        : nBand === "low"
+          ? es
+            ? "Sostener calma aparente demasiado tiempo sin notar fatiga acumulada o fricción del equipo."
+            : "Holding outward composure past quiet fatigue signals or unvoiced team strain."
+          : es
+            ? "Oscilar entre ritmo calmado y picos puntuales de tensión cuando coinciden varios plazos."
+            : "Swinging between steady pace and quiet crunch spikes when deadlines stack unexpectedly.";
+    const recoveryCue =
+      nBand === "high"
+        ? es
+          ? "Cierra cada bloque exigente anotando qué riesgo es reversible hoy y qué queda aparcado hasta mañana."
+          : "Close demanding blocks by logging which open worry is reversible today and parking it until morning."
+        : es
+          ? "Reserva una breve pausa semanal de cinco minutos para revisar qué drenó energía en silencio."
+          : "Hold one five-minute weekly pause to notice which repeating load quietly drained focus.";
+    return {
+      summary,
+      adaptiveResponse,
+      stretchSignals,
+      recoveryCue,
+      evidence: pressureEvidence,
+      plate: visuals.chapterPlates.pressure,
+    };
+  })();
+
+  // Chapters 07 & 08 — Honest Modular Previews (ZERO fabricated Attachment or Values scores)
+  const aDom = domainAnalyses.find((d) => d.domainId === "AGREEABLENESS");
+  const eDom = domainAnalyses.find((d) => d.domainId === "EXTRAVERSION");
+  const oDom = domainAnalyses.find((d) => d.domainId === "OPENNESS");
+
+  const relEvidence: EvidenceReference[] = [];
+  if (aDom?.score !== null && aDom?.score !== undefined) relEvidence.push(aDom.evidence);
+  if (eDom?.score !== null && eDom?.score !== undefined) relEvidence.push(eDom.evidence);
+
+  const motEvidence: EvidenceReference[] = [];
+  if (oDom?.score !== null && oDom?.score !== undefined) motEvidence.push(oDom.evidence);
+  if (cDom?.score !== null && cDom?.score !== undefined) motEvidence.push(cDom.evidence);
+
+  const modularChapters: Neo120ModularChapters = {
+    relationships: {
+      directlyAssessedSummary:
+        aDom?.score !== null && aDom?.score !== undefined && eDom?.score !== null && eDom?.score !== undefined
+          ? es
+            ? `En este informe IPIP-NEO-120, tu estilo interpersonal se apoya directamente en Amabilidad (${aDom.score}%) y Extraversión (${eDom.score}%): cómo equilibras cercanía, franqueza y ritmo grupal.`
+            : `Inside this IPIP-NEO-120 dossier, your interpersonal posture draws directly on Agreeableness (${aDom.score}%) and Extraversion (${eDom.score}%)—how you balance rapport, candor, and group pace.`
+          : strings.insufficientExecutive,
+      evidence: relEvidence,
+      moduleDisclosure: es
+        ? "Los patrones de apego adulto (ej. ECR-R / AAS) requieren un módulo relacional dedicado; aquí no se estiman ni fabrican puntuaciones de apego."
+        : "Adult attachment patterns (e.g., ECR-R / AAS) require a dedicated relationship module; no attachment scores are inferred or fabricated here.",
+      plate: visuals.chapterPlates.relationships,
+    },
+    motivations: {
+      directlyAssessedSummary:
+        oDom?.score !== null && oDom?.score !== undefined && cDom?.score !== null && cDom?.score !== undefined
+          ? es
+            ? `Tu inclinación motivacional observable en el IPIP-NEO-120 surge de Apertura (${oDom.score}%) frente a Responsabilidad (${cDom.score}%): el balance entre exploración novedosa y cierre estructurado.`
+            : `Your observable orientation in IPIP-NEO-120 reflects Openness (${oDom.score}%) alongside Conscientiousness (${cDom.score}%)—the interplay between novelty exploration and structured completion.`
+          : strings.insufficientExecutive,
+      evidence: motEvidence,
+      moduleDisclosure: es
+        ? "Los valores básicos personales (ej. marco de Schwartz) pertenecen a un módulo independiente; no se calculan valores heurísticos dentro de este dossier."
+        : "Personal basic values (e.g., Schwartz framework) belong in a dedicated values module; no heuristic values scores are fabricated inside this dossier.",
+      plate: visuals.chapterPlates.development,
+    },
+  };
+
   return {
     instrumentId: IPIP_NEO_120_METADATA.instrumentId,
     reportVersion: NEO120_REPORT_VERSION,
@@ -729,6 +1074,14 @@ export function buildIpipNeo120Report(
     communicationPreferences,
     decisionReflections,
     developmentPlaybook,
+    visuals,
+    commissionedCover,
+    executiveSnapshot,
+    hiddenCosts,
+    finnReflections,
+    pressureProfile,
+    modularChapters,
+    chapters: CHAPTER_DEFS[locale],
   };
 }
 

@@ -1,6 +1,6 @@
 # IPIP-NEO-120 Quality Laboratory V2 Report
 
-- **Generated:** 2026-12-20T11:26:23.814Z
+- **Generated:** 2026-12-20T14:14:24.694Z
 - **Profiles Audited:** **1000** deterministic 120-item profiles across **9** strata
 - **Full EN Reports Audited:** **1000**
 - **Full ES Reports Audited:** **250**
@@ -24,7 +24,7 @@
 
 | Check | Result |
 |---|---|
-| Broad numerical tokens scanned (`%`, `/100`, spreads, decimals, ratios, ranges) | **31 577** |
+| Broad numerical tokens scanned (`%`, `/100`, spreads, decimals, ratios, ranges) | **51 053** |
 | Unrecognized numerical tokens | **0** |
 | Balanced-band misclassifications | **0** |
 | Missing `EvidenceReference` entries | **0** |
@@ -46,5 +46,7 @@
 | `cross_language_inconsistency_en_leak_in_es` | **YES** | `crossLanguageLeaks=1` |
 | `fabricated_behavioral_claim` | **YES** | `unrecognizedTokens=2` |
 | `incorrect_score_transformation` | **YES** | `invalidReverseOrTransformHits=1` |
+| `accusatory_or_clinical_claim` | **YES** | `accusatoryOrClinicalHits=1` |
+| `invalid_sculpture_asset_path` | **YES** | `invalidSculptureAssetHits=2` |
 
-**Overall Mutation Detection Rate:** **9/9** (100%)
+**Overall Mutation Detection Rate:** **11/11** (100%)

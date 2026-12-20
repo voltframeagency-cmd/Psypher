@@ -158,7 +158,10 @@ const POPULATION_RELATIVE_RE =
   /\b(earlier than peers|more than most|higher than average|relative to peers|than others|better than|worse than|superior to)\b/i;
 
 const EN_LEAK_IN_ES_RE =
-  /\b(Your highest domain|Across 30 facets|Insufficient information|Unavailable until|Strength:|Blind spot:|Warmth-first entry|Directive pacing|Deliberate pre-check|Risk-alert lens|Raw linear 0–100 scale transformation)\b/i;
+  /\b(Your highest domain|Across 30 facets|Insufficient information|Unavailable until|Strength:|Blind spot:|Warmth-first entry|Directive pacing|Deliberate pre-check|Risk-alert lens|Raw linear 0–100 scale transformation|When Overextended|What to Watch For|Obstacle matched|Trigger cue|Fresh-start window|The Cost of Your Strengths|Personal Development Plan|Under Pressure)\b/i;
+
+const ACCUSATORY_OR_CLINICAL_RE =
+  /\b(fatal flaw|broken|disorder|diagnosis|clinical depression|narcissist|psychopath|toxic person|defective|sabotaging your life|you must fix)\b/i;
 
 // Scans percentages, point spreads, decimals, ratios, and ranges
 const BROAD_NUMERICAL_TOKEN_RE =
@@ -174,6 +177,9 @@ export interface Neo120AuditResult {
   missingEvidenceCount: number;
   unavailableAsMeasuredCount: number;
   populationClaimHits: number;
+  accusatoryOrClinicalHits: number;
+  invalidSculptureAssetHits: number;
+  missingMilkmanFieldHits: number;
   crossLanguageLeaks: number;
   invalidReverseOrTransformHits: number;
   stratumCounts: Record<string, number>;
@@ -190,6 +196,9 @@ export function auditSingleNeo120Report(
   missingEvidenceCount: number;
   unavailableAsMeasuredCount: number;
   populationClaimHits: number;
+  accusatoryOrClinicalHits: number;
+  invalidSculptureAssetHits: number;
+  missingMilkmanFieldHits: number;
   crossLanguageLeaks: number;
   invalidReverseOrTransformHits: number;
   issues: string[];
@@ -201,6 +210,9 @@ export function auditSingleNeo120Report(
   let missingEvidenceCount = 0;
   let unavailableAsMeasuredCount = 0;
   let populationClaimHits = 0;
+  let accusatoryOrClinicalHits = 0;
+  let invalidSculptureAssetHits = 0;
+  let missingMilkmanFieldHits = 0;
   let crossLanguageLeaks = 0;
   let invalidReverseOrTransformHits = 0;
 
@@ -270,10 +282,43 @@ export function auditSingleNeo120Report(
       missingEvidenceCount++;
       issues.push(`Experiment ${exp.id} missing evidence`);
     }
+    if (!exp.obstacleMatched?.trim() || !exp.triggerCue?.trim() || !exp.freshStartAnchor?.trim()) {
+      missingMilkmanFieldHits++;
+      issues.push(`Experiment ${exp.id} missing Milkman field(s)`);
+    }
+  }
+
+  // Wave 5 sculpture asset path checks
+  const validPathRe = /^\/assets\/sculptures\/(?:dimensions|overextension|chapters)\/[a-z0-9-]+\.webp$/;
+  if (!validPathRe.test(report.commissionedCover.sculpture.src)) {
+    invalidSculptureAssetHits++;
+    issues.push(`Invalid cover sculpture path: ${report.commissionedCover.sculpture.src}`);
+  }
+  for (const hc of report.hiddenCosts) {
+    if (!validPathRe.test(hc.strengthAsset) || !validPathRe.test(hc.overextendedAsset)) {
+      invalidSculptureAssetHits++;
+      issues.push(`Invalid hidden-cost sculpture path for ${hc.domainId}`);
+    }
+    if (!hc.evidence || hc.evidence.length === 0) {
+      missingEvidenceCount++;
+      issues.push(`HiddenCost ${hc.domainId} missing evidence`);
+    }
+  }
+  for (const key of ["architecture", "contradictions", "pressure", "relationships", "development"] as const) {
+    if (!validPathRe.test(report.visuals.chapterPlates[key].src)) {
+      invalidSculptureAssetHits++;
+      issues.push(`Invalid chapter plate path: ${key}`);
+    }
   }
 
   const fullText = [
     report.executiveSummary,
+    report.commissionedCover.editorialTitle,
+    report.commissionedCover.subtitle,
+    report.commissionedCover.openingObservation,
+    report.executiveSnapshot.sixtySecondSummary,
+    report.executiveSnapshot.dominantSignal,
+    report.executiveSnapshot.primaryTension,
     ...report.domainAnalyses.map((d) => d.summary),
     ...report.facetAnalyses.map((f) => `${f.interpretation} ${f.strength} ${f.blindSpot}`),
     ...report.mixedTraitInteractions.map(
@@ -281,14 +326,32 @@ export function auditSingleNeo120Report(
     ),
     ...report.communicationPreferences,
     ...report.decisionReflections,
+    ...report.hiddenCosts.map(
+      (h) => `${h.headline} ${h.strengthState} ${h.overextendedState} ${h.whatToWatchFor}`
+    ),
+    ...report.finnReflections.level1Anchors,
+    ...report.finnReflections.level2Hypotheses,
+    report.pressureProfile.summary,
+    report.pressureProfile.adaptiveResponse,
+    report.pressureProfile.stretchSignals,
+    report.pressureProfile.recoveryCue,
+    report.modularChapters.relationships.directlyAssessedSummary,
+    report.modularChapters.relationships.moduleDisclosure,
+    report.modularChapters.motivations.directlyAssessedSummary,
+    report.modularChapters.motivations.moduleDisclosure,
     ...report.developmentPlaybook.map(
-      (e) => `${e.title} ${e.activity} ${e.timeCommitment} ${e.observableOutcome} ${e.reflectionQuestion} ${e.whenUnsuitable}`
+      (e) =>
+        `${e.title} ${e.obstacleMatched ?? ""} ${e.triggerCue ?? ""} ${e.freshStartAnchor ?? ""} ${e.activity} ${e.timeCommitment} ${e.observableOutcome} ${e.reflectionQuestion} ${e.whenUnsuitable}`
     ),
   ].join("\n");
 
   if (report.locale === "en" && POPULATION_RELATIVE_RE.test(fullText)) {
     populationClaimHits++;
     issues.push("Detected unsupported population-relative phrase in EN text");
+  }
+  if (ACCUSATORY_OR_CLINICAL_RE.test(fullText)) {
+    accusatoryOrClinicalHits++;
+    issues.push("Detected accusatory or clinical phrase in report text");
   }
   if (report.locale === "es" && EN_LEAK_IN_ES_RE.test(fullText)) {
     crossLanguageLeaks++;
@@ -338,6 +401,9 @@ export function auditSingleNeo120Report(
     missingEvidenceCount,
     unavailableAsMeasuredCount,
     populationClaimHits,
+    accusatoryOrClinicalHits,
+    invalidSculptureAssetHits,
+    missingMilkmanFieldHits,
     crossLanguageLeaks,
     invalidReverseOrTransformHits,
     issues,
@@ -356,6 +422,9 @@ export function runNeo120QualityLab(seed = 20261220): Neo120AuditResult {
     missingEvidenceCount: 0,
     unavailableAsMeasuredCount: 0,
     populationClaimHits: 0,
+    accusatoryOrClinicalHits: 0,
+    invalidSculptureAssetHits: 0,
+    missingMilkmanFieldHits: 0,
     crossLanguageLeaks: 0,
     invalidReverseOrTransformHits: 0,
     stratumCounts: {},
@@ -375,6 +444,9 @@ export function runNeo120QualityLab(seed = 20261220): Neo120AuditResult {
     res.missingEvidenceCount += enAudit.missingEvidenceCount;
     res.unavailableAsMeasuredCount += enAudit.unavailableAsMeasuredCount;
     res.populationClaimHits += enAudit.populationClaimHits;
+    res.accusatoryOrClinicalHits += enAudit.accusatoryOrClinicalHits;
+    res.invalidSculptureAssetHits += enAudit.invalidSculptureAssetHits;
+    res.missingMilkmanFieldHits += enAudit.missingMilkmanFieldHits;
     res.invalidReverseOrTransformHits += enAudit.invalidReverseOrTransformHits;
     if (enAudit.issues.length > 0 && res.sampleIssues.length < 15) {
       res.sampleIssues.push(`${p.id}[en]: ${enAudit.issues[0]}`);
@@ -390,6 +462,9 @@ export function runNeo120QualityLab(seed = 20261220): Neo120AuditResult {
       res.balancedMisclassifications += esAudit.balancedMisclassifications;
       res.missingEvidenceCount += esAudit.missingEvidenceCount;
       res.unavailableAsMeasuredCount += esAudit.unavailableAsMeasuredCount;
+      res.accusatoryOrClinicalHits += esAudit.accusatoryOrClinicalHits;
+      res.invalidSculptureAssetHits += esAudit.invalidSculptureAssetHits;
+      res.missingMilkmanFieldHits += esAudit.missingMilkmanFieldHits;
       res.crossLanguageLeaks += esAudit.crossLanguageLeaks;
       res.invalidReverseOrTransformHits += esAudit.invalidReverseOrTransformHits;
       if (esAudit.issues.length > 0 && res.sampleIssues.length < 15) {
@@ -476,6 +551,20 @@ export function runNeo120MutationTests(): Neo120MutationOutcome[] {
     m.facetAnalyses[0].score = 142;
     const a = auditSingleNeo120Report(m);
     outcomes.push({ name: "incorrect_score_transformation", detected: a.invalidReverseOrTransformHits > 0, evidence: `invalidReverseOrTransformHits=${a.invalidReverseOrTransformHits}` });
+  }
+  // 10. accusatory_or_clinical_claim
+  {
+    const m = clone(buildIpipNeo120Report(baseSnap, "en"));
+    m.hiddenCosts[0].overextendedState = "Your fatal flaw is sabotaging your life.";
+    const a = auditSingleNeo120Report(m);
+    outcomes.push({ name: "accusatory_or_clinical_claim", detected: a.accusatoryOrClinicalHits > 0, evidence: `accusatoryOrClinicalHits=${a.accusatoryOrClinicalHits}` });
+  }
+  // 11. invalid_sculpture_asset_path
+  {
+    const m = clone(buildIpipNeo120Report(baseSnap, "en"));
+    m.commissionedCover.sculpture.src = "/assets/missing/fake.png";
+    const a = auditSingleNeo120Report(m);
+    outcomes.push({ name: "invalid_sculpture_asset_path", detected: a.invalidSculptureAssetHits > 0, evidence: `invalidSculptureAssetHits=${a.invalidSculptureAssetHits}` });
   }
 
   return outcomes;

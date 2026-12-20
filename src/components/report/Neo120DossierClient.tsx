@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ChevronDown,
@@ -8,7 +9,6 @@ import {
   Printer,
   Sun,
   Moon,
-  ShieldCheck,
   Share2,
   Globe,
   Columns2,
@@ -24,6 +24,10 @@ import {
   NEO120_LOCALIZATION_STATUS,
   type Neo120Locale,
 } from "@/lib/psychology/modular/neo120-locales";
+import { WAVE5_UI } from "@/lib/psychology/modular/neo120-wave5-locales";
+import DossierCoverReveal from "@/components/report/dossier/DossierCoverReveal";
+import HiddenCostsInteractive from "@/components/report/dossier/HiddenCostsInteractive";
+import OperatingManualSection from "@/components/report/dossier/OperatingManualSection";
 
 export default function Neo120DossierClient() {
   const [personaId, setPersonaId] = useState<SyntheticPersonaId>("warm-connector");
@@ -44,6 +48,7 @@ export default function Neo120DossierClient() {
   );
 
   const ui = LOCALE_STRINGS[locale].ui;
+  const w5 = WAVE5_UI[locale];
   const isLight = theme === "stockholm";
 
   const surface = isLight
@@ -79,16 +84,35 @@ export default function Neo120DossierClient() {
   ) => (
     <svg
       key={domainId}
-      viewBox="0 0 400 30"
+      viewBox="0 0 400 32"
       className="w-full h-8 overflow-visible"
       role="img"
       aria-label={`${label} ${score ?? 0}%`}
     >
+      {/* Interpretive raw-scale band guides at 35% and 65% */}
+      <line
+        x1="140"
+        y1="3"
+        x2="140"
+        y2="29"
+        stroke={isLight ? "#D4D4D8" : "rgba(255,255,255,0.14)"}
+        strokeDasharray="2 2"
+        strokeWidth="1"
+      />
+      <line
+        x1="260"
+        y1="3"
+        x2="260"
+        y2="29"
+        stroke={isLight ? "#D4D4D8" : "rgba(255,255,255,0.14)"}
+        strokeDasharray="2 2"
+        strokeWidth="1"
+      />
       <line
         x1="0"
-        y1="15"
+        y1="16"
         x2="400"
-        y2="15"
+        y2="16"
         stroke={isLight ? "#E4E4E7" : "rgba(255,255,255,0.12)"}
         strokeWidth="3"
         strokeLinecap="round"
@@ -96,9 +120,9 @@ export default function Neo120DossierClient() {
       {highestFacet && lowestFacet && (
         <line
           x1={(lowestFacet.score ?? 0) * 4}
-          y1="15"
+          y1="16"
           x2={(highestFacet.score ?? 0) * 4}
-          y2="15"
+          y2="16"
           stroke="#7C3AED"
           strokeOpacity="0.45"
           strokeWidth="6"
@@ -110,7 +134,7 @@ export default function Neo120DossierClient() {
           <circle
             key={f.facetCode}
             cx={f.score * 4}
-            cy="15"
+            cy="16"
             r="4.5"
             fill={isLight ? "#FFFFFF" : "#0F1016"}
             stroke="#A78BFA"
@@ -121,7 +145,7 @@ export default function Neo120DossierClient() {
         ) : null
       )}
       {score !== null && (
-        <rect x={score * 4 - 2.5} y="4" width="5" height="22" rx="2" fill="#7C3AED" />
+        <rect x={score * 4 - 2.5} y="5" width="5" height="22" rx="2" fill="#7C3AED" />
       )}
     </svg>
   );
@@ -130,10 +154,12 @@ export default function Neo120DossierClient() {
     <main
       className={`min-h-screen transition-colors duration-150 ${surface} px-4 sm:px-6 md:px-10 py-10 print:bg-white print:text-black print:py-4`}
     >
-      <div className="max-w-6xl mx-auto space-y-10">
+      <div className="max-w-6xl mx-auto space-y-12">
         {/* Top Control Bar */}
         <header
-          className={`flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b ${isLight ? "border-zinc-200" : "border-white/10"} pb-6 print:hidden`}
+          className={`flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b ${
+            isLight ? "border-zinc-200" : "border-white/10"
+          } pb-6 print:hidden`}
         >
           <div className="space-y-1">
             <p className="font-mono text-[10px] tracking-[0.28em] uppercase text-[#7C3AED]">
@@ -195,7 +221,7 @@ export default function Neo120DossierClient() {
           </div>
         </header>
 
-        {/* Persona Switcher (7 Synthetic Editorial Examples) */}
+        {/* Persona Switcher / Compare-2 Mode */}
         {viewMode === "single" ? (
           <section className="space-y-3 print:hidden">
             <h2 className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
@@ -274,14 +300,33 @@ export default function Neo120DossierClient() {
                   key={cmpPersona.id}
                   className={`rounded-3xl border p-6 space-y-5 ${card}`}
                 >
-                  <div className="space-y-1.5">
-                    <span className={`inline-flex px-2.5 py-0.5 rounded-full border text-[9px] font-mono ${chip}`}>
-                      {cmpReport.reportVersion} · {cmpReport.reproducibilityDigest}
-                    </span>
-                    <h3 className="font-serif text-2xl font-normal">
-                      {personaLabel(cmpPersona)}
-                    </h3>
-                    <p className={`text-xs ${subtleText}`}>{personaDesc(cmpPersona)}</p>
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="space-y-1.5">
+                      <span
+                        className={`inline-flex px-2.5 py-0.5 rounded-full border text-[9px] font-mono ${chip}`}
+                      >
+                        {cmpReport.reportVersion} · {cmpReport.reproducibilityDigest}
+                      </span>
+                      <h3 className="font-serif text-2xl font-normal">
+                        {personaLabel(cmpPersona)}
+                      </h3>
+                      <p className="text-[11px] font-mono text-[#7C3AED]">
+                        {cmpReport.commissionedCover.editorialTitle}
+                      </p>
+                      <p className={`text-xs ${subtleText}`}>{personaDesc(cmpPersona)}</p>
+                    </div>
+                    <Image
+                      src={cmpReport.commissionedCover.sculpture.src}
+                      alt={
+                        locale === "es"
+                          ? cmpReport.commissionedCover.sculpture.altEs
+                          : cmpReport.commissionedCover.sculpture.altEn
+                      }
+                      width={160}
+                      height={160}
+                      unoptimized
+                      className="w-20 h-20 rounded-xl object-cover border border-white/10 bg-[#08080B] shrink-0"
+                    />
                   </div>
                   <p className="text-xs leading-relaxed">{cmpReport.executiveSummary}</p>
                   <div className="space-y-3">
@@ -325,59 +370,83 @@ export default function Neo120DossierClient() {
           </section>
         )}
 
-        {/* Single Full Dossier */}
+        {/* Single Full 5-Layer / 9-Chapter Dossier */}
         {viewMode === "single" && (
           <>
-            <section
-              className={`rounded-3xl border p-7 sm:p-10 space-y-6 ${card}`}
-              data-testid="deep-dossier-cover"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[10px] font-mono uppercase tracking-widest ${chip}`}>
-                  <ShieldCheck className="w-3 h-3" />
-                  IPIP-NEO-120 · {report.reportVersion}
-                </span>
-                <span className={`px-3 py-1 rounded-full border text-[10px] font-mono uppercase tracking-widest ${isLight ? "border-zinc-200 text-zinc-600" : "border-white/10 text-zinc-400"}`}>
-                  {report.reproducibilityDigest}
-                </span>
+            {/* LAYER 01 — The Reveal (Chapter 01) */}
+            <DossierCoverReveal
+              report={report}
+              personaName={personaLabel(persona)}
+              personaDescription={personaDesc(persona)}
+              syntheticNotice={ui.syntheticNotice}
+              methodologyLabel={ui.methodologyLabel}
+              locale={locale}
+              isLight={isLight}
+              cardClass={card}
+              subtleText={subtleText}
+              chipClass={chip}
+            />
+
+            {/* LAYER 02 — 60-Second Executive Overview (Chapter 02) */}
+            <section id="ch-02" className="space-y-5">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div className="space-y-1">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
+                    {w5.execEyebrow}
+                  </p>
+                  <h2 className="font-serif text-2xl sm:text-3xl font-normal">
+                    {w5.execHeading}
+                  </h2>
+                </div>
+                <span className={`text-[11px] font-mono ${subtleText}`}>{ui.domainLegend}</span>
               </div>
 
-              <div className="space-y-3">
-                <h1 className="font-serif text-3xl sm:text-5xl font-normal tracking-tight">
-                  {personaLabel(persona)}
-                </h1>
-                <p className={`text-base sm:text-lg leading-relaxed max-w-3xl ${subtleText}`}>
-                  {personaDesc(persona)}
-                </p>
-                <p className={`text-[11px] font-mono ${subtleText}`}>{ui.syntheticNotice}</p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className={`rounded-2xl border p-5 space-y-1.5 ${card}`}>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7C3AED]">
+                    {w5.dominantSignalLabel}
+                  </div>
+                  <div className="text-base font-semibold">
+                    {report.executiveSnapshot.dominantSignal}
+                  </div>
+                </div>
+                <div className={`rounded-2xl border p-5 space-y-1.5 ${card}`}>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7C3AED]">
+                    {w5.primaryTensionLabel}
+                  </div>
+                  <div className="text-sm font-medium leading-snug">
+                    {report.executiveSnapshot.primaryTension}
+                  </div>
+                </div>
+                <div className={`rounded-2xl border p-5 space-y-1.5 ${card}`}>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7C3AED]">
+                    {w5.facetBalanceLabel}
+                  </div>
+                  <div className="flex items-center gap-3 text-xs font-mono">
+                    <span className="text-emerald-500 font-semibold">
+                      {report.executiveSnapshot.highCount} {w5.highShort}
+                    </span>
+                    <span className={subtleText}>
+                      {report.executiveSnapshot.balancedCount} {w5.balancedShort}
+                    </span>
+                    <span className="text-amber-500 font-semibold">
+                      {report.executiveSnapshot.lowCount} {w5.lowShort}
+                    </span>
+                  </div>
+                </div>
               </div>
 
               <div
-                className={`rounded-2xl border p-5 ${isLight ? "bg-[#F8F7FC] border-[#E4E1EE]" : "bg-black/30 border-white/10"}`}
+                className={`rounded-2xl border p-5 ${
+                  isLight ? "bg-[#F8F7FC] border-[#E4E1EE]" : "bg-black/30 border-white/10"
+                }`}
               >
                 <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7C3AED] mb-2">
                   {ui.executiveHeading}
                 </p>
-                <p className="text-sm leading-relaxed">{report.executiveSummary}</p>
-              </div>
-
-              <p className={`text-[11px] font-mono leading-relaxed ${subtleText}`}>
-                {ui.methodologyLabel} {report.scaleDisclaimer}
-              </p>
-            </section>
-
-            {/* Five-Domain Overview + Within-Domain Facet Spread Plot */}
-            <section className="space-y-4">
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
-                    {ui.domainEyebrow}
-                  </p>
-                  <h2 className="font-serif text-2xl sm:text-3xl font-normal">
-                    {ui.domainHeading}
-                  </h2>
-                </div>
-                <span className={`text-[11px] font-mono ${subtleText}`}>{ui.domainLegend}</span>
+                <p className="text-sm leading-relaxed max-w-[75ch]">
+                  {report.executiveSnapshot.sixtySecondSummary}
+                </p>
               </div>
 
               <div className="grid grid-cols-1 gap-3">
@@ -436,12 +505,20 @@ export default function Neo120DossierClient() {
 
                       {isOpen && (
                         <div
-                          className={`border-t ${isLight ? "border-zinc-200 bg-[#FAFAF8]" : "border-white/10 bg-black/25"} p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4`}
+                          className={`border-t ${
+                            isLight
+                              ? "border-zinc-200 bg-[#FAFAF8]"
+                              : "border-white/10 bg-black/25"
+                          } p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4`}
                         >
                           {d.facets.map((f) => (
                             <div
                               key={f.facetCode}
-                              className={`rounded-xl border p-4 space-y-2 ${isLight ? "bg-white text-[#0F1020] border-zinc-200" : "bg-[#0F1016] text-[#FAFAF8] border-white/10"}`}
+                              className={`rounded-xl border p-4 space-y-2 ${
+                                isLight
+                                  ? "bg-white text-[#0F1020] border-zinc-200"
+                                  : "bg-[#0F1016] text-[#FAFAF8] border-white/10"
+                              }`}
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-semibold">
@@ -455,7 +532,9 @@ export default function Neo120DossierClient() {
                                 </span>
                               </div>
                               <div
-                                className={`w-full h-1.5 rounded-full overflow-hidden ${isLight ? "bg-zinc-200" : "bg-white/10"}`}
+                                className={`w-full h-1.5 rounded-full overflow-hidden ${
+                                  isLight ? "bg-zinc-200" : "bg-white/10"
+                                }`}
                               >
                                 <div
                                   className="h-full rounded-full bg-[#7C3AED]"
@@ -494,7 +573,11 @@ export default function Neo120DossierClient() {
                               </button>
                               {showEvidenceId === f.facetCode && (
                                 <div
-                                  className={`rounded-lg p-2 text-[9px] font-mono leading-relaxed break-words ${isLight ? "bg-zinc-100 text-zinc-700" : "bg-black/50 text-zinc-300"}`}
+                                  className={`rounded-lg p-2 text-[9px] font-mono leading-relaxed break-words ${
+                                    isLight
+                                      ? "bg-zinc-100 text-zinc-700"
+                                      : "bg-black/50 text-zinc-300"
+                                  }`}
                                 >
                                   instrument={f.evidence.instrumentId} · rule={f.evidence.ruleId} · rawMean={f.rawMean} · band={f.band}
                                   <br />
@@ -511,11 +594,40 @@ export default function Neo120DossierClient() {
               </div>
             </section>
 
-            {/* Mixed-Trait Facet Interactions */}
-            <section className="space-y-4">
-              <h2 className="font-serif text-2xl sm:text-3xl font-normal">
-                {ui.interactionsHeading}
-              </h2>
+            {/* LAYER 03 — Internal Contradictions & Interactions (Chapter 03) */}
+            <section id="ch-03" className="space-y-5">
+              <div className={`rounded-3xl border overflow-hidden ${card}`}>
+                <div className="grid grid-cols-1 lg:grid-cols-12">
+                  <div className="lg:col-span-5 bg-[#08080B] border-b lg:border-b-0 lg:border-r border-white/10">
+                    <Image
+                      src={report.visuals.chapterPlates.contradictions.src}
+                      alt={
+                        locale === "es"
+                          ? report.visuals.chapterPlates.contradictions.altEs
+                          : report.visuals.chapterPlates.contradictions.altEn
+                      }
+                      width={960}
+                      height={540}
+                      unoptimized
+                      className="w-full h-full object-cover aspect-[16/9] lg:aspect-auto"
+                    />
+                  </div>
+                  <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center space-y-2">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
+                      {locale === "es" ? "Capa 03 · Capítulo 03" : "Layer 03 · Chapter 03"}
+                    </p>
+                    <h2 className="font-serif text-2xl sm:text-3xl font-normal">
+                      {ui.interactionsHeading}
+                    </h2>
+                    <p className={`text-xs sm:text-sm leading-relaxed ${subtleText}`}>
+                      {locale === "es"
+                        ? report.visuals.chapterPlates.contradictions.motifEs
+                        : report.visuals.chapterPlates.contradictions.motifEn}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {report.mixedTraitInteractions.map((inter) => (
                   <article key={inter.id} className={`rounded-2xl border p-6 space-y-3 ${card}`}>
@@ -575,78 +687,84 @@ export default function Neo120DossierClient() {
               </div>
             </section>
 
-            {/* 6-Field Development Playbook */}
-            <section className="space-y-4">
-              <h2 className="font-serif text-2xl sm:text-3xl font-normal">
-                {ui.playbookHeading}
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {report.developmentPlaybook.map((exp) => (
-                  <article key={exp.id} className={`rounded-2xl border p-6 space-y-2.5 ${card}`}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-base font-semibold">{exp.title}</h3>
-                      <span className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chip}`}>
-                        {exp.evidence
-                          .map((e) => `${e.facet ?? e.domain} ${e.score ?? "N/A"}%`)
-                          .join(" · ")}
-                      </span>
-                    </div>
-                    <p className="text-xs leading-relaxed">
-                      <strong>{ui.activityLabel}</strong> {exp.activity}
-                    </p>
-                    <p className={`text-xs ${subtleText}`}>
-                      <strong>{ui.timeLabel}</strong> {exp.timeCommitment}
-                    </p>
-                    <p className="text-xs">
-                      <strong>{ui.outcomeLabel}</strong> {exp.observableOutcome}
-                    </p>
-                    <p className="text-xs">
-                      <strong>{ui.reflectionLabel}</strong> {exp.reflectionQuestion}
-                    </p>
-                    <p className={`text-[11px] ${subtleText}`}>
-                      <strong>{ui.unsuitableLabel}</strong> {exp.whenUnsuitable}
-                    </p>
-                  </article>
-                ))}
-              </div>
-            </section>
+            {/* LAYER 04 — Hidden Costs & Blind Spots (Chapters 04–05) */}
+            <HiddenCostsInteractive
+              report={report}
+              locale={locale}
+              isLight={isLight}
+              cardClass={card}
+              subtleText={subtleText}
+              chipClass={chip}
+            />
 
-            {/* Methodology, Thresholds & Localization Status */}
+            {/* LAYER 05 — Personal Operating Manual (Chapters 06–09) */}
+            <OperatingManualSection
+              report={report}
+              locale={locale}
+              isLight={isLight}
+              cardClass={card}
+              subtleText={subtleText}
+              chipClass={chip}
+            />
+
+            {/* Methodology, Thresholds & Localization Status Appendix */}
             <section className={`rounded-2xl border p-6 space-y-3 ${card}`}>
               <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#7C3AED]">
                 {ui.methodologySectionHeading}
               </h2>
-              <p className={`text-xs leading-relaxed ${subtleText}`}>
+              <p className={`text-xs leading-relaxed break-words [overflow-wrap:anywhere] ${subtleText}`}>
                 <strong>{ui.thresholdsLabel}</strong> {report.thresholdDisclosure}
               </p>
-              <p className={`text-xs leading-relaxed ${subtleText}`}>
+              <p className={`text-xs leading-relaxed break-words [overflow-wrap:anywhere] ${subtleText}`}>
                 <strong>{ui.localizationLabel}</strong> interface={String(NEO120_LOCALIZATION_STATUS.interfaceTranslated[locale])} · reportContent={String(NEO120_LOCALIZATION_STATUS.reportContentTranslated[locale])} · instrument={NEO120_LOCALIZATION_STATUS.instrumentTranslated[locale]} · editorialReview={NEO120_LOCALIZATION_STATUS.nativeEditorialReview[locale]} · psychometricValidation={NEO120_LOCALIZATION_STATUS.psychometricTranslationValidation[locale]}
               </p>
             </section>
 
-            {/* Shareable Identity Card Preview (zero private answers exposed) */}
+            {/* Shareable Commissioned Identity Card (zero private answers exposed) */}
             <section
-              className={`rounded-3xl border p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 ${isLight ? "bg-[#0F1020] text-white border-zinc-800" : "bg-gradient-to-br from-[#161224] via-[#0F1016] to-[#08080B] border-violet-500/25"}`}
+              className={`rounded-3xl border p-7 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 ${
+                isLight
+                  ? "bg-[#0F1020] text-white border-zinc-800"
+                  : "bg-gradient-to-br from-[#161224] via-[#0F1016] to-[#08080B] border-violet-500/25"
+              }`}
             >
-              <div className="space-y-2">
-                <div className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.28em] text-violet-300">
-                  <Share2 className="w-3 h-3" /> {ui.shareEyebrow}
+              <div className="flex items-center gap-5">
+                <Image
+                  src={report.commissionedCover.sculpture.src}
+                  alt={
+                    locale === "es"
+                      ? report.commissionedCover.sculpture.altEs
+                      : report.commissionedCover.sculpture.altEn
+                  }
+                  width={192}
+                  height={192}
+                  unoptimized
+                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border border-white/15 bg-[#08080B] shrink-0 hidden sm:block"
+                />
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.28em] text-violet-300">
+                    <Share2 className="w-3 h-3" /> {ui.shareEyebrow}
+                  </div>
+                  <h3 className="font-serif text-2xl sm:text-3xl font-normal">
+                    {personaLabel(persona)}
+                  </h3>
+                  <p className="text-xs font-mono text-violet-200">
+                    {report.commissionedCover.editorialTitle} ·{" "}
+                    {report.commissionedCover.materialComposition}
+                  </p>
+                  <p className="text-xs text-zinc-400">
+                    {ui.peakFacetsLabel}{" "}
+                    {report.highestFacets
+                      .slice(0, 3)
+                      .map((f) => `${f.facetCode} ${f.facetLabel} (${f.score}%)`)
+                      .join(" · ")}
+                  </p>
                 </div>
-                <h3 className="font-serif text-2xl sm:text-3xl font-normal">
-                  {personaLabel(persona)}
-                </h3>
-                <p className="text-xs text-zinc-400">
-                  {ui.peakFacetsLabel}{" "}
-                  {report.highestFacets
-                    .slice(0, 3)
-                    .map((f) => `${f.facetCode} ${f.facetLabel} (${f.score}%)`)
-                    .join(" · ")}
-                </p>
               </div>
               <div className="text-left sm:text-right font-mono text-[10px] text-zinc-400 shrink-0">
                 <div>{ui.shareFooterLeft}</div>
                 <div className="text-violet-300 mt-1">
-                  PSYPHER // {report.reproducibilityDigest}
+                  {report.commissionedCover.reportId}
                 </div>
               </div>
             </section>

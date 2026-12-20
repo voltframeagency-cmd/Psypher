@@ -73,7 +73,7 @@ export const FACET_COPY_EN: Record<string, LocalizedFacetCopy> = {
     high: "Frustration and perceived unfairness register quickly and strongly.",
     balanced: "You notice irritation when standards slip and regulate expression in proportion to context.",
     low: "You rarely flare up even when expectations are missed or pushback intensifies.",
-    strengthHigh: "Fast internal signal when boundaries or agreements are broken.",
+    strengthHigh: "Fast internal signal when boundaries or agreements are crossed.",
     strengthBalanced: "Proportionate assertiveness that names friction without escalating quickly.",
     strengthLow: "Steady tone during heated negotiations and disagreement.",
     blindSpotHigh: "Escalating tension before verifying intent.",

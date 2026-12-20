@@ -535,15 +535,74 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
           await assertNoAppCrash(page, diag, "deep-preview-a");
           await waitForPainted();
 
+          // Wave 5: verify cover sculpture loads cleanly
+          const coverImgState = await page.evaluate(async () => {
+            const img = document.querySelector('[data-testid="dossier-cover-sculpture"]');
+            if (!img) return { exists: false, complete: false, width: 0, src: "" };
+            if (!img.complete) {
+              await new Promise((res) => {
+                img.addEventListener("load", res, { once: true });
+                img.addEventListener("error", res, { once: true });
+                setTimeout(res, 4000);
+              });
+            }
+            return { exists: true, complete: img.complete, width: img.naturalWidth, src: img.getAttribute("src") || "" };
+          });
+          assert.ok(coverImgState.exists && coverImgState.complete && coverImgState.width > 0, `Cover sculpture failed to load: ${JSON.stringify(coverImgState)}`);
+
           const scoreA = await page.locator('[data-testid="domain-score-EXTRAVERSION"]').innerText();
           const textA = await page.evaluate(() => document.body.innerText);
           assert.match(scoreA, /79%/, `Expected Person A Extraversion 79%, got ${scoreA}`);
           assert.match(textA, /Sociable Connector Profile/i);
           if (ENGINE === "chromium") {
-            await page.screenshot({ path: path.join(ART_DIR, "wave4a_dossier_persona_a.png"), fullPage: false });
+            await page.screenshot({ path: path.join(ART_DIR, "wave5_cover_obsidian.png"), fullPage: false });
           }
 
+          // Wave 5: verify Layer 04 Hidden Costs interactive toggle swaps copy AND sculpture src
+          const hcCard = page.locator('[data-testid="hidden-cost-card-0"]');
+          await hcCard.scrollIntoViewIfNeeded();
+          await waitForPainted();
+          const strengthSrc = await page.locator('[data-testid="hidden-cost-primary-img"]').getAttribute("src");
+          const strengthCopy = await page.locator('[data-testid="hidden-cost-primary-copy"]').innerText();
+          if (ENGINE === "chromium") {
+            await page.screenshot({ path: path.join(ART_DIR, "wave5_hidden_costs_strength.png"), fullPage: false });
+          }
+
+          await page.locator('[data-testid="hidden-cost-tab-overextended"]').click();
+          await page.waitForFunction(
+            (prevSrc) => {
+              const img = document.querySelector('[data-testid="hidden-cost-primary-img"]');
+              return img && img.getAttribute("src") !== prevSrc;
+            },
+            strengthSrc,
+            { timeout: 6000 }
+          );
+          const overImgState = await page.evaluate(async () => {
+            const img = document.querySelector('[data-testid="hidden-cost-primary-img"]');
+            if (!img) return { complete: false, width: 0, src: "" };
+            if (!img.complete) {
+              await new Promise((res) => {
+                img.addEventListener("load", res, { once: true });
+                img.addEventListener("error", res, { once: true });
+                setTimeout(res, 4000);
+              });
+            }
+            return { complete: img.complete, width: img.naturalWidth, src: img.getAttribute("src") || "" };
+          });
+          assert.ok(overImgState.complete && overImgState.width > 0, `Overextended sculpture failed to load: ${JSON.stringify(overImgState)}`);
+          assert.notEqual(overImgState.src, strengthSrc, "Expected overextended tab to swap sculpture src");
+          const overCopy = await page.locator('[data-testid="hidden-cost-primary-copy"]').innerText();
+          assert.notEqual(overCopy, strengthCopy, "Expected overextended tab to swap copy");
+          if (ENGINE === "chromium") {
+            await page.screenshot({ path: path.join(ART_DIR, "wave5_hidden_costs_overextended.png"), fullPage: false });
+          }
+
+          await page.locator('[data-testid="hidden-cost-tab-watch"]').click();
+          const watchCopy = await page.locator('[data-testid="hidden-cost-primary-copy"]').innerText();
+          assert.notEqual(watchCopy, overCopy, "Expected watch tab to display reflection question");
+
           // Switch to Person B (same 79% Extraversion, opposite facet driver)
+          await page.evaluate(() => window.scrollTo(0, 0));
           await page.locator('[data-testid="persona-btn-assertive-driver"]').click();
           await page.waitForFunction(
             () => /Assertive Driver Profile/i.test(document.body.innerText),
@@ -552,11 +611,6 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
           );
           const scoreB = await page.locator('[data-testid="domain-score-EXTRAVERSION"]').innerText();
           assert.match(scoreB, /79%/, `Expected Person B Extraversion 79%, got ${scoreB}`);
-          await page.waitForTimeout(250);
-          await waitForPainted();
-          if (ENGINE === "chromium") {
-            await page.screenshot({ path: path.join(ART_DIR, "wave4a_dossier_persona_b.png"), fullPage: false });
-          }
 
           // Switch to Person C + Stockholm Light theme
           await page.locator('[data-testid="persona-btn-analytical-sentinel"]').click();
@@ -569,10 +623,10 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
           await page.waitForTimeout(250);
           await waitForPainted();
           if (ENGINE === "chromium") {
-            await page.screenshot({ path: path.join(ART_DIR, "wave4a_dossier_persona_c_stockholm.png"), fullPage: false });
+            await page.screenshot({ path: path.join(ART_DIR, "wave5_cover_stockholm.png"), fullPage: false });
           }
 
-          // Switch to Spanish locale and verify zero English executive leaks
+          // Switch to Spanish locale and verify zero English executive/Wave 5 leaks
           await page.locator('[data-testid="locale-toggle-btn"]').click();
           await page.waitForFunction(
             () => /Síntesis Ejecutiva/i.test(document.body.innerText),
@@ -580,36 +634,43 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
             { timeout: 6000 }
           );
           const esText = await page.evaluate(() => document.body.innerText);
-          assert.doesNotMatch(esText, /Your highest domain|Insufficient information/i, "English leak in ES /report/deep-preview");
-          await page.waitForTimeout(200);
+          assert.doesNotMatch(
+            esText,
+            /Your highest domain|Insufficient information|When Overextended|What to Watch For|Obstacle matched|Trigger cue|Fresh-start window|The Cost of Your Strengths|Personal Development Plan|Under Pressure/i,
+            "English leak in ES /report/deep-preview"
+          );
           if (ENGINE === "chromium") {
-            await page.screenshot({ path: path.join(ART_DIR, "wave4b_persona_es_spanish.png"), fullPage: false });
+            await page.locator("#ch-09").scrollIntoViewIfNeeded();
+            await page.waitForTimeout(200);
+            await page.screenshot({ path: path.join(ART_DIR, "wave5_operating_manual_es.png"), fullPage: false });
           }
 
-          // Toggle back to EN + Compare 2 Personas mode (Warm Connector vs Assertive Driver)
+          // Toggle back to EN + Compare 2 Personas mode
+          await page.evaluate(() => window.scrollTo(0, 0));
           await page.locator('[data-testid="locale-toggle-btn"]').click();
           await page.locator('[data-testid="compare-mode-btn"]').click();
           await page.locator('[data-testid="compare-mode-panel"]').waitFor({ state: "visible", timeout: 6000 });
-          if (ENGINE === "chromium") {
-            await page.locator('[data-testid="theme-toggle-btn"]').click();
-            await page.waitForTimeout(250);
-            await waitForPainted();
-            await page.screenshot({ path: path.join(ART_DIR, "wave4b_compare_warm_vs_driver.png"), fullPage: false });
-          }
 
           const overflowDesktop = await page.evaluate(
             () => document.documentElement.scrollWidth - window.innerWidth
           );
           assert.ok(overflowDesktop <= 1, `Desktop overflow on /report/deep-preview: ${overflowDesktop}px`);
 
+          // Mobile 360px check on Single dossier view
+          await page.locator('[data-testid="compare-mode-btn"]').click();
+          await page.locator('[data-testid="deep-dossier-cover"]').waitFor({ state: "visible", timeout: 6000 });
           await page.setViewportSize({ width: 360, height: 800 });
-          await page.waitForTimeout(200);
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.waitForTimeout(250);
           const overflowMobile = await page.evaluate(
             () => document.documentElement.scrollWidth - window.innerWidth
           );
           assert.ok(overflowMobile <= 1, `Mobile 360px overflow on /report/deep-preview: ${overflowMobile}px`);
+          if (ENGINE === "chromium") {
+            await page.screenshot({ path: path.join(ART_DIR, "wave5_mobile_360.png"), fullPage: false });
+          }
 
-          return { scoreA, scoreB, overflowDesktop, overflowMobile };
+          return { scoreA, scoreB, overflowDesktop, overflowMobile, coverSrc: coverImgState.src, overSrc: overImgState.src };
         }
       );
     } finally {

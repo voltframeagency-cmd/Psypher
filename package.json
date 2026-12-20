@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test:unit": "tsx src/tests/scoring-validation.ts && tsx src/tests/security-pricing-validation.ts && tsx src/tests/checkout-recovery-integration.ts && tsx src/tests/personalization-matrix.ts && tsx src/tests/marketing-preview-consistency.ts && tsx src/tests/provenance-fallbacks-validation.ts && tsx src/tests/modular-psychometrics-validation.ts && tsx src/tests/wave3c-hardening-validation.ts && tsx src/tests/report-intelligence-validation.ts && tsx src/tests/report-quality-lab.ts && tsx src/tests/ipip-neo-120-verification.ts && tsx src/tests/staging-e2e-scenarios.ts && tsx src/tests/neo120-precision-localization.ts && tsx src/tests/application-integration.ts && tsx src/tests/neo120-quality-lab.ts",
+    "test:unit": "tsx src/tests/scoring-validation.ts && tsx src/tests/security-pricing-validation.ts && tsx src/tests/checkout-recovery-integration.ts && tsx src/tests/personalization-matrix.ts && tsx src/tests/marketing-preview-consistency.ts && tsx src/tests/provenance-fallbacks-validation.ts && tsx src/tests/modular-psychometrics-validation.ts && tsx src/tests/wave3c-hardening-validation.ts && tsx src/tests/report-intelligence-validation.ts && tsx src/tests/report-quality-lab.ts && tsx src/tests/ipip-neo-120-verification.ts && tsx src/tests/staging-e2e-scenarios.ts && tsx src/tests/neo120-precision-localization.ts && tsx src/tests/application-integration.ts && tsx src/tests/neo120-quality-lab.ts && tsx src/tests/wave5-dossier-architecture.ts",
     "lab:report": "tsx scripts/generate-quality-lab-report.ts",
     "lab:neo120": "tsx scripts/generate-neo120-quality-lab-report.ts",
     "staging:preflight": "node scripts/staging-preflight.mjs",

@@ -1,9 +1,20 @@
-# Psypher — QA Release Inventory (Wave 2)
+# Psypher — QA Release Inventory (Wave 5)
 
-- **Updated:** 2026-12-19
+- **Updated:** 2026-12-20
 - **Rule:** Never classify an untested route, browser, or device as verified.
 
-## 1. Automated Unit, Integration & Build Suites (All Green)
+## 0. Latest Wave 5 Verification Snapshot
+- **ESLint:** `0` errors, `0` warnings (`<Image unoptimized />` across all Wave 5 dossier sculpture frames)
+- **TypeScript (`tsc --noEmit`):** `0` errors
+- **Unit & Integration Suites (`npm run test:unit`):** **16/16 suites PASSED** (including new `wave5-dossier-architecture.ts` `6/6`)
+- **NEO-120 Quality Lab V2 (`npm run lab:neo120`):** `1,000` profiles (`1,000` EN + `250` ES), **`51,053` numerical tokens audited**, `0` defects, **`11/11` mutations caught**
+- **Production Build (`npm run build`):** **28/28 routes** compiled cleanly
+- **Playwright Runtime QA (Chromium, local `next start`):** **12/12 PASSED** (including cover sculpture load, interactive Layer 04 Hidden Costs toggle + `src` swap, zero ES English leaks, `0px` desktop `1440px` & mobile `360px` overflow)
+- **Sculpture Pilot Assets:** `15` WebP files (`10.1–48.1 KB`, `~325 KB` total) — `11` bespoke NB3 + `2` interim tension-graded + `2` prestige NB3 reuses
+
+---
+
+## 1. Historical Wave 2 Baseline (Superseded by Wave 5 Above)
 
 | Check / Suite | Command | Result | Status |
 |---|---|---|---|

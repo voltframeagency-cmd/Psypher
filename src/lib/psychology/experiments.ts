@@ -32,12 +32,127 @@ export interface StructuredExperiment {
   title: string;
   domainTags: string[];
   evidence: EvidenceReference[];
+  obstacleMatched?: string;
+  triggerCue?: string;
+  freshStartAnchor?: string;
   activity: string;
   timeCommitment: string;
   observableOutcome: string;
   reflectionQuestion: string;
   whenUnsuitable: string;
 }
+
+interface MilkmanMeta {
+  en: {
+    obstacleMatched: string;
+    triggerCue: string;
+    freshStartAnchor: string;
+  };
+  es: {
+    obstacleMatched: string;
+    triggerCue: string;
+    freshStartAnchor: string;
+  };
+}
+
+const MILKMAN_META: Record<string, MilkmanMeta> = {
+  exp_one_artifact_cap: {
+    en: { obstacleMatched: "Novelty Drift & Split Focus", triggerCue: "When a compelling new side idea surfaces mid-week, log it in a parking-lot note instead of opening a new tab.", freshStartAnchor: "Start Monday morning at the opening of your weekly plan." },
+    es: { obstacleMatched: "Dispersión por Novedad", triggerCue: "Cuando aparezca una idea nueva a mitad de semana, anótala en una lista de espera sin abrir otro frente.", freshStartAnchor: "Inicia el lunes por la mañana al abrir tu plan semanal." },
+  },
+  exp_unfamiliar_method_30m: {
+    en: { obstacleMatched: "Routine Inertia", triggerCue: "When a recurring low-risk task enters your calendar, commit the first 30 minutes to the unfamiliar approach.", freshStartAnchor: "Start at the beginning of a new work block." },
+    es: { obstacleMatched: "Inercia de Rutina", triggerCue: "Cuando entre una tarea recurrente de bajo riesgo, dedica los primeros 30 minutos al método nuevo.", freshStartAnchor: "Inicia al comienzo de un bloque nuevo de trabajo." },
+  },
+  exp_written_cooldown_15m: {
+    en: { obstacleMatched: "Impulsivity Under Friction", triggerCue: "When a message sparks frustration or urgency, move the draft to a private note and set a 15-minute timer before replying.", freshStartAnchor: "Start immediately on your next high-friction thread." },
+    es: { obstacleMatched: "Impulsividad ante Fricción", triggerCue: "Cuando un mensaje genere tensión o urgencia, pásalo a una nota privada y espera 15 minutos antes de responder.", freshStartAnchor: "Inicia en tu próximo intercambio tenso." },
+  },
+  exp_reversible_timebox: {
+    en: { obstacleMatched: "Procrastination via Over-Refining", triggerCue: "When you catch yourself starting a second polish pass on a task, tag it reversible or irreversible first.", freshStartAnchor: "Start at the opening of tomorrow's first planning block." },
+    es: { obstacleMatched: "Procrastinación por Sobre-Revisión", triggerCue: "Cuando te sorprendas iniciando una segunda revisión, clasifica primero si la decisión es reversible o crítica.", freshStartAnchor: "Inicia al abrir tu primer bloque de planificación de mañana." },
+  },
+  exp_warmth_boundary_draft: {
+    en: { obstacleMatched: "Over-Accommodation & Norms", triggerCue: "When a non-urgent request arrives during a focus day, paste your two-line scope-or-window script before saying yes.", freshStartAnchor: "Start on Monday with your first incoming request." },
+    es: { obstacleMatched: "Sobre-Acomodación y Normas", triggerCue: "Cuando llegue una solicitud no urgente en un día de foco, usa tu guion breve de plazo o alcance antes de aceptar.", freshStartAnchor: "Inicia el lunes ante la primera solicitud entrante." },
+  },
+  exp_paraphrase_before_objection: {
+    en: { obstacleMatched: "Speed-Induced Friction", triggerCue: "When you disagree in a live meeting, pause to restate the other person's key constraint in one sentence before replying.", freshStartAnchor: "Start in your next collaborative review meeting." },
+    es: { obstacleMatched: "Fricción por Velocidad", triggerCue: "Cuando disientas en una reunión, resume la restricción clave del otro en una frase antes de tu réplica.", freshStartAnchor: "Inicia en tu próxima reunión de revisión." },
+  },
+  exp_quiet_voice_prompt: {
+    en: { obstacleMatched: "Momentum Bias in Groups", triggerCue: "When a meeting approaches a quick decision with only two voices heard, invite one quieter perspective before closing.", freshStartAnchor: "Start at your next group sync." },
+    es: { obstacleMatched: "Sesgo de Impulso Grupal", triggerCue: "Cuando una reunión se acerque a una decisión rápida con pocas voces, invita una perspectiva reservada antes de cerrar.", freshStartAnchor: "Inicia en tu próxima sincronización de equipo." },
+  },
+  exp_warmth_direct_ask: {
+    en: { obstacleMatched: "Ambiguous Close After Rapport", triggerCue: "When a warm conversation wraps with 3 minutes left, ask explicitly who owns the next step and by when.", freshStartAnchor: "Start with your next 1:1 check-in." },
+    es: { obstacleMatched: "Cierre Ambiguo tras Buena Sintonía", triggerCue: "Cuando falten 3 minutos para cerrar una charla cordial, confirma responsable y plazo explícitos.", freshStartAnchor: "Inicia en tu próxima reunión individual." },
+  },
+  exp_delegate_single_checkpoint: {
+    en: { obstacleMatched: "Difficulty Letting Go", triggerCue: "When you feel the urge to take over a delegated task, write down one mid-point checkpoint instead of editing directly.", freshStartAnchor: "Start at the kickoff of a new weekly deliverable." },
+    es: { obstacleMatched: "Dificultad para Delegar", triggerCue: "Cuando sientas impulso de retomar una tarea delegada, fija un único punto de control intermedio en vez de editar.", freshStartAnchor: "Inicia al arrancar el próximo entregable semanal." },
+  },
+  exp_reply_window_agreement: {
+    en: { obstacleMatched: "Forgetfulness & Reactive Drift", triggerCue: "When opening your inbox at start of day, state your reply window once rather than checking continuously.", freshStartAnchor: "Start on Monday morning before reading chat." },
+    es: { obstacleMatched: "Olvido y Deriva Reactiva", triggerCue: "Al abrir el correo al iniciar el día, comunica tu ventana de respuesta en lugar de revisar de forma continua.", freshStartAnchor: "Inicia el lunes por la mañana antes de abrir el chat." },
+  },
+  exp_transparent_tradeoff: {
+    en: { obstacleMatched: "Hidden Expectations", triggerCue: "When accepting a new priority, immediately name which lower-priority item shifts back.", freshStartAnchor: "Start at your next scope negotiation." },
+    es: { obstacleMatched: "Expectativas Implícitas", triggerCue: "Al aceptar una prioridad nueva, nombra de inmediato qué tarea de menor impacto se desplaza.", freshStartAnchor: "Inicia en tu próxima negociación de alcance." },
+  },
+  exp_midweek_written_note: {
+    en: { obstacleMatched: "Cue Drift & Silent Dissent", triggerCue: "When Wednesday afternoon arrives, send a three-line written status note surfacing one open question.", freshStartAnchor: "Start this Wednesday at 15:00 local time." },
+    es: { obstacleMatched: "Deriva y Objeciones Silenciosas", triggerCue: "Al llegar la tarde del miércoles, envía una nota escrita de tres líneas con una pregunta abierta.", freshStartAnchor: "Inicia este miércoles a mitad de jornada." },
+  },
+  exp_assumption_stress_test: {
+    en: { obstacleMatched: "Confirmation Inertia", triggerCue: "When a plan looks finished, write one sentence describing the most plausible reason it could stall.", freshStartAnchor: "Start before approving your next draft plan." },
+    es: { obstacleMatched: "Inercia de Confirmación", triggerCue: "Cuando un plan parezca terminado, escribe una frase sobre la razón más plausible de bloqueo.", freshStartAnchor: "Inicia antes de aprobar tu próximo borrador." },
+  },
+  exp_decision_rationale_doc: {
+    en: { obstacleMatched: "Memory Drift Under Pressure", triggerCue: "When closing a meaningful decision, spend 3 minutes logging the option chosen and the key trade-off accepted.", freshStartAnchor: "Start on your next non-trivial decision this week." },
+    es: { obstacleMatched: "Olvido bajo Presión", triggerCue: "Al cerrar una decisión relevante, dedica 3 minutos a anotar la opción elegida y el intercambio aceptado.", freshStartAnchor: "Inicia en tu próxima decisión clave esta semana." },
+  },
+  exp_energy_audit_2x2: {
+    en: { obstacleMatched: "Unnoticed Fatigue Accumulation", triggerCue: "When Friday afternoon wraps, tag your top 5 blocks as draining or energizing in 5 minutes.", freshStartAnchor: "Start at the close of this work week." },
+    es: { obstacleMatched: "Acumulación de Fatiga Invisible", triggerCue: "Al cerrar el viernes, clasifica tus 5 bloques principales como energizantes o desgastantes en 5 minutos.", freshStartAnchor: "Inicia al cierre de esta semana laboral." },
+  },
+  exp_low_stakes_exposure: {
+    en: { obstacleMatched: "Scrutiny Hesitation", triggerCue: "When a draft hits ~80% clarity, share it with one trusted peer labeled as a rough hypothesis.", freshStartAnchor: "Start on Tuesday with one in-progress note." },
+    es: { obstacleMatched: "Vacilación ante Escrutinio", triggerCue: "Cuando un borrador alcance ~80% de claridad, compártelo con un par de confianza como hipótesis inicial.", freshStartAnchor: "Inicia el martes con una nota en curso." },
+  },
+  exp_impulse_buffer_24h: {
+    en: { obstacleMatched: "Immediate-Reward Pull", triggerCue: "When an unplanned high-cost or high-scope commitment tempts you, place a 24-hour hold before confirming.", freshStartAnchor: "Start on the very next unplanned commitment." },
+    es: { obstacleMatched: "Atracción por Recompensa Inmediata", triggerCue: "Cuando te tiente un compromiso costoso o amplio no planificado, activa una espera de 24 horas antes de confirmar.", freshStartAnchor: "Inicia ante el próximo compromiso fuera de plan." },
+  },
+  exp_emotion_granularity_log: {
+    en: { obstacleMatched: "Blurred Stress Labels", triggerCue: "When you notice vague stress, pause for 60 seconds to pick one precise word (e.g., rushed, uncertain, overlooked).", freshStartAnchor: "Start during your next tense transition today." },
+    es: { obstacleMatched: "Etiquetas Difusas de Estrés", triggerCue: "Cuando notes tensión vaga, detente 60 segundos para elegir una palabra precisa (ej. prisa, duda, saturación).", freshStartAnchor: "Inicia en tu próxima transición tensa de hoy." },
+  },
+  exp_micro_solo_brief: {
+    en: { obstacleMatched: "Meeting Overload Friction", triggerCue: "When a quick sync could be solved asynchronously, send a structured 4-line brief instead of booking 30 minutes.", freshStartAnchor: "Start on the next tentative calendar invite." },
+    es: { obstacleMatched: "Fricción por Exceso de Reuniones", triggerCue: "Cuando una reunión breve pueda resolverse por escrito, envía una nota de 4 líneas antes de agendar.", freshStartAnchor: "Inicia ante la próxima invitación tentativa." },
+  },
+  exp_credit_attribution: {
+    en: { obstacleMatched: "Under-Signaled Team Context", triggerCue: "When presenting a shared milestone, open with one sentence naming the specific collaborator input behind it.", freshStartAnchor: "Start in your next team summary." },
+    es: { obstacleMatched: "Contexto de Equipo Poco Visible", triggerCue: "Al presentar un hito compartido, inicia nombrando el aporte concreto de quien colaboró.", freshStartAnchor: "Inicia en tu próximo resumen de equipo." },
+  },
+  exp_trust_small_bet: {
+    en: { obstacleMatched: "Excess Caution Habit", triggerCue: "When a low-risk task lands on your desk, hand off one bounded slice with clear completion criteria.", freshStartAnchor: "Start at the opening of next week's sprint." },
+    es: { obstacleMatched: "Hábito de Cautela Excesiva", triggerCue: "Cuando llegue una tarea de bajo riesgo, delega una parte acotada con criterio claro de cierre.", freshStartAnchor: "Inicia al comenzar el próximo ciclo semanal." },
+  },
+  exp_aesthetic_reset: {
+    en: { obstacleMatched: "Environmental Friction", triggerCue: "When starting a 60-minute deep block, adjust one sensory variable (light, clutter, or silence) before opening your doc.", freshStartAnchor: "Start before your next deep-work session." },
+    es: { obstacleMatched: "Fricción Ambiental", triggerCue: "Antes de un bloque profundo de 60 minutos, ajusta una variable sensorial (luz, orden o silencio).", freshStartAnchor: "Inicia antes de tu próxima sesión profunda." },
+  },
+  exp_rule_question_audit: {
+    en: { obstacleMatched: "Legacy Process Inertia", triggerCue: "When a weekly step feels pointless, flag it with a single question: 'Would we invent this today?'", freshStartAnchor: "Start during your next end-of-week review." },
+    es: { obstacleMatched: "Inercia de Procesos Antiguos", triggerCue: "Cuando un paso semanal parezca innecesario, márcalo con: '¿Lo crearíamos así hoy?'", freshStartAnchor: "Inicia en tu próxima revisión de cierre semanal." },
+  },
+  exp_values_alignment_check: {
+    en: { obstacleMatched: "Schedule vs. Priority Drift", triggerCue: "When Sunday or Monday planning begins, compare your top 3 priorities against actual calendar hours.", freshStartAnchor: "Start at the opening of a fresh calendar week." },
+    es: { obstacleMatched: "Deriva entre Agenda y Prioridades", triggerCue: "Al abrir la planificación del lunes, compara tus 3 prioridades con las horas reales de tu calendario.", freshStartAnchor: "Inicia al abrir una nueva semana de calendario." },
+  },
+};
 
 interface ExperimentTemplate {
   id: string;
@@ -430,7 +545,7 @@ export const EXPERIMENT_LIBRARY: ExperimentTemplate[] = [
       timeCommitment: "20 minutes before one key meeting",
       observableOutcome: "One independent idea preserved that might otherwise have blended into group consensus.",
       reflectionQuestion: "Which point in your solo brief changed or held firm once live discussion started?",
-      whenUnsuitable: "Skip on rapid troubleshooting calls where live shared diagnosis is required first.",
+      whenUnsuitable: "Skip on rapid troubleshooting calls where live shared root-cause triage is required first.",
     },
     es: {
       title: "Resumen Individual Antes del Debate",
@@ -551,11 +666,15 @@ export function instantiateExperiment(
   const tpl =
     EXPERIMENT_LIBRARY.find((e) => e.id === templateId) || EXPERIMENT_LIBRARY[0];
   const copy = locale === "es" ? tpl.es : tpl.en;
+  const milkman = MILKMAN_META[tpl.id]?.[locale] ?? MILKMAN_META.exp_one_artifact_cap[locale];
   return {
     id: tpl.id,
     title: copy.title,
     domainTags: tpl.domainTags,
     evidence,
+    obstacleMatched: milkman.obstacleMatched,
+    triggerCue: milkman.triggerCue,
+    freshStartAnchor: milkman.freshStartAnchor,
     activity: copy.activity,
     timeCommitment: copy.timeCommitment,
     observableOutcome: copy.observableOutcome,

@@ -36,20 +36,23 @@ check("Zero missing evidence references and zero unavailable-as-measured leaks",
   assert.equal(lab.unavailableAsMeasuredCount, 0);
 });
 
-check("Zero unsupported population comparisons and zero EN leaks in ES", () => {
+check("Zero unsupported population comparisons, accusatory/clinical wording, missing Milkman fields, invalid sculptures, and EN leaks in ES", () => {
   assert.equal(lab.populationClaimHits, 0);
+  assert.equal(lab.accusatoryOrClinicalHits, 0, `Sample issues: ${lab.sampleIssues.join(" | ")}`);
+  assert.equal(lab.invalidSculptureAssetHits, 0, `Sample issues: ${lab.sampleIssues.join(" | ")}`);
+  assert.equal(lab.missingMilkmanFieldHits, 0, `Sample issues: ${lab.sampleIssues.join(" | ")}`);
   assert.equal(lab.crossLanguageLeaks, 0);
   assert.equal(lab.invalidReverseOrTransformHits, 0);
 });
 
-check("9/9 intentionally injected NEO-120 defects detected (100% mutation catch rate)", () => {
+check("11/11 intentionally injected NEO-120 defects detected (100% mutation catch rate)", () => {
   const outcomes = runNeo120MutationTests();
-  assert.equal(outcomes.length, 9);
+  assert.equal(outcomes.length, 11);
   for (const o of outcomes) {
     assert.equal(o.detected, true, `Mutation NOT detected: ${o.name}`);
   }
 });
 
 console.log(
-  `\nNEO-120 Quality Lab V2 passed: ${passed} assertions (${lab.numericalTokensAudited} numerical tokens audited, 9/9 mutations caught).`
+  `\nNEO-120 Quality Lab V2 passed: ${passed} assertions (${lab.numericalTokensAudited} numerical tokens audited, 11/11 mutations caught).`
 );
