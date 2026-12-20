@@ -270,6 +270,20 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
         await card.waitFor({ state: "visible", timeout: 12000 });
         await assertNoAppCrash(page, diag, "marketing-preview");
 
+        // Ensure carousel is pinned on Slide 0 (Big Five BFI-2-S) instead of racing the 4.5s auto-cycle
+        const slideButtons = card.locator('button[aria-label^="Show "]');
+        if ((await slideButtons.count()) >= 1) {
+          await slideButtons.first().click();
+          await page.waitForFunction(
+            () => {
+              const el = document.querySelector('[data-testid="marketing-preview-card"]');
+              return el && /BFI-2-S/i.test(el.textContent || "");
+            },
+            undefined,
+            { timeout: 5000 }
+          );
+        }
+
         const cardText = await card.innerText();
         assert.match(cardText, /SAMPLE #PZ-8274/i, "Expected SAMPLE #PZ-8274 header inside marketing preview card");
         assert.doesNotMatch(cardText, /40%\s*faster than baseline/i, "Obsolete unsupported claim must not appear");
