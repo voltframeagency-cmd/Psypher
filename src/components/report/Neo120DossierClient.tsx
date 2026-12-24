@@ -30,6 +30,44 @@ import HiddenCostsInteractive from "@/components/report/dossier/HiddenCostsInter
 import OperatingManualSection from "@/components/report/dossier/OperatingManualSection";
 import { Compass } from "lucide-react";
 
+function selectStockholmShareSculpture(
+  domains: Array<{ domainId: string; score: number | null }>,
+  locale: Neo120Locale
+): { src: string; alt: string } {
+  const scored = domains.filter((d): d is { domainId: string; score: number } => d.score !== null);
+  if (scored.length > 0) {
+    const maxScore = Math.max(...scored.map((d) => d.score));
+    const leaders = scored.filter((d) => d.score === maxScore);
+    if (leaders.length === 1) {
+      if (leaders[0].domainId === "OPENNESS") {
+        return {
+          src: "/assets/sculptures/ethereal/horizon-figurative-light-alpha.webp",
+          alt:
+            locale === "es"
+              ? "Escultura figurativa de horizonte para perfil orientado a la Apertura"
+              : "Figurative Horizon sculpture for an Openness-leading profile",
+        };
+      }
+      if (leaders[0].domainId === "CONSCIENTIOUSNESS") {
+        return {
+          src: "/assets/sculptures/ethereal/equilibrium-figurative-light-alpha.webp",
+          alt:
+            locale === "es"
+              ? "Escultura figurativa de equilibrio para perfil orientado a la Responsabilidad"
+              : "Figurative Equilibrium sculpture for a Conscientiousness-leading profile",
+        };
+      }
+    }
+  }
+  return {
+    src: "/assets/sculptures/ethereal/brand-sculpture-light-alpha.webp",
+    alt:
+      locale === "es"
+        ? "Escultura de marca Psypher con geometría de porcelana plateada y dispersión violeta"
+        : "Psypher faceted porcelain-silver brand sculpture with violet wireframe dispersion",
+  };
+}
+
 export default function Neo120DossierClient() {
   const [personaId, setPersonaId] = useState<SyntheticPersonaId>("warm-connector");
   const [compareRightId, setCompareRightId] = useState<SyntheticPersonaId>("assertive-driver");
@@ -835,14 +873,12 @@ export default function Neo120DossierClient() {
                 <Image
                   src={
                     isLight
-                      ? "/assets/sculptures/ethereal/brand-sculpture-light-alpha.webp"
+                      ? selectStockholmShareSculpture(report.domainAnalyses, locale).src
                       : report.commissionedCover.sculpture.src
                   }
                   alt={
                     isLight
-                      ? locale === "es"
-                        ? "Escultura de marca Psypher con geometría de porcelana plateada y dispersión violeta"
-                        : "Psypher faceted porcelain-silver brand sculpture with violet wireframe dispersion"
+                      ? selectStockholmShareSculpture(report.domainAnalyses, locale).alt
                       : locale === "es"
                         ? report.commissionedCover.sculpture.altEs
                         : report.commissionedCover.sculpture.altEn

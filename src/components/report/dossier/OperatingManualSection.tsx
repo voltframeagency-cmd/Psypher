@@ -32,26 +32,50 @@ export default function OperatingManualSection({
       {/* Chapter 06 — Under Pressure */}
       <section id="ch-06" className={`rounded-3xl border overflow-hidden ${cardClass}`}>
         <div className="grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-5 bg-[#08080B] border-b lg:border-b-0 lg:border-r border-white/10">
-            <Image
-              src={pressureProfile.plate.src}
-              alt={locale === "es" ? pressureProfile.plate.altEs : pressureProfile.plate.altEn}
-              width={960}
-              height={540}
-              unoptimized
-              className="w-full h-full object-cover aspect-[16/10] lg:aspect-auto"
-            />
+          <div
+            className={`lg:col-span-5 border-b lg:border-b-0 lg:border-r ${
+              isLight
+                ? "bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-[#E8EAF0] flex items-center justify-center p-6"
+                : "bg-[#08080B] border-white/10"
+            }`}
+          >
+            {isLight ? (
+              <Image
+                src="/assets/sculptures/ethereal/equilibrium-figurative-light-alpha.webp"
+                alt={
+                  locale === "es"
+                    ? "Escultura figurativa de equilibrio con meridianos violeta y cubos geométricos"
+                    : "Poised figurative sculpture threaded by a calm violet vertical meridian and interlocking wireframe cubes"
+                }
+                width={580}
+                height={580}
+                unoptimized
+                className="w-full max-w-[290px] aspect-square object-contain"
+                style={{
+                  filter: "drop-shadow(0 18px 28px rgba(59,45,122,0.14))",
+                }}
+              />
+            ) : (
+              <Image
+                src={pressureProfile.plate.src}
+                alt={locale === "es" ? pressureProfile.plate.altEs : pressureProfile.plate.altEn}
+                width={960}
+                height={540}
+                unoptimized
+                className="w-full h-full object-cover aspect-[16/10] lg:aspect-auto"
+              />
+            )}
           </div>
           <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
+              <p className={`font-mono text-[10px] uppercase tracking-[0.25em] ${isLight ? "text-[#7A3FE0]" : "text-[#7C3AED]"}`}>
                 {w5.manualEyebrow}
               </p>
               <span className={`px-2.5 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}>
                 {w5.derivedBadge}
               </span>
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-normal">
+            <h2 className={`font-serif text-2xl sm:text-3xl font-normal ${isLight ? "text-[#3B2D7A]" : ""}`}>
               {w5.pressureHeading}
             </h2>
             <p className={`text-xs sm:text-sm leading-relaxed ${subtleText}`}>
@@ -60,7 +84,7 @@ export default function OperatingManualSection({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               <div
                 className={`rounded-xl border p-3.5 space-y-1 ${
-                  isLight ? "bg-[#F8F7FC] border-[#E4E1EE]" : "bg-black/30 border-white/10"
+                  isLight ? "bg-[#F4F2FA] border-[#E8EAF0]" : "bg-black/30 border-white/10"
                 }`}
               >
                 <div className="font-mono text-[9px] uppercase tracking-wider text-emerald-500">
@@ -70,7 +94,7 @@ export default function OperatingManualSection({
               </div>
               <div
                 className={`rounded-xl border p-3.5 space-y-1 ${
-                  isLight ? "bg-[#F8F7FC] border-[#E4E1EE]" : "bg-black/30 border-white/10"
+                  isLight ? "bg-[#F4F2FA] border-[#E8EAF0]" : "bg-black/30 border-white/10"
                 }`}
               >
                 <div className="font-mono text-[9px] uppercase tracking-wider text-amber-500">
@@ -80,10 +104,10 @@ export default function OperatingManualSection({
               </div>
               <div
                 className={`rounded-xl border p-3.5 space-y-1 ${
-                  isLight ? "bg-[#F8F7FC] border-[#E4E1EE]" : "bg-black/30 border-white/10"
+                  isLight ? "bg-[#F4F2FA] border-[#E8EAF0]" : "bg-black/30 border-white/10"
                 }`}
               >
-                <div className="font-mono text-[9px] uppercase tracking-wider text-[#7C3AED]">
+                <div className={`font-mono text-[9px] uppercase tracking-wider ${isLight ? "text-[#7A3FE0]" : "text-[#7C3AED]"}`}>
                   {w5.recoveryLabel}
                 </div>
                 <p className="text-xs leading-relaxed">{pressureProfile.recoveryCue}</p>
@@ -182,22 +206,62 @@ export default function OperatingManualSection({
 
       {/* Chapter 09 — Milkman 9-Field Personal Development Plan */}
       <section id="ch-09" className="space-y-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
-              {w5.manualEyebrow}
-            </p>
-            <span className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}>
-              {w5.assessedBadge}
-            </span>
+        {isLight ? (
+          <div className={`rounded-3xl border overflow-hidden ${cardClass}`}>
+            <div className="grid grid-cols-1 md:grid-cols-12 items-center">
+              <div className="md:col-span-8 p-6 sm:p-8 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7A3FE0]">
+                    {w5.manualEyebrow}
+                  </p>
+                  <span className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}>
+                    {w5.assessedBadge}
+                  </span>
+                </div>
+                <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#3B2D7A]">
+                  {w5.developmentHeading}
+                </h2>
+                <p className={`text-xs sm:text-sm max-w-2xl leading-relaxed ${subtleText}`}>
+                  {w5.developmentSub}
+                </p>
+              </div>
+              <div className="md:col-span-4 bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-t md:border-t-0 md:border-l border-[#E8EAF0] flex items-center justify-center p-5">
+                <Image
+                  src="/assets/sculptures/ethereal/horizon-figurative-light-alpha.webp"
+                  alt={
+                    locale === "es"
+                      ? "Escultura figurativa de horizonte abierta en arcos parabólicos de alambre y dispersión violeta"
+                      : "Upward-gazing figurative sculpture opening into parabolic wireframe arcs and violet dispersion"
+                  }
+                  width={440}
+                  height={440}
+                  unoptimized
+                  className="w-full max-w-[220px] aspect-square object-contain"
+                  style={{
+                    filter: "drop-shadow(0 16px 26px rgba(59,45,122,0.14))",
+                  }}
+                />
+              </div>
+            </div>
           </div>
-          <h2 className="font-serif text-2xl sm:text-3xl font-normal">
-            {w5.developmentHeading}
-          </h2>
-          <p className={`text-xs sm:text-sm max-w-3xl leading-relaxed ${subtleText}`}>
-            {w5.developmentSub}
-          </p>
-        </div>
+        ) : (
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
+                {w5.manualEyebrow}
+              </p>
+              <span className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}>
+                {w5.assessedBadge}
+              </span>
+            </div>
+            <h2 className="font-serif text-2xl sm:text-3xl font-normal">
+              {w5.developmentHeading}
+            </h2>
+            <p className={`text-xs sm:text-sm max-w-3xl leading-relaxed ${subtleText}`}>
+              {w5.developmentSub}
+            </p>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {report.developmentPlaybook.map((exp) => (
@@ -226,7 +290,7 @@ export default function OperatingManualSection({
               {exp.triggerCue && (
                 <div
                   className={`rounded-xl border p-3 text-xs leading-relaxed ${
-                    isLight ? "bg-[#F8F7FC] border-[#E4E1EE]" : "bg-black/30 border-white/10"
+                    isLight ? "bg-[#F4F2FA] border-[#E8EAF0]" : "bg-black/30 border-white/10"
                   }`}
                 >
                   <strong>{w5.triggerLabel}:</strong> {exp.triggerCue}
