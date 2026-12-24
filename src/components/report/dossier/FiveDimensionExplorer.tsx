@@ -121,8 +121,16 @@ const ASCII_ENVIRONMENTS: Record<BigFiveDomainId, AsciiEnvironmentPreset> = {
 };
 
 function toAlphaDimensionSrc(src: string, isLight: boolean): string {
-  if (isLight && src.includes("neuroticism-smoked-glass")) {
-    return "/assets/sculptures/dimensions/neuroticism-smoked-glass-light-alpha.webp";
+  if (isLight) {
+    if (src.includes("openness-crystal")) {
+      return "/assets/sculptures/ethereal/openness-aperture-light-alpha.webp";
+    }
+    if (src.includes("conscientiousness-titanium")) {
+      return "/assets/sculptures/ethereal/conscientiousness-meridian-light-alpha.webp";
+    }
+    if (src.includes("neuroticism-smoked-glass")) {
+      return "/assets/sculptures/dimensions/neuroticism-smoked-glass-light-alpha.webp";
+    }
   }
   return src.startsWith("/assets/sculptures/dimensions/") && !src.endsWith("-alpha.webp")
     ? src.replace(/\.webp$/, "-alpha.webp")

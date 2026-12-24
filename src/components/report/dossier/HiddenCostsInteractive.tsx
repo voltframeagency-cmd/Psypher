@@ -26,6 +26,12 @@ interface HiddenCostsInteractiveProps {
 
 function toAlphaSrc(src: string, isLight: boolean): string {
   if (isLight) {
+    if (src.includes("openness-crystal")) {
+      return "/assets/sculptures/ethereal/openness-aperture-light-alpha.webp";
+    }
+    if (src.includes("conscientiousness-titanium")) {
+      return "/assets/sculptures/ethereal/conscientiousness-meridian-light-alpha.webp";
+    }
     if (src.includes("neuroticism-smoked-glass")) {
       return "/assets/sculptures/dimensions/neuroticism-smoked-glass-light-alpha.webp";
     }

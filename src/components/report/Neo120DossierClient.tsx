@@ -824,37 +824,62 @@ export default function Neo120DossierClient() {
 
             {/* Shareable Commissioned Identity Card (zero private answers exposed) */}
             <section
+              data-testid="share-identity-card"
               className={`rounded-3xl border p-7 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 ${
                 isLight
-                  ? "bg-[#0F1020] text-white border-zinc-800"
+                  ? "bg-gradient-to-br from-white via-[#F4F2FA] to-[#E8EAF0]/70 text-[#191724] border-[#E8EAF0] shadow-[0_6px_28px_rgba(59,45,122,0.08)]"
                   : "bg-gradient-to-br from-[#161224] via-[#0F1016] to-[#08080B] border-violet-500/25"
               }`}
             >
               <div className="flex items-center gap-5">
                 <Image
-                  src={report.commissionedCover.sculpture.src}
+                  src={
+                    isLight
+                      ? "/assets/sculptures/ethereal/brand-sculpture-light-alpha.webp"
+                      : report.commissionedCover.sculpture.src
+                  }
                   alt={
-                    locale === "es"
-                      ? report.commissionedCover.sculpture.altEs
-                      : report.commissionedCover.sculpture.altEn
+                    isLight
+                      ? locale === "es"
+                        ? "Escultura de marca Psypher con geometría de porcelana plateada y dispersión violeta"
+                        : "Psypher faceted porcelain-silver brand sculpture with violet wireframe dispersion"
+                      : locale === "es"
+                        ? report.commissionedCover.sculpture.altEs
+                        : report.commissionedCover.sculpture.altEn
                   }
                   width={192}
                   height={192}
                   unoptimized
-                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border border-white/15 bg-[#08080B] shrink-0 hidden sm:block"
+                  className={`w-20 h-20 sm:w-24 sm:h-24 rounded-2xl shrink-0 hidden sm:block ${
+                    isLight
+                      ? "object-contain p-1.5 border border-[#E8EAF0] bg-[#F4F2FA]"
+                      : "object-cover border border-white/15 bg-[#08080B]"
+                  }`}
                 />
                 <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.28em] text-violet-300">
+                  <div
+                    className={`inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.28em] ${
+                      isLight ? "text-[#7A3FE0]" : "text-violet-300"
+                    }`}
+                  >
                     <Share2 className="w-3 h-3" /> {ui.shareEyebrow}
                   </div>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-normal">
+                  <h3
+                    className={`font-serif text-2xl sm:text-3xl font-normal ${
+                      isLight ? "text-[#3B2D7A]" : ""
+                    }`}
+                  >
                     {personaLabel(persona)}
                   </h3>
-                  <p className="text-xs font-mono text-violet-200">
+                  <p
+                    className={`text-xs font-mono ${
+                      isLight ? "text-[#3B2D7A]/80" : "text-violet-200"
+                    }`}
+                  >
                     {report.commissionedCover.editorialTitle} ·{" "}
                     {report.commissionedCover.materialComposition}
                   </p>
-                  <p className="text-xs text-zinc-400">
+                  <p className={`text-xs ${isLight ? "text-[#191724]/75" : "text-zinc-400"}`}>
                     {ui.peakFacetsLabel}{" "}
                     {report.highestFacets
                       .slice(0, 3)
@@ -863,9 +888,13 @@ export default function Neo120DossierClient() {
                   </p>
                 </div>
               </div>
-              <div className="text-left sm:text-right font-mono text-[10px] text-zinc-400 shrink-0">
+              <div
+                className={`text-left sm:text-right font-mono text-[10px] shrink-0 ${
+                  isLight ? "text-[#191724]/65" : "text-zinc-400"
+                }`}
+              >
                 <div>{ui.shareFooterLeft}</div>
-                <div className="text-violet-300 mt-1">
+                <div className={`mt-1 ${isLight ? "text-[#7A3FE0] font-semibold" : "text-violet-300"}`}>
                   {report.commissionedCover.reportId}
                 </div>
               </div>
