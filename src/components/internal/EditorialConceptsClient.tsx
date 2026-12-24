@@ -10,6 +10,7 @@ import {
 } from "@/lib/psychology/modular/neo120-report";
 import type { Neo120Locale } from "@/lib/psychology/modular/neo120-locales";
 import FiveDimensionExplorer from "@/components/report/dossier/FiveDimensionExplorer";
+import HiddenCostsShaderPreview from "@/components/internal/HiddenCostsShaderPreview";
 
 type ThemeId = "obsidian" | "stockholm";
 
@@ -94,7 +95,7 @@ export default function EditorialConceptsClient() {
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-12">
+      <main className="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-12">
         <FiveDimensionExplorer
           report={report}
           locale={locale}
@@ -102,6 +103,7 @@ export default function EditorialConceptsClient() {
           replayKey={replayKey}
           showSyntheticBadge
         />
+        <HiddenCostsShaderPreview report={report} locale={locale} theme={theme} />
       </main>
     </div>
   );

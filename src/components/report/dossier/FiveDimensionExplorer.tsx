@@ -120,7 +120,10 @@ const ASCII_ENVIRONMENTS: Record<BigFiveDomainId, AsciiEnvironmentPreset> = {
   },
 };
 
-function toAlphaDimensionSrc(src: string): string {
+function toAlphaDimensionSrc(src: string, isLight: boolean): string {
+  if (isLight && src.includes("neuroticism-smoked-glass")) {
+    return "/assets/sculptures/dimensions/neuroticism-smoked-glass-light-alpha.webp";
+  }
   return src.startsWith("/assets/sculptures/dimensions/") && !src.endsWith("-alpha.webp")
     ? src.replace(/\.webp$/, "-alpha.webp")
     : src;
@@ -308,7 +311,7 @@ export default function FiveDimensionExplorer({
   const activeEnv = ASCII_ENVIRONMENTS[selectedDomain];
   // Strictly locked to plinthless/alpha strengthAsset — NEVER opaque overextension boxes
   const activePairedVisual = report.visuals.hiddenCostVisuals[selectedDomain];
-  const activeSculptureSrc = toAlphaDimensionSrc(activePairedVisual.strengthAsset);
+  const activeSculptureSrc = toAlphaDimensionSrc(activePairedVisual.strengthAsset, isLight);
   const activeSculptureAlt =
     locale === "es" ? activePairedVisual.strengthAltEs : activePairedVisual.strengthAltEn;
 
@@ -349,11 +352,10 @@ export default function FiveDimensionExplorer({
             </div>
             {showSyntheticBadge && (
               <span
-                className={`inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
-                  isLight
-                    ? "border-zinc-300 text-zinc-600 bg-white/60"
-                    : "border-white/12 text-zinc-400 bg-white/[0.03]"
-                }`}
+                className={`inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${isLight
+                  ? "border-zinc-300 text-zinc-600 bg-white/60"
+                  : "border-white/12 text-zinc-400 bg-white/[0.03]"
+                  }`}
               >
                 <ShieldCheck className="w-3 h-3 text-[#7C3AED]" />
                 {ui.syntheticBadge}
@@ -362,9 +364,8 @@ export default function FiveDimensionExplorer({
           </div>
 
           <div
-            className={`space-y-5 transition-opacity duration-200 ease-out ${
-              transitioning ? "opacity-0" : "opacity-100"
-            }`}
+            className={`space-y-5 transition-opacity duration-200 ease-out ${transitioning ? "opacity-0" : "opacity-100"
+              }`}
           >
             <h1 className="text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.05]">
               <BlurText
@@ -381,9 +382,8 @@ export default function FiveDimensionExplorer({
 
             {/* Monograph italic EB Garamond reflection question */}
             <blockquote
-              className={`italic text-[1.28rem] sm:text-[1.42rem] leading-[1.48] max-w-[46ch] border-l border-[#7C3AED]/75 pl-5 ${
-                isLight ? "text-zinc-800" : "text-[#ECE4D6]"
-              }`}
+              className={`italic text-[1.28rem] sm:text-[1.42rem] leading-[1.48] max-w-[46ch] border-l border-[#7C3AED]/75 pl-5 ${isLight ? "text-zinc-800" : "text-[#ECE4D6]"
+                }`}
               style={{ fontFamily: "var(--font-eb-garamond), Georgia, serif" }}
             >
               {narrative.reflectionQuestion}
@@ -397,35 +397,31 @@ export default function FiveDimensionExplorer({
               data-testid="why-drawer-toggle"
               aria-expanded={showWhy}
               onClick={() => setShowWhy((s) => !s)}
-              className={`inline-flex items-center gap-2 text-xs font-medium tracking-wide cursor-pointer transition-colors ${
-                isLight
-                  ? "text-zinc-800 hover:text-[#6D28D9]"
-                  : "text-zinc-200 hover:text-white"
-              }`}
+              className={`inline-flex items-center gap-2 text-xs font-medium tracking-wide cursor-pointer transition-colors ${isLight
+                ? "text-zinc-800 hover:text-[#6D28D9]"
+                : "text-zinc-200 hover:text-white"
+                }`}
             >
               <span className="border-b border-current pb-0.5">{ui.whyToggle}</span>
               <span
-                className={`transition-transform duration-300 ${
-                  showWhy ? "rotate-180" : "rotate-0"
-                }`}
+                className={`transition-transform duration-300 ${showWhy ? "rotate-180" : "rotate-0"
+                  }`}
               >
                 <ChevronDown className="w-3.5 h-3.5" />
               </span>
             </button>
 
             <div
-              className={`grid transition-[grid-template-rows,opacity] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                showWhy ? "grid-rows-[1fr] opacity-100 mt-4" : "grid-rows-[0fr] opacity-0 mt-0"
-              }`}
+              className={`grid transition-[grid-template-rows,opacity] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${showWhy ? "grid-rows-[1fr] opacity-100 mt-4" : "grid-rows-[0fr] opacity-0 mt-0"
+                }`}
             >
               <div className="overflow-hidden">
                 <div
                   data-testid="why-drawer-body"
-                  className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${
-                    isLight
-                      ? "bg-white border-zinc-200 text-zinc-900"
-                      : "bg-white/[0.03] border-white/10 text-zinc-100"
-                  }`}
+                  className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${isLight
+                    ? "bg-white border-zinc-200 text-zinc-900"
+                    : "bg-white/[0.03] border-white/10 text-zinc-100"
+                    }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-[0.18em]">
                     <span className="text-[#7C3AED]">{ui.facetsHeading}</span>
@@ -519,17 +515,15 @@ export default function FiveDimensionExplorer({
                       data-testid="methodology-details-toggle"
                       aria-expanded={showMethodology}
                       onClick={() => setShowMethodology((m) => !m)}
-                      className={`inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider cursor-pointer ${
-                        isLight
-                          ? "text-zinc-600 hover:text-[#6D28D9]"
-                          : "text-zinc-400 hover:text-violet-300"
-                      }`}
+                      className={`inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider cursor-pointer ${isLight
+                        ? "text-zinc-600 hover:text-[#6D28D9]"
+                        : "text-zinc-400 hover:text-violet-300"
+                        }`}
                     >
                       <span>{ui.methodologyToggle}</span>
                       <ChevronDown
-                        className={`w-3 h-3 transition-transform duration-200 ${
-                          showMethodology ? "rotate-180" : "rotate-0"
-                        }`}
+                        className={`w-3 h-3 transition-transform duration-200 ${showMethodology ? "rotate-180" : "rotate-0"
+                          }`}
                       />
                     </button>
                     {showMethodology && (
@@ -587,15 +581,14 @@ export default function FiveDimensionExplorer({
                     data-testid={`explorer-dim-${domId}`}
                     onClick={() => handleSelectDomain(domId)}
                     onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                    className={`group relative text-left rounded-xl px-3.5 py-2.5 min-h-[56px] border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED] ${
-                      selected
-                        ? isLight
-                          ? "bg-white border-[#6D28D9] shadow-sm"
-                          : "bg-white/[0.07] border-[#A78BFA]/70 shadow-[0_0_20px_rgba(124,58,237,0.18)]"
-                        : isLight
-                          ? "bg-white/50 border-zinc-200 hover:bg-white hover:border-zinc-400"
-                          : "bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] hover:border-white/20"
-                    }`}
+                    className={`group relative text-left rounded-xl px-3.5 py-2.5 min-h-[56px] border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED] ${selected
+                      ? isLight
+                        ? "bg-white border-[#6D28D9] shadow-sm"
+                        : "bg-white/[0.07] border-[#A78BFA]/70 shadow-[0_0_20px_rgba(124,58,237,0.18)]"
+                      : isLight
+                        ? "bg-white/50 border-zinc-200 hover:bg-white hover:border-zinc-400"
+                        : "bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] hover:border-white/20"
+                      }`}
                   >
                     {selected && (
                       <span
@@ -606,15 +599,14 @@ export default function FiveDimensionExplorer({
                     <div className="flex flex-col gap-0.5 min-w-0">
                       <span
                         data-testid={`explorer-dim-label-${domId}`}
-                        className={`text-[11px] font-medium leading-tight ${
-                          selected
-                            ? isLight
-                              ? "text-[#4C1D95]"
-                              : "text-violet-200"
-                            : isLight
-                              ? "text-zinc-700"
-                              : "text-zinc-300"
-                        }`}
+                        className={`text-[11px] font-medium leading-tight ${selected
+                          ? isLight
+                            ? "text-[#4C1D95]"
+                            : "text-violet-200"
+                          : isLight
+                            ? "text-zinc-700"
+                            : "text-zinc-300"
+                          }`}
                       >
                         {shortLabel}
                       </span>
@@ -627,14 +619,12 @@ export default function FiveDimensionExplorer({
                       </span>
                     </div>
                     <div
-                      className={`h-[2px] w-full rounded-full overflow-hidden mt-2 ${
-                        isLight ? "bg-zinc-200" : "bg-white/10"
-                      }`}
+                      className={`h-[2px] w-full rounded-full overflow-hidden mt-2 ${isLight ? "bg-zinc-200" : "bg-white/10"
+                        }`}
                     >
                       <div
-                        className={`h-full rounded-full transition-all duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                          selected ? "bg-[#7C3AED]" : isLight ? "bg-zinc-400" : "bg-[#7C3AED]/60"
-                        }`}
+                        className={`h-full rounded-full transition-all duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${selected ? "bg-[#7C3AED]" : isLight ? "bg-zinc-400" : "bg-[#7C3AED]/60"
+                          }`}
                         style={{
                           width: revealedPhase ? `${scoreVal ?? 0}%` : "0%",
                         }}
@@ -649,19 +639,17 @@ export default function FiveDimensionExplorer({
 
         {/* Right Floating Sculpture & Adaptive Atmosphere Stage */}
         <div
-          className={`lg:col-span-6 relative overflow-hidden flex items-center justify-center p-8 sm:p-12 border-t lg:border-t-0 lg:border-l ${dividerClass} min-h-[420px] sm:min-h-[520px] ${
-            isLight ? "bg-[#F1EFE9]" : "bg-[#060609]"
-          }`}
+          className={`lg:col-span-6 relative overflow-hidden flex items-center justify-center p-8 sm:p-12 border-t lg:border-t-0 lg:border-l ${dividerClass} min-h-[420px] sm:min-h-[520px] ${isLight ? "bg-[#F1EFE9]" : "bg-[#060609]"
+            }`}
         >
           {/* Adaptive Generative Environment (Single live WebGL2 canvas, smoothly switching Obsidian ↔ Stockholm) */}
           <div
-            className={`absolute inset-0 z-0 pointer-events-none transition-all duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              revealedPhase
-                ? transitioning
-                  ? "opacity-45 scale-[0.97]"
-                  : "opacity-100 scale-100"
-                : "opacity-0 scale-95"
-            }`}
+            className={`absolute inset-0 z-0 pointer-events-none transition-all duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${revealedPhase
+              ? transitioning
+                ? "opacity-45 scale-[0.97]"
+                : "opacity-100 scale-100"
+              : "opacity-0 scale-95"
+              }`}
           >
             <WebGLErrorBoundary
               name="ExplorerGradientASCII"
@@ -712,13 +700,12 @@ export default function FiveDimensionExplorer({
           {selectedDomain === "OPENNESS" && (
             <div
               aria-hidden="true"
-              className={`absolute z-[2] pointer-events-none w-[520px] h-[520px] rounded-full blur-[22px] transition-opacity duration-500 ${
-                transitioning
-                  ? "opacity-20"
-                  : isLight
-                    ? "opacity-35"
-                    : "opacity-55"
-              }`}
+              className={`absolute z-[2] pointer-events-none w-[520px] h-[520px] rounded-full blur-[22px] transition-opacity duration-500 ${transitioning
+                ? "opacity-20"
+                : isLight
+                  ? "opacity-35"
+                  : "opacity-55"
+                }`}
               style={{
                 background:
                   "conic-gradient(from 18deg, transparent 0deg, rgba(147,197,253,0.18) 28deg, transparent 62deg, rgba(167,139,250,0.20) 115deg, transparent 152deg, rgba(196,181,253,0.15) 210deg, transparent 250deg, rgba(129,140,248,0.18) 310deg, transparent 360deg)",
@@ -739,13 +726,12 @@ export default function FiveDimensionExplorer({
 
           {/* Floating Alpha-Isolated Sculpture (ALWAYS strengthAsset, +15% larger, 8s vertical float) */}
           <div
-            className={`relative z-10 flex flex-col items-center justify-center w-full transition-all duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              revealedPhase
-                ? transitioning
-                  ? "opacity-0 scale-[0.95] blur-[4px]"
-                  : "opacity-100 scale-100 blur-0"
-                : "opacity-0 scale-[0.95] blur-[6px]"
-            }`}
+            className={`relative z-10 flex flex-col items-center justify-center w-full transition-all duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${revealedPhase
+              ? transitioning
+                ? "opacity-0 scale-[0.95] blur-[4px]"
+                : "opacity-100 scale-100 blur-0"
+              : "opacity-0 scale-[0.95] blur-[6px]"
+              }`}
           >
             <div className="w-full max-w-[460px] sm:max-w-[510px] aspect-square flex items-center justify-center psypher-float">
               <Image
@@ -769,17 +755,15 @@ export default function FiveDimensionExplorer({
             {/* Ground shadow synced inversely with floating height */}
             <div
               aria-hidden="true"
-              className={`w-[210px] h-[20px] -mt-6 rounded-full blur-[18px] psypher-shadow-breathe pointer-events-none ${
-                isLight ? "bg-zinc-900/30" : "bg-black"
-              }`}
+              className={`w-[210px] h-[20px] -mt-6 rounded-full blur-[18px] psypher-shadow-breathe pointer-events-none ${isLight ? "bg-zinc-900/30" : "bg-black"
+                }`}
             />
           </div>
 
           {/* Quiet specimen caption (zero technical environment names) */}
           <div
-            className={`absolute bottom-4 left-5 right-5 z-20 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-[0.18em] ${
-              isLight ? "text-zinc-500" : "text-zinc-400/85"
-            }`}
+            className={`absolute bottom-4 left-5 right-5 z-20 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-[0.18em] ${isLight ? "text-zinc-500" : "text-zinc-400/85"
+              }`}
           >
             <span>
               {locale === "es"

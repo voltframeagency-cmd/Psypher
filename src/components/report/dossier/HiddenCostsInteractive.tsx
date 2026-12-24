@@ -1,10 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import type { Neo120Report } from "@/lib/psychology/modular/neo120-report";
 import type { Neo120Locale } from "@/lib/psychology/modular/neo120-locales";
+import type { BigFiveDomainId } from "@/lib/psychology/modular/sculpture-selector";
 import { WAVE5_UI } from "@/lib/psychology/modular/neo120-wave5-locales";
+import WebGLErrorBoundary from "@/components/ui/WebGLErrorBoundary";
+import { isReducedMotionPreferred } from "@/lib/webgl/capabilities";
+
+const PatternWaves = dynamic(() => import("@/components/ui/PatternWaves"), { ssr: false });
+const PixelBlast = dynamic(() => import("@/components/ui/PixelBlast"), { ssr: false });
 
 type HiddenCostTab = "strength" | "overextended" | "watch";
 
@@ -17,6 +24,116 @@ interface HiddenCostsInteractiveProps {
   chipClass: string;
 }
 
+function toAlphaSrc(src: string, isLight: boolean): string {
+  if (isLight) {
+    if (src.includes("neuroticism-smoked-glass")) {
+      return "/assets/sculptures/dimensions/neuroticism-smoked-glass-light-alpha.webp";
+    }
+    if (src.includes("neuroticism-overextended")) {
+      return "/assets/sculptures/overextension/neuroticism-overextended-light-alpha.webp";
+    }
+  }
+  if (src.endsWith("-alpha.webp")) return src;
+  return src.replace(/\.webp$/, "-alpha.webp");
+}
+
+function renderDomainShader(
+  domainId: BigFiveDomainId,
+  showOverextended: boolean,
+  isLight: boolean,
+  stageBg: string
+) {
+  if (domainId === "CONSCIENTIOUSNESS") {
+    return (
+      <WebGLErrorBoundary
+        name="HiddenCostPixelBlastConsc"
+        fallback={<div className={`absolute inset-0 ${stageBg}`} />}
+      >
+        <PixelBlast
+          variant="square"
+          pixelSize={3}
+          color={isLight ? "#6d28d9" : "#9852de"}
+          accentColor={isLight ? "#4c1d95" : "#411783"}
+          patternScale={2}
+          patternDensity={1}
+          softness={0.6}
+          glow={isLight ? 0.22 : 0.45}
+          twinkle={0.25}
+          drift={showOverextended ? 0.28 : 0.14}
+          hoverEffect="reveal"
+          enableRipples
+          edgeFade={0.22}
+          transparent
+          lightMode={isLight}
+          intro={false}
+        />
+      </WebGLErrorBoundary>
+    );
+  }
+
+  if (domainId === "OPENNESS") {
+    return (
+      <WebGLErrorBoundary
+        name="HiddenCostPixelBlastOpen"
+        fallback={<div className={`absolute inset-0 ${stageBg}`} />}
+      >
+        <PixelBlast
+          variant="diamond"
+          pixelSize={3}
+          color={isLight ? "#4f46e5" : "#a78bfa"}
+          accentColor={isLight ? "#3730a3" : "#6d28d9"}
+          patternScale={2}
+          patternDensity={1}
+          softness={0.6}
+          glow={isLight ? 0.22 : 0.42}
+          twinkle={0.35}
+          drift={showOverextended ? 0.3 : 0.18}
+          hoverEffect="reveal"
+          enableRipples
+          edgeFade={0.22}
+          transparent
+          lightMode={isLight}
+          intro={false}
+        />
+      </WebGLErrorBoundary>
+    );
+  }
+
+  const pattern =
+    domainId === "AGREEABLENESS"
+      ? "plus"
+      : domainId === "EXTRAVERSION"
+        ? "dot"
+        : "line";
+  const wave = showOverextended
+    ? "ripple"
+    : domainId === "EXTRAVERSION"
+      ? "swell"
+      : "silk";
+
+  return (
+    <WebGLErrorBoundary
+      name={`HiddenCostPatternWaves-${domainId}`}
+      fallback={<div className={`absolute inset-0 ${stageBg}`} />}
+    >
+      <PatternWaves
+        preset="silk"
+        pattern={pattern}
+        wave={wave}
+        color={isLight ? "#5b21b6" : "#8b5cf6"}
+        backgroundColor={isLight ? "#f1efe9" : "#0b0b0c"}
+        opacity={isLight ? 0.8 : 0.98}
+        contrast={isLight ? 1.25 : 1.45}
+        fade="edges"
+        interactive
+        cursorSize={50}
+        cursorStrength={0.6}
+        intro={false}
+      />
+    </WebGLErrorBoundary>
+  );
+}
+
 export default function HiddenCostsInteractive({
   report,
   locale,
@@ -26,14 +143,52 @@ export default function HiddenCostsInteractive({
   chipClass,
 }: HiddenCostsInteractiveProps) {
   const w5 = WAVE5_UI[locale];
+  const sectionRef = useRef<HTMLElement>(null);
   const [activeTabs, setActiveTabs] = useState<Record<string, HiddenCostTab>>({});
+  const [activeShaderIdx, setActiveShaderIdx] = useState<number>(0);
+  const [inView, setInView] = useState<boolean>(false);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+
+  // Single-active-canvas GPU budget: mount shader only when Layer 04 enters viewport
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setReducedMotion(isReducedMotionPreferred());
+    }, 0);
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      return () => window.clearTimeout(t);
+    }
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setInView(true);
+        }
+      },
+      { rootMargin: "120px" }
+    );
+    obs.observe(el);
+    return () => {
+      window.clearTimeout(t);
+      obs.disconnect();
+    };
+  }, []);
 
   const getTab = (domainId: string): HiddenCostTab => activeTabs[domainId] ?? "strength";
 
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    e.currentTarget.style.setProperty("--spot-x", `${x}px`);
+    e.currentTarget.style.setProperty("--spot-y", `${y}px`);
+  };
+
+  const stageBg = isLight ? "bg-[#F1EFE9]" : "bg-[#0B0B0C]";
+
   return (
     <div className="space-y-10">
-      {/* Chapter 04 — Nettle Trait Trade-Offs with Paired Sculptures */}
-      <section id="ch-04" className="space-y-5">
+      {/* Chapter 04 — Nettle Trait Trade-Offs with Paired Alpha Sculptures + Interchangeable Shaders */}
+      <section ref={sectionRef} id="ch-04" className="space-y-5">
         <div className="space-y-1.5">
           <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
             {w5.hiddenCostsEyebrow}
@@ -50,8 +205,12 @@ export default function HiddenCostsInteractive({
           {report.hiddenCosts.map((item, idx) => {
             const tab = getTab(item.domainId);
             const showOverextended = tab === "overextended" || tab === "watch";
-            const activeSrc = showOverextended ? item.overextendedAsset : item.strengthAsset;
+            const activeSrc = toAlphaSrc(
+              showOverextended ? item.overextendedAsset : item.strengthAsset,
+              isLight
+            );
             const activeAlt = showOverextended ? item.overextendedAlt : item.strengthAlt;
+            const isShaderActive = inView && !reducedMotion && activeShaderIdx === idx;
 
             const activeCopy =
               tab === "strength"
@@ -69,39 +228,105 @@ export default function HiddenCostsInteractive({
                     : "bg-white/5 text-zinc-300 hover:bg-white/10"
               }`;
 
+            const statusBadgeClass = showOverextended
+              ? isLight
+                ? "bg-amber-100/90 border-amber-400/50 text-amber-800"
+                : "bg-amber-500/20 border-amber-400/40 text-amber-200"
+              : isLight
+                ? "bg-emerald-100/90 border-emerald-400/50 text-emerald-800"
+                : "bg-emerald-500/20 border-emerald-400/40 text-emerald-200";
+
             return (
               <article
                 key={item.domainId}
                 data-testid={`hidden-cost-card-${idx}`}
-                className={`rounded-3xl border overflow-hidden flex flex-col ${cardClass}`}
+                onPointerEnter={() => setActiveShaderIdx(idx)}
+                onPointerMove={handleCardPointerMove}
+                onFocus={() => setActiveShaderIdx(idx)}
+                className={`group relative rounded-3xl border overflow-hidden flex flex-col ${cardClass}`}
               >
-                <div className="relative bg-[#08080B] aspect-square overflow-hidden border-b border-white/10">
-                  <Image
-                    src={activeSrc}
-                    alt={activeAlt}
-                    width={768}
-                    height={768}
-                    unoptimized
-                    data-testid={idx === 0 ? "hidden-cost-primary-img" : undefined}
-                    className="w-full h-full object-cover transition-opacity duration-200"
+                {/* Lightweight CSS SpotlightCard cursor sheen (zero extra WebGL cost) */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-30 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                  style={{
+                    background: isLight
+                      ? "radial-gradient(320px circle at var(--spot-x, 50%) var(--spot-y, 25%), rgba(109,40,217,0.08), transparent 65%)"
+                      : "radial-gradient(320px circle at var(--spot-x, 50%) var(--spot-y, 25%), rgba(167,139,250,0.12), transparent 65%)",
+                  }}
+                />
+
+                <div
+                  className={`relative aspect-square overflow-hidden border-b flex items-center justify-center p-6 ${stageBg} ${
+                    isLight ? "border-zinc-200" : "border-white/10"
+                  }`}
+                >
+                  {/* Shader backdrop (single live WebGL2 canvas on active card; calm CSS field on idle cards) */}
+                  <div className="absolute inset-0 z-0 pointer-events-none">
+                    {isShaderActive ? (
+                      renderDomainShader(item.domainId, showOverextended, isLight, stageBg)
+                    ) : (
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          backgroundImage: isLight
+                            ? "radial-gradient(rgba(91,33,182,0.18) 1px, transparent 1px), radial-gradient(circle at 50% 48%, rgba(124,58,237,0.10), rgba(241,239,233,0.96) 76%)"
+                            : "radial-gradient(rgba(139,92,246,0.22) 1px, transparent 1px), radial-gradient(circle at 50% 48%, rgba(124,58,237,0.16), rgba(11,11,12,0.96) 78%)",
+                          backgroundSize: "14px 14px, 100% 100%",
+                        }}
+                      />
+                    )}
+                  </div>
+
+                  {/* Softened edge vignette so PatternWaves & PixelBlast stay crisp on Obsidian */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 z-[1] pointer-events-none"
+                    style={{
+                      background: isLight
+                        ? "radial-gradient(ellipse 74% 74% at 50% 50%, rgba(241,239,233,0.03) 0%, rgba(241,239,233,0.34) 80%, rgba(241,239,233,0.72) 100%)"
+                        : "radial-gradient(ellipse 74% 74% at 50% 50%, rgba(11,11,12,0.02) 0%, rgba(11,11,12,0.28) 80%, rgba(11,11,12,0.68) 100%)",
+                    }}
                   />
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-1 rounded-full bg-black/70 border border-white/15 text-[9px] font-mono uppercase tracking-wider text-white backdrop-blur-sm">
+
+                  {/* Alpha-isolated sculpture floating inside the active field */}
+                  <div className="relative z-10 w-[86%] h-[86%] flex items-center justify-center">
+                    <Image
+                      key={activeSrc}
+                      src={activeSrc}
+                      alt={activeAlt}
+                      width={768}
+                      height={768}
+                      unoptimized
+                      data-testid={idx === 0 ? "hidden-cost-primary-img" : undefined}
+                      className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
+                      style={{
+                        filter: isLight
+                          ? "drop-shadow(0 20px 32px rgba(20,20,24,0.18))"
+                          : "drop-shadow(0 22px 38px rgba(0,0,0,0.72))",
+                      }}
+                    />
+                  </div>
+
+                  <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
+                    <span
+                      className={`px-2.5 py-1 rounded-full border text-[9px] font-mono uppercase tracking-wider backdrop-blur-sm ${
+                        isLight
+                          ? "bg-white/85 border-zinc-300 text-zinc-800"
+                          : "bg-black/70 border-white/15 text-white"
+                      }`}
+                    >
                       {item.domainLabel} · {item.score !== null ? `${item.score}/100` : "N/A"}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-wider backdrop-blur-sm border ${
-                        showOverextended
-                          ? "bg-amber-500/20 border-amber-400/40 text-amber-200"
-                          : "bg-emerald-500/20 border-emerald-400/40 text-emerald-200"
-                      }`}
+                      className={`px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-wider backdrop-blur-sm border ${statusBadgeClass}`}
                     >
                       {showOverextended ? w5.tabOverextended : w5.tabStrength}
                     </span>
                   </div>
                 </div>
 
-                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4 relative z-20">
                   <div className="space-y-3">
                     <div className="space-y-1">
                       <h3 className="text-base font-semibold leading-snug">{item.headline}</h3>
@@ -120,9 +345,10 @@ export default function HiddenCostsInteractive({
                         role="tab"
                         aria-selected={tab === "strength"}
                         data-testid={idx === 0 ? "hidden-cost-tab-strength" : undefined}
-                        onClick={() =>
-                          setActiveTabs((prev) => ({ ...prev, [item.domainId]: "strength" }))
-                        }
+                        onClick={() => {
+                          setActiveShaderIdx(idx);
+                          setActiveTabs((prev) => ({ ...prev, [item.domainId]: "strength" }));
+                        }}
                         className={tabBtnClass(tab === "strength")}
                       >
                         {w5.tabStrength}
@@ -132,9 +358,10 @@ export default function HiddenCostsInteractive({
                         role="tab"
                         aria-selected={tab === "overextended"}
                         data-testid={idx === 0 ? "hidden-cost-tab-overextended" : undefined}
-                        onClick={() =>
-                          setActiveTabs((prev) => ({ ...prev, [item.domainId]: "overextended" }))
-                        }
+                        onClick={() => {
+                          setActiveShaderIdx(idx);
+                          setActiveTabs((prev) => ({ ...prev, [item.domainId]: "overextended" }));
+                        }}
                         className={tabBtnClass(tab === "overextended")}
                       >
                         {w5.tabOverextended}
@@ -144,9 +371,10 @@ export default function HiddenCostsInteractive({
                         role="tab"
                         aria-selected={tab === "watch"}
                         data-testid={idx === 0 ? "hidden-cost-tab-watch" : undefined}
-                        onClick={() =>
-                          setActiveTabs((prev) => ({ ...prev, [item.domainId]: "watch" }))
-                        }
+                        onClick={() => {
+                          setActiveShaderIdx(idx);
+                          setActiveTabs((prev) => ({ ...prev, [item.domainId]: "watch" }));
+                        }}
                         className={tabBtnClass(tab === "watch")}
                       >
                         {w5.tabWatch}
@@ -167,7 +395,7 @@ export default function HiddenCostsInteractive({
                     </p>
                   </div>
 
-                  <div className="pt-2 border-t border-white/10 space-y-1.5 print:block">
+                  <div className={`pt-2 border-t space-y-1.5 print:block ${isLight ? "border-zinc-200" : "border-white/10"}`}>
                     <div className="hidden print:block text-[10px] space-y-1 text-black">
                       <p>
                         <strong>{w5.tabStrength}:</strong> {item.strengthState}
@@ -202,35 +430,38 @@ export default function HiddenCostsInteractive({
           <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
             {w5.finnEyebrow}
           </p>
-          <h2 className="font-serif text-2xl sm:text-3xl font-normal">{w5.finnHeading}</h2>
+          <h2 className="font-serif text-2xl sm:text-3xl font-normal">
+            {w5.finnHeading}
+          </h2>
           <p className={`text-xs sm:text-sm max-w-3xl leading-relaxed ${subtleText}`}>
             {w5.finnSub}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div
-            className={`rounded-2xl border p-5 space-y-2.5 ${
+            className={`rounded-2xl border p-5 space-y-3 ${
               isLight ? "bg-[#F8F7FC] border-[#E4E1EE]" : "bg-black/30 border-white/10"
             }`}
           >
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-500">
+            <div className="font-mono text-[10px] uppercase tracking-widest text-emerald-500">
               {w5.level1Label}
-            </h3>
+            </div>
             <ul className="space-y-2 text-xs sm:text-sm leading-relaxed">
               {report.finnReflections.level1Anchors.map((line) => (
                 <li key={line}>• {line}</li>
               ))}
             </ul>
           </div>
+
           <div
-            className={`rounded-2xl border p-5 space-y-2.5 ${
+            className={`rounded-2xl border p-5 space-y-3 ${
               isLight ? "bg-[#F8F7FC] border-[#E4E1EE]" : "bg-black/30 border-white/10"
             }`}
           >
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7C3AED]">
+            <div className="font-mono text-[10px] uppercase tracking-widest text-amber-500">
               {w5.level2Label}
-            </h3>
+            </div>
             <ul className="space-y-2 text-xs sm:text-sm leading-relaxed">
               {report.finnReflections.level2Hypotheses.map((line) => (
                 <li key={line}>• {line}</li>
