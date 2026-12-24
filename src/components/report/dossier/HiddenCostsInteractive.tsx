@@ -52,12 +52,12 @@ function renderDomainShader(
         <PixelBlast
           variant="square"
           pixelSize={3}
-          color={isLight ? "#6d28d9" : "#9852de"}
-          accentColor={isLight ? "#4c1d95" : "#411783"}
+          color={isLight ? "#7a3fe0" : "#9852de"}
+          accentColor={isLight ? "#c855b8" : "#411783"}
           patternScale={2}
           patternDensity={1}
           softness={0.6}
-          glow={isLight ? 0.22 : 0.45}
+          glow={isLight ? 0.2 : 0.45}
           twinkle={0.25}
           drift={showOverextended ? 0.28 : 0.14}
           hoverEffect="reveal"
@@ -80,12 +80,12 @@ function renderDomainShader(
         <PixelBlast
           variant="diamond"
           pixelSize={3}
-          color={isLight ? "#4f46e5" : "#a78bfa"}
-          accentColor={isLight ? "#3730a3" : "#6d28d9"}
+          color={isLight ? "#3b2d7a" : "#a78bfa"}
+          accentColor={isLight ? "#c855b8" : "#6d28d9"}
           patternScale={2}
           patternDensity={1}
           softness={0.6}
-          glow={isLight ? 0.22 : 0.42}
+          glow={isLight ? 0.2 : 0.42}
           twinkle={0.35}
           drift={showOverextended ? 0.3 : 0.18}
           hoverEffect="reveal"
@@ -120,9 +120,9 @@ function renderDomainShader(
         preset="silk"
         pattern={pattern}
         wave={wave}
-        color={isLight ? "#5b21b6" : "#8b5cf6"}
-        backgroundColor={isLight ? "#f1efe9" : "#0b0b0c"}
-        opacity={isLight ? 0.8 : 0.98}
+        color={isLight ? (domainId === "EXTRAVERSION" ? "#c855b8" : "#7a3fe0") : "#8b5cf6"}
+        backgroundColor={isLight ? "#f4f2fa" : "#0b0b0c"}
+        opacity={isLight ? (domainId === "EXTRAVERSION" ? 0.62 : 0.78) : 0.98}
         contrast={isLight ? 1.25 : 1.45}
         fade="edges"
         interactive
@@ -183,17 +183,17 @@ export default function HiddenCostsInteractive({
     e.currentTarget.style.setProperty("--spot-y", `${y}px`);
   };
 
-  const stageBg = isLight ? "bg-[#F1EFE9]" : "bg-[#0B0B0C]";
+  const stageBg = isLight ? "bg-[#F4F2FA]" : "bg-[#0B0B0C]";
 
   return (
     <div className="space-y-10">
       {/* Chapter 04 — Nettle Trait Trade-Offs with Paired Alpha Sculptures + Interchangeable Shaders */}
       <section ref={sectionRef} id="ch-04" className="space-y-5">
         <div className="space-y-1.5">
-          <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
+          <p className={`font-mono text-[10px] uppercase tracking-[0.25em] ${isLight ? "text-[#7A3FE0]" : "text-[#7C3AED]"}`}>
             {w5.hiddenCostsEyebrow}
           </p>
-          <h2 className="font-serif text-2xl sm:text-3xl font-normal">
+          <h2 className={`font-serif text-2xl sm:text-3xl font-normal ${isLight ? "text-[#3B2D7A]" : ""}`}>
             {w5.hiddenCostsHeading}
           </h2>
           <p className={`text-xs sm:text-sm leading-relaxed max-w-3xl ${subtleText}`}>
@@ -222,9 +222,11 @@ export default function HiddenCostsInteractive({
             const tabBtnClass = (selected: boolean) =>
               `px-2.5 py-1.5 rounded-full text-[10px] font-mono transition-colors duration-150 cursor-pointer ${
                 selected
-                  ? "bg-[#6D28D9] text-white"
+                  ? isLight
+                    ? "bg-[#7A3FE0] text-white"
+                    : "bg-[#6D28D9] text-white"
                   : isLight
-                    ? "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+                    ? "bg-[#F4F2FA] text-[#3B2D7A] hover:bg-[#E8EAF0]"
                     : "bg-white/5 text-zinc-300 hover:bg-white/10"
               }`;
 
@@ -258,7 +260,7 @@ export default function HiddenCostsInteractive({
 
                 <div
                   className={`relative aspect-square overflow-hidden border-b flex items-center justify-center p-6 ${stageBg} ${
-                    isLight ? "border-zinc-200" : "border-white/10"
+                    isLight ? "border-[#E8EAF0]" : "border-white/10"
                   }`}
                 >
                   {/* Shader backdrop (single live WebGL2 canvas on active card; calm CSS field on idle cards) */}
@@ -270,7 +272,7 @@ export default function HiddenCostsInteractive({
                         className="absolute inset-0"
                         style={{
                           backgroundImage: isLight
-                            ? "radial-gradient(rgba(91,33,182,0.18) 1px, transparent 1px), radial-gradient(circle at 50% 48%, rgba(124,58,237,0.10), rgba(241,239,233,0.96) 76%)"
+                            ? "radial-gradient(rgba(59,45,122,0.18) 1px, transparent 1px), radial-gradient(circle at 50% 48%, rgba(122,63,224,0.09), rgba(244,242,250,0.96) 76%)"
                             : "radial-gradient(rgba(139,92,246,0.22) 1px, transparent 1px), radial-gradient(circle at 50% 48%, rgba(124,58,237,0.16), rgba(11,11,12,0.96) 78%)",
                           backgroundSize: "14px 14px, 100% 100%",
                         }}
@@ -284,7 +286,7 @@ export default function HiddenCostsInteractive({
                     className="absolute inset-0 z-[1] pointer-events-none"
                     style={{
                       background: isLight
-                        ? "radial-gradient(ellipse 74% 74% at 50% 50%, rgba(241,239,233,0.03) 0%, rgba(241,239,233,0.34) 80%, rgba(241,239,233,0.72) 100%)"
+                        ? "radial-gradient(ellipse 74% 74% at 50% 50%, rgba(244,242,250,0.03) 0%, rgba(244,242,250,0.34) 80%, rgba(244,242,250,0.72) 100%)"
                         : "radial-gradient(ellipse 74% 74% at 50% 50%, rgba(11,11,12,0.02) 0%, rgba(11,11,12,0.28) 80%, rgba(11,11,12,0.68) 100%)",
                     }}
                   />

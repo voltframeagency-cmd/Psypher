@@ -54,17 +54,17 @@ export default function Neo120DossierClient() {
   const isLight = theme === "stockholm";
 
   const surface = isLight
-    ? "bg-[#FAFAF8] text-[#0F1020]"
+    ? "bg-[#F4F2FA] text-[#191724]"
     : "bg-[#08080B] text-[#FAFAF8]";
   const card = isLight
-    ? "bg-white text-[#0F1020] border-[#E4E1EE] shadow-sm transition-colors duration-150"
+    ? "bg-white text-[#191724] border-[#E8EAF0] shadow-[0_2px_18px_rgba(59,45,122,0.04)] transition-colors duration-150"
     : "bg-[#0F1016] text-[#FAFAF8] border-white/10 transition-colors duration-150";
-  const subtleText = isLight ? "text-zinc-600" : "text-zinc-400";
+  const subtleText = isLight ? "text-[#3B2D7A]/75" : "text-zinc-400";
   const chip = isLight
-    ? "bg-[#F3F0FA] text-[#5B21B6] border-[#DDD6FE]"
+    ? "bg-[#F4F2FA] text-[#3B2D7A] border-[#E8EAF0]"
     : "bg-violet-500/10 text-violet-200 border-violet-400/25";
   const btnBase = isLight
-    ? "border-zinc-300 bg-white text-[#0F1020] hover:border-[#6D28D9]"
+    ? "border-[#E8EAF0] bg-white text-[#3B2D7A] hover:border-[#7A3FE0]"
     : "border-white/15 bg-white/5 text-[#FAFAF8] hover:border-violet-400";
 
   const personaLabel = (p: (typeof SYNTHETIC_NEO120_PERSONAS)[number]) =>
@@ -230,7 +230,11 @@ export default function Neo120DossierClient() {
             </button>
             <Link
               href="/report?demo=true"
-              className="px-4 py-2 rounded-full bg-[#6D28D9] text-white text-xs font-mono uppercase tracking-wider hover:bg-[#5B21B6]"
+              className={`px-4 py-2 rounded-full text-white text-xs font-mono uppercase tracking-wider transition-colors ${
+                isLight
+                  ? "bg-[#7A3FE0] hover:bg-[#3B2D7A]"
+                  : "bg-[#6D28D9] hover:bg-[#5B21B6]"
+              }`}
             >
               {ui.sample54}
             </Link>
@@ -405,7 +409,7 @@ export default function Neo120DossierClient() {
                 <div
                   data-testid="chapter-nav-strip"
                   className={`border-t px-6 sm:px-9 py-4 print:hidden ${
-                    isLight ? "border-zinc-200 bg-[#FAFAF8]" : "border-white/[0.06] bg-black/30"
+                    isLight ? "border-[#E8EAF0] bg-[#F4F2FA]" : "border-white/[0.06] bg-black/30"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
@@ -444,7 +448,7 @@ export default function Neo120DossierClient() {
                   <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
                     {w5.execEyebrow}
                   </p>
-                  <h2 className="font-serif text-2xl sm:text-3xl font-normal">
+                  <h2 className={`font-serif text-2xl sm:text-3xl font-normal ${isLight ? "text-[#3B2D7A]" : ""}`}>
                     {w5.execHeading}
                   </h2>
                 </div>
@@ -488,7 +492,7 @@ export default function Neo120DossierClient() {
 
               <div
                 className={`rounded-2xl border p-5 ${
-                  isLight ? "bg-[#F8F7FC] border-[#E4E1EE]" : "bg-black/30 border-white/10"
+                  isLight ? "bg-[#F4F2FA] border-[#E8EAF0]" : "bg-black/30 border-white/10"
                 }`}
               >
                 <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7C3AED] mb-2">
@@ -557,7 +561,7 @@ export default function Neo120DossierClient() {
                         <div
                           className={`border-t ${
                             isLight
-                              ? "border-zinc-200 bg-[#FAFAF8]"
+                              ? "border-[#E8EAF0] bg-[#F4F2FA]"
                               : "border-white/10 bg-black/25"
                           } p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4`}
                         >

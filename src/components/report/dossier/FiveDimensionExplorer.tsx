@@ -46,7 +46,7 @@ const ASCII_ENVIRONMENTS: Record<BigFiveDomainId, AsciiEnvironmentPreset> = {
   AGREEABLENESS: {
     shape: "pinch",
     colors: ["#7c3aed", "#d8b4fe", "#c084fc", "#3b0764"],
-    lightColors: ["#ddd6fe", "#8b5cf6", "#6d28d9", "#4c1d95"],
+    lightColors: ["#f4f2fa", "#e8eaf0", "#7a3fe0", "#c855b8"],
     characters: " ·~=+xS8#",
     cellSize: 18,
     density: 0.72,
@@ -61,7 +61,7 @@ const ASCII_ENVIRONMENTS: Record<BigFiveDomainId, AsciiEnvironmentPreset> = {
   OPENNESS: {
     shape: "eclipse",
     colors: ["#6d28d9", "#93c5fd", "#c4b5fd", "#2e1065"],
-    lightColors: ["#dbeafe", "#6366f1", "#6d28d9", "#3730a3"],
+    lightColors: ["#f4f2fa", "#e8eaf0", "#7a3fe0", "#3b2d7a"],
     characters: " ·.*+oO0@",
     cellSize: 17,
     density: 0.7,
@@ -76,7 +76,7 @@ const ASCII_ENVIRONMENTS: Record<BigFiveDomainId, AsciiEnvironmentPreset> = {
   CONSCIENTIOUSNESS: {
     shape: "horizon",
     colors: ["#4c1d95", "#cbd5e1", "#7c3aed", "#1e1b4b"],
-    lightColors: ["#e2e8f0", "#64748b", "#6d28d9", "#312e81"],
+    lightColors: ["#e8eaf0", "#9896b8", "#3b2d7a", "#7a3fe0"],
     characters: " ·-+=[]#",
     cellSize: 18,
     density: 0.68,
@@ -91,7 +91,7 @@ const ASCII_ENVIRONMENTS: Record<BigFiveDomainId, AsciiEnvironmentPreset> = {
   EXTRAVERSION: {
     shape: "rise",
     colors: ["#7c3aed", "#f5f3ff", "#a78bfa", "#3b0764"],
-    lightColors: ["#ede9fe", "#a78bfa", "#7c3aed", "#5b21b6"],
+    lightColors: ["#f4f2fa", "#e8eaf0", "#c855b8", "#7a3fe0"],
     characters: " ·:;+=xX#",
     cellSize: 17,
     density: 0.76,
@@ -106,7 +106,7 @@ const ASCII_ENVIRONMENTS: Record<BigFiveDomainId, AsciiEnvironmentPreset> = {
   NEUROTICISM: {
     shape: "eclipse",
     colors: ["#4c1d95", "#a78bfa", "#312e81", "#17153b"],
-    lightColors: ["#e0e7ff", "#7c3aed", "#4f46e5", "#312e81"],
+    lightColors: ["#f4f2fa", "#e8eaf0", "#3b2d7a", "#7a3fe0"],
     characters: " ·:~-=oO",
     cellSize: 19,
     density: 0.66,
@@ -323,11 +323,11 @@ export default function FiveDimensionExplorer({
   };
 
   const surfaceClass = isLight
-    ? "bg-[#F6F5F1] text-[#17171B] border-[#E4E1DA]"
+    ? "bg-[#F4F2FA] text-[#191724] border-[#E8EAF0]"
     : "bg-[#07070A] text-[#F5F5F7] border-white/[0.08]";
-  const mutedText = isLight ? "text-zinc-600" : "text-zinc-300";
-  const subtleText = isLight ? "text-zinc-500" : "text-zinc-400";
-  const dividerClass = isLight ? "border-zinc-300/70" : "border-white/[0.06]";
+  const mutedText = isLight ? "text-[#3B2D7A]/80" : "text-zinc-300";
+  const subtleText = isLight ? "text-[#191724]/70" : "text-zinc-400";
+  const dividerClass = isLight ? "border-[#E8EAF0]" : "border-white/[0.06]";
 
   const leadEyebrow = `${narrative.eyebrow.toUpperCase()} · ${report.commissionedCover.reportId}`;
 
@@ -639,7 +639,7 @@ export default function FiveDimensionExplorer({
 
         {/* Right Floating Sculpture & Adaptive Atmosphere Stage */}
         <div
-          className={`lg:col-span-6 relative overflow-hidden flex items-center justify-center p-8 sm:p-12 border-t lg:border-t-0 lg:border-l ${dividerClass} min-h-[420px] sm:min-h-[520px] ${isLight ? "bg-[#F1EFE9]" : "bg-[#060609]"
+          className={`lg:col-span-6 relative overflow-hidden flex items-center justify-center p-8 sm:p-12 border-t lg:border-t-0 lg:border-l ${dividerClass} min-h-[420px] sm:min-h-[520px] ${isLight ? "bg-[#F4F2FA]" : "bg-[#060609]"
             }`}
         >
           {/* Adaptive Generative Environment (Single live WebGL2 canvas, smoothly switching Obsidian ↔ Stockholm) */}
@@ -691,7 +691,7 @@ export default function FiveDimensionExplorer({
             className="absolute inset-0 z-[1] pointer-events-none"
             style={{
               background: isLight
-                ? "radial-gradient(ellipse 68% 68% at 50% 48%, rgba(241,239,233,0.08) 0%, rgba(241,239,233,0.58) 72%, rgba(241,239,233,0.95) 100%)"
+                ? "radial-gradient(ellipse 68% 68% at 50% 48%, rgba(244,242,250,0.08) 0%, rgba(244,242,250,0.58) 72%, rgba(244,242,250,0.95) 100%)"
                 : "radial-gradient(ellipse 68% 68% at 50% 48%, rgba(6,6,9,0.22) 0%, rgba(6,6,9,0.68) 72%, rgba(6,6,9,0.92) 100%)",
             }}
           />
