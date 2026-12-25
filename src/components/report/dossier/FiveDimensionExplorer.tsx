@@ -126,8 +126,8 @@ const ETHEREAL_MATERIAL_LABELS: Record<BigFiveDomainId, { en: string; es: string
     es: "Porcelana Plateada · Malla Parabólica",
   },
   CONSCIENTIOUSNESS: {
-    en: "Porcelain Silver · Open-Cube Meridian",
-    es: "Porcelana Plateada · Meridiano Cúbico",
+    en: "Porcelain Silver · Calibrated Meridian",
+    es: "Porcelana Plateada · Meridiano Calibrado",
   },
   EXTRAVERSION: {
     en: "Porcelain Silver · Radial Wireframe",

@@ -24,6 +24,29 @@ interface HiddenCostsInteractiveProps {
   chipClass: string;
 }
 
+const ETHEREAL_MATERIAL_LABELS: Record<BigFiveDomainId, { en: string; es: string }> = {
+  OPENNESS: {
+    en: "Porcelain Silver · Parabolic Wireframe",
+    es: "Porcelana Plateada · Malla Parabólica",
+  },
+  CONSCIENTIOUSNESS: {
+    en: "Porcelain Silver · Calibrated Meridian",
+    es: "Porcelana Plateada · Meridiano Calibrado",
+  },
+  EXTRAVERSION: {
+    en: "Porcelain Silver · Radial Wireframe",
+    es: "Porcelana Plateada · Malla Radial",
+  },
+  AGREEABLENESS: {
+    en: "Porcelain Silver · Tensile Bridge",
+    es: "Porcelana Plateada · Puente de Tensión",
+  },
+  NEUROTICISM: {
+    en: "Frosted Porcelain · Acoustic Veil",
+    es: "Porcelana Esmerilada · Velo Acústico",
+  },
+};
+
 function toAlphaSrc(src: string, isLight: boolean): string {
   if (isLight) {
     if (src.includes("openness-crystal")) {
@@ -345,7 +368,9 @@ export default function HiddenCostsInteractive({
                     <div className="space-y-1">
                       <h3 className="text-base font-semibold leading-snug">{item.headline}</h3>
                       <p className={`text-[10px] font-mono ${subtleText}`}>
-                        {item.materialLabel}
+                        {isLight && !showOverextended
+                          ? ETHEREAL_MATERIAL_LABELS[item.domainId][locale]
+                          : item.materialLabel}
                       </p>
                     </div>
 
