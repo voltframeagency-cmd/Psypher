@@ -33,38 +33,29 @@ export default function OperatingManualSection({
       <section id="ch-06" className={`rounded-3xl border overflow-hidden ${cardClass}`}>
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div
-            className={`lg:col-span-5 border-b lg:border-b-0 lg:border-r ${
+            className={`lg:col-span-5 border-b lg:border-b-0 lg:border-r flex items-center justify-center p-6 ${
               isLight
-                ? "bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-[#E8EAF0] flex items-center justify-center p-6"
-                : "bg-[#08080B] border-white/10"
+                ? "bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-[#E8EAF0]"
+                : "bg-gradient-to-br from-[#141122] via-[#0B0B10] to-[#08080B] border-white/10"
             }`}
           >
-            {isLight ? (
-              <Image
-                src="/assets/sculptures/ethereal/ch06-pressure-light-alpha.webp"
-                alt={
-                  locale === "es"
-                    ? "Arco arquitectónico de porcelana plateada sostenido bajo tensión por cables de malla violeta"
-                    : "Cantilevered porcelain-silver architectural arch held in calm tensile equilibrium by wireframe cables"
-                }
-                width={580}
-                height={580}
-                unoptimized
-                className="w-full max-w-[290px] aspect-square object-contain"
-                style={{
-                  filter: "drop-shadow(0 18px 28px rgba(59,45,122,0.14))",
-                }}
-              />
-            ) : (
-              <Image
-                src={pressureProfile.plate.src}
-                alt={locale === "es" ? pressureProfile.plate.altEs : pressureProfile.plate.altEn}
-                width={960}
-                height={540}
-                unoptimized
-                className="w-full h-full object-cover aspect-[16/10] lg:aspect-auto"
-              />
-            )}
+            <Image
+              src="/assets/sculptures/ethereal/ch06-pressure-light-alpha.webp"
+              alt={
+                locale === "es"
+                  ? "Arco arquitectónico de porcelana plateada sostenido bajo tensión por cables de malla violeta"
+                  : "Cantilevered porcelain-silver architectural arch held in calm tensile equilibrium by wireframe cables"
+              }
+              width={580}
+              height={580}
+              unoptimized
+              className="w-full max-w-[290px] aspect-square object-contain"
+              style={{
+                filter: isLight
+                  ? "drop-shadow(0 18px 28px rgba(59,45,122,0.14))"
+                  : "drop-shadow(0 0 22px rgba(122,63,224,0.28)) drop-shadow(0 20px 34px rgba(0,0,0,0.75))",
+              }}
+            />
           </div>
           <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -121,42 +112,29 @@ export default function OperatingManualSection({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <section id="ch-07" className={`rounded-3xl border overflow-hidden flex flex-col ${cardClass}`}>
           <div
-            className={`border-b ${
+            className={`border-b flex items-center justify-center p-5 aspect-[16/9] ${
               isLight
-                ? "bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-[#E8EAF0] flex items-center justify-center p-5 aspect-[16/9]"
-                : "bg-[#08080B] border-white/10"
+                ? "bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-[#E8EAF0]"
+                : "bg-gradient-to-br from-[#141122] via-[#0B0B10] to-[#08080B] border-white/10"
             }`}
           >
-            {isLight ? (
-              <Image
-                src="/assets/sculptures/ethereal/ch07-relationships-light-alpha.webp"
-                alt={
-                  locale === "es"
-                    ? "Dos perfiles facetados de porcelana plateada conectados por una red de nodos violeta"
-                    : "Two autonomous porcelain-silver wireframe profiles connected by an overlapping violet node lattice"
-                }
-                width={560}
-                height={560}
-                unoptimized
-                className="h-full w-auto max-h-[240px] object-contain"
-                style={{
-                  filter: "drop-shadow(0 16px 26px rgba(59,45,122,0.14))",
-                }}
-              />
-            ) : (
-              <Image
-                src={modularChapters.relationships.plate.src}
-                alt={
-                  locale === "es"
-                    ? modularChapters.relationships.plate.altEs
-                    : modularChapters.relationships.plate.altEn
-                }
-                width={960}
-                height={540}
-                unoptimized
-                className="w-full aspect-[16/9] object-cover"
-              />
-            )}
+            <Image
+              src="/assets/sculptures/ethereal/ch07-relationships-light-alpha.webp"
+              alt={
+                locale === "es"
+                  ? "Dos perfiles facetados de porcelana plateada conectados por una red de nodos violeta"
+                  : "Two autonomous porcelain-silver wireframe profiles connected by an overlapping violet node lattice"
+              }
+              width={560}
+              height={560}
+              unoptimized
+              className="h-full w-auto max-h-[240px] object-contain"
+              style={{
+                filter: isLight
+                  ? "drop-shadow(0 16px 26px rgba(59,45,122,0.14))"
+                  : "drop-shadow(0 0 22px rgba(122,63,224,0.28)) drop-shadow(0 20px 34px rgba(0,0,0,0.75))",
+              }}
+            />
           </div>
           <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
             <div className="space-y-2.5">
@@ -187,42 +165,29 @@ export default function OperatingManualSection({
 
         <section id="ch-08" className={`rounded-3xl border overflow-hidden flex flex-col ${cardClass}`}>
           <div
-            className={`border-b ${
+            className={`border-b flex items-center justify-center p-5 aspect-[16/9] ${
               isLight
-                ? "bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-[#E8EAF0] flex items-center justify-center p-5 aspect-[16/9]"
-                : "bg-[#08080B] border-white/10"
+                ? "bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-[#E8EAF0]"
+                : "bg-gradient-to-br from-[#141122] via-[#0B0B10] to-[#08080B] border-white/10"
             }`}
           >
-            {isLight ? (
-              <Image
-                src="/assets/sculptures/ethereal/ch08-motivations-light-alpha.webp"
-                alt={
-                  locale === "es"
-                    ? "Vasija arquitectónica facetada con red cristalina interior iluminada en violeta"
-                    : "Open-seamed porcelain-silver architectural vessel revealing an illuminated internal violet lattice"
-                }
-                width={560}
-                height={560}
-                unoptimized
-                className="h-full w-auto max-h-[240px] object-contain"
-                style={{
-                  filter: "drop-shadow(0 16px 26px rgba(59,45,122,0.14))",
-                }}
-              />
-            ) : (
-              <Image
-                src={modularChapters.motivations.plate.src}
-                alt={
-                  locale === "es"
-                    ? modularChapters.motivations.plate.altEs
-                    : modularChapters.motivations.plate.altEn
-                }
-                width={960}
-                height={540}
-                unoptimized
-                className="w-full aspect-[16/9] object-cover"
-              />
-            )}
+            <Image
+              src="/assets/sculptures/ethereal/ch08-motivations-light-alpha.webp"
+              alt={
+                locale === "es"
+                  ? "Vasija arquitectónica facetada con red cristalina interior iluminada en violeta"
+                  : "Open-seamed porcelain-silver architectural vessel revealing an illuminated internal violet lattice"
+              }
+              width={560}
+              height={560}
+              unoptimized
+              className="h-full w-auto max-h-[240px] object-contain"
+              style={{
+                filter: isLight
+                  ? "drop-shadow(0 16px 26px rgba(59,45,122,0.14))"
+                  : "drop-shadow(0 0 22px rgba(122,63,224,0.28)) drop-shadow(0 20px 34px rgba(0,0,0,0.75))",
+              }}
+            />
           </div>
           <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
             <div className="space-y-2.5">
@@ -254,62 +219,59 @@ export default function OperatingManualSection({
 
       {/* Chapter 09 — Milkman 9-Field Personal Development Plan */}
       <section id="ch-09" className="space-y-4">
-        {isLight ? (
-          <div className={`rounded-3xl border overflow-hidden ${cardClass}`}>
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center">
-              <div className="md:col-span-8 p-6 sm:p-8 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7A3FE0]">
-                    {w5.manualEyebrow}
-                  </p>
-                  <span className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}>
-                    {w5.assessedBadge}
-                  </span>
-                </div>
-                <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#3B2D7A]">
-                  {w5.developmentHeading}
-                </h2>
-                <p className={`text-xs sm:text-sm max-w-2xl leading-relaxed ${subtleText}`}>
-                  {w5.developmentSub}
+        <div className={`rounded-3xl border overflow-hidden ${cardClass}`}>
+          <div className="grid grid-cols-1 md:grid-cols-12 items-center">
+            <div className="md:col-span-8 p-6 sm:p-8 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <p
+                  className={`font-mono text-[10px] uppercase tracking-[0.25em] ${
+                    isLight ? "text-[#7A3FE0]" : "text-[#7C3AED]"
+                  }`}
+                >
+                  {w5.manualEyebrow}
                 </p>
+                <span className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}>
+                  {w5.assessedBadge}
+                </span>
               </div>
-              <div className="md:col-span-4 bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-t md:border-t-0 md:border-l border-[#E8EAF0] flex items-center justify-center p-5">
-                <Image
-                  src="/assets/sculptures/ethereal/ch09-development-light-alpha.webp"
-                  alt={
-                    locale === "es"
-                      ? "Fragmentos facetados dispersos reorganizándose en una forma ascendente coherente"
-                      : "Dispersed porcelain-silver fragments ascending and reorganizing into a coherent architectural form"
-                  }
-                  width={440}
-                  height={440}
-                  unoptimized
-                  className="w-full max-w-[220px] aspect-square object-contain"
-                  style={{
-                    filter: "drop-shadow(0 16px 26px rgba(59,45,122,0.14))",
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
-                {w5.manualEyebrow}
+              <h2
+                className={`font-serif text-2xl sm:text-3xl font-normal ${
+                  isLight ? "text-[#3B2D7A]" : ""
+                }`}
+              >
+                {w5.developmentHeading}
+              </h2>
+              <p className={`text-xs sm:text-sm max-w-2xl leading-relaxed ${subtleText}`}>
+                {w5.developmentSub}
               </p>
-              <span className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}>
-                {w5.assessedBadge}
-              </span>
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-normal">
-              {w5.developmentHeading}
-            </h2>
-            <p className={`text-xs sm:text-sm max-w-3xl leading-relaxed ${subtleText}`}>
-              {w5.developmentSub}
-            </p>
+            <div
+              className={`md:col-span-4 border-t md:border-t-0 md:border-l flex items-center justify-center p-5 ${
+                isLight
+                  ? "bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-[#E8EAF0]"
+                  : "bg-gradient-to-br from-[#141122] via-[#0B0B10] to-[#08080B] border-white/10"
+              }`}
+            >
+              <Image
+                src="/assets/sculptures/ethereal/ch09-development-light-alpha.webp"
+                alt={
+                  locale === "es"
+                    ? "Fragmentos facetados dispersos reorganizándose en una forma ascendente coherente"
+                    : "Dispersed porcelain-silver fragments ascending and reorganizing into a coherent architectural form"
+                }
+                width={440}
+                height={440}
+                unoptimized
+                className="w-full max-w-[220px] aspect-square object-contain"
+                style={{
+                  filter: isLight
+                    ? "drop-shadow(0 16px 26px rgba(59,45,122,0.14))"
+                    : "drop-shadow(0 0 22px rgba(122,63,224,0.28)) drop-shadow(0 20px 34px rgba(0,0,0,0.75))",
+                }}
+              />
+            </div>
           </div>
-        )}
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {report.developmentPlaybook.map((exp) => (

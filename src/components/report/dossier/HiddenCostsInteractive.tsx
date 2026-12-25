@@ -48,25 +48,23 @@ const ETHEREAL_MATERIAL_LABELS: Record<BigFiveDomainId, { en: string; es: string
 };
 
 function toAlphaSrc(src: string, isLight: boolean): string {
-  if (isLight) {
-    if (src.includes("openness-crystal")) {
-      return "/assets/sculptures/ethereal/openness-aperture-light-alpha.webp";
-    }
-    if (src.includes("conscientiousness-titanium")) {
-      return "/assets/sculptures/ethereal/conscientiousness-meridian-light-alpha.webp";
-    }
-    if (src.includes("extraversion-aluminium")) {
-      return "/assets/sculptures/ethereal/extraversion-resonance-light-alpha.webp";
-    }
-    if (src.includes("agreeableness-ceramic")) {
-      return "/assets/sculptures/ethereal/agreeableness-bridge-light-alpha.webp";
-    }
-    if (src.includes("neuroticism-smoked-glass")) {
-      return "/assets/sculptures/ethereal/neuroticism-veil-light-alpha.webp";
-    }
-    if (src.includes("neuroticism-overextended")) {
-      return "/assets/sculptures/overextension/neuroticism-overextended-light-alpha.webp";
-    }
+  if (src.includes("openness-crystal")) {
+    return "/assets/sculptures/ethereal/openness-aperture-light-alpha.webp";
+  }
+  if (src.includes("conscientiousness-titanium")) {
+    return "/assets/sculptures/ethereal/conscientiousness-meridian-light-alpha.webp";
+  }
+  if (src.includes("extraversion-aluminium")) {
+    return "/assets/sculptures/ethereal/extraversion-resonance-light-alpha.webp";
+  }
+  if (src.includes("agreeableness-ceramic")) {
+    return "/assets/sculptures/ethereal/agreeableness-bridge-light-alpha.webp";
+  }
+  if (src.includes("neuroticism-smoked-glass")) {
+    return "/assets/sculptures/ethereal/neuroticism-veil-light-alpha.webp";
+  }
+  if (isLight && src.includes("neuroticism-overextended")) {
+    return "/assets/sculptures/overextension/neuroticism-overextended-light-alpha.webp";
   }
   if (src.endsWith("-alpha.webp")) return src;
   return src.replace(/\.webp$/, "-alpha.webp");
@@ -368,7 +366,7 @@ export default function HiddenCostsInteractive({
                     <div className="space-y-1">
                       <h3 className="text-base font-semibold leading-snug">{item.headline}</h3>
                       <p className={`text-[10px] font-mono ${subtleText}`}>
-                        {isLight && !showOverextended
+                        {!showOverextended
                           ? ETHEREAL_MATERIAL_LABELS[item.domainId][locale]
                           : item.materialLabel}
                       </p>

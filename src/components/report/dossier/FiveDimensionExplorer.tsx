@@ -143,23 +143,21 @@ const ETHEREAL_MATERIAL_LABELS: Record<BigFiveDomainId, { en: string; es: string
   },
 };
 
-function toAlphaDimensionSrc(src: string, isLight: boolean): string {
-  if (isLight) {
-    if (src.includes("openness-crystal")) {
-      return "/assets/sculptures/ethereal/openness-aperture-light-alpha.webp";
-    }
-    if (src.includes("conscientiousness-titanium")) {
-      return "/assets/sculptures/ethereal/conscientiousness-meridian-light-alpha.webp";
-    }
-    if (src.includes("extraversion-aluminium")) {
-      return "/assets/sculptures/ethereal/extraversion-resonance-light-alpha.webp";
-    }
-    if (src.includes("agreeableness-ceramic")) {
-      return "/assets/sculptures/ethereal/agreeableness-bridge-light-alpha.webp";
-    }
-    if (src.includes("neuroticism-smoked-glass")) {
-      return "/assets/sculptures/ethereal/neuroticism-veil-light-alpha.webp";
-    }
+function toAlphaDimensionSrc(src: string): string {
+  if (src.includes("openness-crystal")) {
+    return "/assets/sculptures/ethereal/openness-aperture-light-alpha.webp";
+  }
+  if (src.includes("conscientiousness-titanium")) {
+    return "/assets/sculptures/ethereal/conscientiousness-meridian-light-alpha.webp";
+  }
+  if (src.includes("extraversion-aluminium")) {
+    return "/assets/sculptures/ethereal/extraversion-resonance-light-alpha.webp";
+  }
+  if (src.includes("agreeableness-ceramic")) {
+    return "/assets/sculptures/ethereal/agreeableness-bridge-light-alpha.webp";
+  }
+  if (src.includes("neuroticism-smoked-glass")) {
+    return "/assets/sculptures/ethereal/neuroticism-veil-light-alpha.webp";
   }
   return src.startsWith("/assets/sculptures/dimensions/") && !src.endsWith("-alpha.webp")
     ? src.replace(/\.webp$/, "-alpha.webp")
@@ -348,7 +346,7 @@ export default function FiveDimensionExplorer({
   const activeEnv = ASCII_ENVIRONMENTS[selectedDomain];
   // Strictly locked to plinthless/alpha strengthAsset — NEVER opaque overextension boxes
   const activePairedVisual = report.visuals.hiddenCostVisuals[selectedDomain];
-  const activeSculptureSrc = toAlphaDimensionSrc(activePairedVisual.strengthAsset, isLight);
+  const activeSculptureSrc = toAlphaDimensionSrc(activePairedVisual.strengthAsset);
   const activeSculptureAlt =
     locale === "es" ? activePairedVisual.strengthAltEs : activePairedVisual.strengthAltEn;
 
@@ -803,11 +801,7 @@ export default function FiveDimensionExplorer({
               }`}
           >
             <span>
-              {isLight
-                ? ETHEREAL_MATERIAL_LABELS[selectedDomain][locale]
-                : locale === "es"
-                  ? activePairedVisual.materialEs
-                  : activePairedVisual.materialEn}
+              {ETHEREAL_MATERIAL_LABELS[selectedDomain][locale]}
             </span>
             <span>
               {narrative.domainLabel} · {narrative.score ?? "—"}/100

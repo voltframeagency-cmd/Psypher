@@ -691,42 +691,29 @@ export default function Neo120DossierClient() {
               <div className={`rounded-3xl border overflow-hidden ${card}`}>
                 <div className="grid grid-cols-1 lg:grid-cols-12">
                   <div
-                    className={`lg:col-span-5 border-b lg:border-b-0 lg:border-r ${
+                    className={`lg:col-span-5 border-b lg:border-b-0 lg:border-r flex items-center justify-center p-6 ${
                       isLight
-                        ? "bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-[#E8EAF0] flex items-center justify-center p-6"
-                        : "bg-[#08080B] border-white/10"
+                        ? "bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-[#E8EAF0]"
+                        : "bg-gradient-to-br from-[#141122] via-[#0B0B10] to-[#08080B] border-white/10"
                     }`}
                   >
-                    {isLight ? (
-                      <Image
-                        src="/assets/sculptures/ethereal/ch03-contradictions-light-alpha.webp"
-                        alt={
-                          locale === "es"
-                            ? "Prisma facetado de porcelana plateada cruzado por una cinta fluida de malla violeta"
-                            : "Porcelain-silver faceted prism intersected by a fluid deep-iris wireframe ribbon"
-                        }
-                        width={560}
-                        height={560}
-                        unoptimized
-                        className="w-full max-w-[260px] aspect-square object-contain"
-                        style={{
-                          filter: "drop-shadow(0 18px 28px rgba(59,45,122,0.14))",
-                        }}
-                      />
-                    ) : (
-                      <Image
-                        src={report.visuals.chapterPlates.contradictions.src}
-                        alt={
-                          locale === "es"
-                            ? report.visuals.chapterPlates.contradictions.altEs
-                            : report.visuals.chapterPlates.contradictions.altEn
-                        }
-                        width={960}
-                        height={540}
-                        unoptimized
-                        className="w-full h-full object-cover aspect-[16/9] lg:aspect-auto"
-                      />
-                    )}
+                    <Image
+                      src="/assets/sculptures/ethereal/ch03-contradictions-light-alpha.webp"
+                      alt={
+                        locale === "es"
+                          ? "Prisma facetado de porcelana plateada cruzado por una cinta fluida de malla violeta"
+                          : "Porcelain-silver faceted prism intersected by a fluid deep-iris wireframe ribbon"
+                      }
+                      width={560}
+                      height={560}
+                      unoptimized
+                      className="w-full max-w-[260px] aspect-square object-contain"
+                      style={{
+                        filter: isLight
+                          ? "drop-shadow(0 18px 28px rgba(59,45,122,0.14))"
+                          : "drop-shadow(0 0 22px rgba(122,63,224,0.28)) drop-shadow(0 20px 34px rgba(0,0,0,0.75))",
+                      }}
+                    />
                   </div>
                   <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center space-y-2">
                     <p

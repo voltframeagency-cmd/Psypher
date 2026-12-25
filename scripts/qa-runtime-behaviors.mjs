@@ -554,12 +554,12 @@ async function runCheckWithContext(browser, name, contextOptions, fn) {
           // Test rapid click across Extraversion (verify strictly strengthAsset -alpha.webp, never overextension box)
           await page.locator('[data-testid="explorer-dim-EXTRAVERSION"]').click();
           await page.waitForFunction(
-            () => (document.querySelector('[data-testid="dossier-cover-sculpture"]')?.getAttribute("src") || "").includes("extraversion-aluminium-alpha.webp"),
+            () => (document.querySelector('[data-testid="dossier-cover-sculpture"]')?.getAttribute("src") || "").includes("extraversion-resonance-light-alpha.webp"),
             undefined,
             { timeout: 6000 }
           );
           const extImgSrc = await page.locator('[data-testid="dossier-cover-sculpture"]').getAttribute("src");
-          assert.match(extImgSrc || "", /extraversion-aluminium-alpha\.webp/);
+          assert.match(extImgSrc || "", /extraversion-resonance-light-alpha\.webp/);
 
           // Keyboard navigation: focus Extraversion tab -> ArrowRight -> Openness, Home -> Neuroticism, End -> Conscientiousness
           await page.locator('[data-testid="explorer-dim-EXTRAVERSION"]').focus();
