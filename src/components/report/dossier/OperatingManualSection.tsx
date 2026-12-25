@@ -41,11 +41,11 @@ export default function OperatingManualSection({
           >
             {isLight ? (
               <Image
-                src="/assets/sculptures/ethereal/equilibrium-figurative-light-alpha.webp"
+                src="/assets/sculptures/ethereal/ch06-pressure-light-alpha.webp"
                 alt={
                   locale === "es"
-                    ? "Escultura figurativa de equilibrio con meridianos violeta y cubos geométricos"
-                    : "Poised figurative sculpture threaded by a calm violet vertical meridian and interlocking wireframe cubes"
+                    ? "Arco arquitectónico de porcelana plateada sostenido bajo tensión por cables de malla violeta"
+                    : "Cantilevered porcelain-silver architectural arch held in calm tensile equilibrium by wireframe cables"
                 }
                 width={580}
                 height={580}
@@ -120,19 +120,43 @@ export default function OperatingManualSection({
       {/* Chapters 07 & 08 — Honest Modular Previews (Zero Fabricated Scores) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <section id="ch-07" className={`rounded-3xl border overflow-hidden flex flex-col ${cardClass}`}>
-          <div className="bg-[#08080B] border-b border-white/10">
-            <Image
-              src={modularChapters.relationships.plate.src}
-              alt={
-                locale === "es"
-                  ? modularChapters.relationships.plate.altEs
-                  : modularChapters.relationships.plate.altEn
-              }
-              width={960}
-              height={540}
-              unoptimized
-              className="w-full aspect-[16/9] object-cover"
-            />
+          <div
+            className={`border-b ${
+              isLight
+                ? "bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-[#E8EAF0] flex items-center justify-center p-5 aspect-[16/9]"
+                : "bg-[#08080B] border-white/10"
+            }`}
+          >
+            {isLight ? (
+              <Image
+                src="/assets/sculptures/ethereal/ch07-relationships-light-alpha.webp"
+                alt={
+                  locale === "es"
+                    ? "Dos perfiles facetados de porcelana plateada conectados por una red de nodos violeta"
+                    : "Two autonomous porcelain-silver wireframe profiles connected by an overlapping violet node lattice"
+                }
+                width={560}
+                height={560}
+                unoptimized
+                className="h-full w-auto max-h-[240px] object-contain"
+                style={{
+                  filter: "drop-shadow(0 16px 26px rgba(59,45,122,0.14))",
+                }}
+              />
+            ) : (
+              <Image
+                src={modularChapters.relationships.plate.src}
+                alt={
+                  locale === "es"
+                    ? modularChapters.relationships.plate.altEs
+                    : modularChapters.relationships.plate.altEn
+                }
+                width={960}
+                height={540}
+                unoptimized
+                className="w-full aspect-[16/9] object-cover"
+              />
+            )}
           </div>
           <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
             <div className="space-y-2.5">
@@ -141,7 +165,7 @@ export default function OperatingManualSection({
                   {w5.modularBadge}
                 </span>
               </div>
-              <h2 className="font-serif text-xl sm:text-2xl font-normal">
+              <h2 className={`font-serif text-xl sm:text-2xl font-normal ${isLight ? "text-[#3B2D7A]" : ""}`}>
                 {w5.relationshipsHeading}
               </h2>
               <p className="text-xs sm:text-sm leading-relaxed">
@@ -151,7 +175,7 @@ export default function OperatingManualSection({
                 {modularChapters.relationships.moduleDisclosure}
               </p>
             </div>
-            <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <div className={`pt-2 border-t flex flex-wrap items-center justify-between gap-2 ${isLight ? "border-[#E8EAF0]" : "border-white/10"}`}>
               <span className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}>
                 {modularChapters.relationships.evidence
                   .map((e) => `${e.domain} ${e.score ?? "N/A"}/100`)
@@ -162,19 +186,43 @@ export default function OperatingManualSection({
         </section>
 
         <section id="ch-08" className={`rounded-3xl border overflow-hidden flex flex-col ${cardClass}`}>
-          <div className="bg-[#08080B] border-b border-white/10">
-            <Image
-              src={modularChapters.motivations.plate.src}
-              alt={
-                locale === "es"
-                  ? modularChapters.motivations.plate.altEs
-                  : modularChapters.motivations.plate.altEn
-              }
-              width={960}
-              height={540}
-              unoptimized
-              className="w-full aspect-[16/9] object-cover"
-            />
+          <div
+            className={`border-b ${
+              isLight
+                ? "bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-[#E8EAF0] flex items-center justify-center p-5 aspect-[16/9]"
+                : "bg-[#08080B] border-white/10"
+            }`}
+          >
+            {isLight ? (
+              <Image
+                src="/assets/sculptures/ethereal/ch08-motivations-light-alpha.webp"
+                alt={
+                  locale === "es"
+                    ? "Vasija arquitectónica facetada con red cristalina interior iluminada en violeta"
+                    : "Open-seamed porcelain-silver architectural vessel revealing an illuminated internal violet lattice"
+                }
+                width={560}
+                height={560}
+                unoptimized
+                className="h-full w-auto max-h-[240px] object-contain"
+                style={{
+                  filter: "drop-shadow(0 16px 26px rgba(59,45,122,0.14))",
+                }}
+              />
+            ) : (
+              <Image
+                src={modularChapters.motivations.plate.src}
+                alt={
+                  locale === "es"
+                    ? modularChapters.motivations.plate.altEs
+                    : modularChapters.motivations.plate.altEn
+                }
+                width={960}
+                height={540}
+                unoptimized
+                className="w-full aspect-[16/9] object-cover"
+              />
+            )}
           </div>
           <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
             <div className="space-y-2.5">
@@ -183,7 +231,7 @@ export default function OperatingManualSection({
                   {w5.modularBadge}
                 </span>
               </div>
-              <h2 className="font-serif text-xl sm:text-2xl font-normal">
+              <h2 className={`font-serif text-xl sm:text-2xl font-normal ${isLight ? "text-[#3B2D7A]" : ""}`}>
                 {w5.motivationsHeading}
               </h2>
               <p className="text-xs sm:text-sm leading-relaxed">
@@ -193,7 +241,7 @@ export default function OperatingManualSection({
                 {modularChapters.motivations.moduleDisclosure}
               </p>
             </div>
-            <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <div className={`pt-2 border-t flex flex-wrap items-center justify-between gap-2 ${isLight ? "border-[#E8EAF0]" : "border-white/10"}`}>
               <span className={`px-2 py-0.5 rounded-full border text-[9px] font-mono ${chipClass}`}>
                 {modularChapters.motivations.evidence
                   .map((e) => `${e.domain} ${e.score ?? "N/A"}/100`)
@@ -227,11 +275,11 @@ export default function OperatingManualSection({
               </div>
               <div className="md:col-span-4 bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-t md:border-t-0 md:border-l border-[#E8EAF0] flex items-center justify-center p-5">
                 <Image
-                  src="/assets/sculptures/ethereal/horizon-figurative-light-alpha.webp"
+                  src="/assets/sculptures/ethereal/ch09-development-light-alpha.webp"
                   alt={
                     locale === "es"
-                      ? "Escultura figurativa de horizonte abierta en arcos parabólicos de alambre y dispersión violeta"
-                      : "Upward-gazing figurative sculpture opening into parabolic wireframe arcs and violet dispersion"
+                      ? "Fragmentos facetados dispersos reorganizándose en una forma ascendente coherente"
+                      : "Dispersed porcelain-silver fragments ascending and reorganizing into a coherent architectural form"
                   }
                   width={440}
                   height={440}

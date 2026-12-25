@@ -23,8 +23,14 @@ function toAlphaSrc(src: string, isLight: boolean): string {
     if (src.includes("conscientiousness-titanium")) {
       return "/assets/sculptures/ethereal/conscientiousness-meridian-light-alpha.webp";
     }
+    if (src.includes("extraversion-aluminium")) {
+      return "/assets/sculptures/ethereal/extraversion-resonance-light-alpha.webp";
+    }
+    if (src.includes("agreeableness-ceramic")) {
+      return "/assets/sculptures/ethereal/agreeableness-bridge-light-alpha.webp";
+    }
     if (src.includes("neuroticism-smoked-glass")) {
-      return "/assets/sculptures/dimensions/neuroticism-smoked-glass-light-alpha.webp";
+      return "/assets/sculptures/ethereal/neuroticism-veil-light-alpha.webp";
     }
     if (src.includes("neuroticism-overextended")) {
       return "/assets/sculptures/overextension/neuroticism-overextended-light-alpha.webp";

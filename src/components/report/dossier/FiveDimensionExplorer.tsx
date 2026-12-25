@@ -120,6 +120,29 @@ const ASCII_ENVIRONMENTS: Record<BigFiveDomainId, AsciiEnvironmentPreset> = {
   },
 };
 
+const ETHEREAL_MATERIAL_LABELS: Record<BigFiveDomainId, { en: string; es: string }> = {
+  OPENNESS: {
+    en: "Porcelain Silver · Parabolic Wireframe",
+    es: "Porcelana Plateada · Malla Parabólica",
+  },
+  CONSCIENTIOUSNESS: {
+    en: "Porcelain Silver · Open-Cube Meridian",
+    es: "Porcelana Plateada · Meridiano Cúbico",
+  },
+  EXTRAVERSION: {
+    en: "Porcelain Silver · Radial Wireframe",
+    es: "Porcelana Plateada · Malla Radial",
+  },
+  AGREEABLENESS: {
+    en: "Porcelain Silver · Tensile Bridge",
+    es: "Porcelana Plateada · Puente de Tensión",
+  },
+  NEUROTICISM: {
+    en: "Frosted Porcelain · Acoustic Veil",
+    es: "Porcelana Esmerilada · Velo Acústico",
+  },
+};
+
 function toAlphaDimensionSrc(src: string, isLight: boolean): string {
   if (isLight) {
     if (src.includes("openness-crystal")) {
@@ -128,8 +151,14 @@ function toAlphaDimensionSrc(src: string, isLight: boolean): string {
     if (src.includes("conscientiousness-titanium")) {
       return "/assets/sculptures/ethereal/conscientiousness-meridian-light-alpha.webp";
     }
+    if (src.includes("extraversion-aluminium")) {
+      return "/assets/sculptures/ethereal/extraversion-resonance-light-alpha.webp";
+    }
+    if (src.includes("agreeableness-ceramic")) {
+      return "/assets/sculptures/ethereal/agreeableness-bridge-light-alpha.webp";
+    }
     if (src.includes("neuroticism-smoked-glass")) {
-      return "/assets/sculptures/dimensions/neuroticism-smoked-glass-light-alpha.webp";
+      return "/assets/sculptures/ethereal/neuroticism-veil-light-alpha.webp";
     }
   }
   return src.startsWith("/assets/sculptures/dimensions/") && !src.endsWith("-alpha.webp")
@@ -774,9 +803,11 @@ export default function FiveDimensionExplorer({
               }`}
           >
             <span>
-              {locale === "es"
-                ? activePairedVisual.materialEs
-                : activePairedVisual.materialEn}
+              {isLight
+                ? ETHEREAL_MATERIAL_LABELS[selectedDomain][locale]
+                : locale === "es"
+                  ? activePairedVisual.materialEs
+                  : activePairedVisual.materialEn}
             </span>
             <span>
               {narrative.domainLabel} · {narrative.score ?? "—"}/100

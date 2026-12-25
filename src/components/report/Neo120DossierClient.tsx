@@ -690,25 +690,57 @@ export default function Neo120DossierClient() {
             <section id="ch-03" className="space-y-5">
               <div className={`rounded-3xl border overflow-hidden ${card}`}>
                 <div className="grid grid-cols-1 lg:grid-cols-12">
-                  <div className="lg:col-span-5 bg-[#08080B] border-b lg:border-b-0 lg:border-r border-white/10">
-                    <Image
-                      src={report.visuals.chapterPlates.contradictions.src}
-                      alt={
-                        locale === "es"
-                          ? report.visuals.chapterPlates.contradictions.altEs
-                          : report.visuals.chapterPlates.contradictions.altEn
-                      }
-                      width={960}
-                      height={540}
-                      unoptimized
-                      className="w-full h-full object-cover aspect-[16/9] lg:aspect-auto"
-                    />
+                  <div
+                    className={`lg:col-span-5 border-b lg:border-b-0 lg:border-r ${
+                      isLight
+                        ? "bg-gradient-to-br from-[#F4F2FA] via-white to-[#E8EAF0]/60 border-[#E8EAF0] flex items-center justify-center p-6"
+                        : "bg-[#08080B] border-white/10"
+                    }`}
+                  >
+                    {isLight ? (
+                      <Image
+                        src="/assets/sculptures/ethereal/ch03-contradictions-light-alpha.webp"
+                        alt={
+                          locale === "es"
+                            ? "Prisma facetado de porcelana plateada cruzado por una cinta fluida de malla violeta"
+                            : "Porcelain-silver faceted prism intersected by a fluid deep-iris wireframe ribbon"
+                        }
+                        width={560}
+                        height={560}
+                        unoptimized
+                        className="w-full max-w-[260px] aspect-square object-contain"
+                        style={{
+                          filter: "drop-shadow(0 18px 28px rgba(59,45,122,0.14))",
+                        }}
+                      />
+                    ) : (
+                      <Image
+                        src={report.visuals.chapterPlates.contradictions.src}
+                        alt={
+                          locale === "es"
+                            ? report.visuals.chapterPlates.contradictions.altEs
+                            : report.visuals.chapterPlates.contradictions.altEn
+                        }
+                        width={960}
+                        height={540}
+                        unoptimized
+                        className="w-full h-full object-cover aspect-[16/9] lg:aspect-auto"
+                      />
+                    )}
                   </div>
                   <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center space-y-2">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#7C3AED]">
+                    <p
+                      className={`font-mono text-[10px] uppercase tracking-[0.25em] ${
+                        isLight ? "text-[#7A3FE0]" : "text-[#7C3AED]"
+                      }`}
+                    >
                       {locale === "es" ? "Capa 03 · Capítulo 03" : "Layer 03 · Chapter 03"}
                     </p>
-                    <h2 className="font-serif text-2xl sm:text-3xl font-normal">
+                    <h2
+                      className={`font-serif text-2xl sm:text-3xl font-normal ${
+                        isLight ? "text-[#3B2D7A]" : ""
+                      }`}
+                    >
                       {ui.interactionsHeading}
                     </h2>
                     <p className={`text-xs sm:text-sm leading-relaxed ${subtleText}`}>
